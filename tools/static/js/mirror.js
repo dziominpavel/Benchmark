@@ -93,6 +93,104 @@
     return true;
   }
 
+  const TAG_GROUPS = [
+    ["developers", "d"], ["providers", "p"], ["harnesses", "h"],
+  ];
+  const TAG_NAMES = TAG_GROUPS.map(([name]) => name);
+
+  // Доступность чипов-фасетов: значение видно, если есть модель, прошедшая
+  // статус/страничные фильтры и выбранные значения двух других групп.
+  // Выбранное значение остаётся видимым, чтобы его можно было снять.
+  function refreshChipAvailability(form, options = {}) {
+    if (!form || !MODEL_IDS.length) return;
+    const selected = {
+      developers: formTags(form, "developers"),
+      providers: formTags(form, "providers"),
+      harnesses: formTags(form, "harnesses"),
+    };
+    const mode = checkedValue(
+      form, "filter", checkedValue(form, "answer_filter", "active")
+    );
+    const modelSelect = form.querySelector('select[name="model"]');
+    const onlyModel = modelSelect ? modelSelect.value : "";
+    const includeInactive = isChecked(form, "include_inactive");
+    const onlyDebts = isChecked(form, "only_debts");
+    const debtById = options.debtById || new Map();
+
+    // Пул строк без учёта чипов: статус + страничные фильтры.
+    const inPool = (mid) => {
+      if (onlyModel) return mid === onlyModel;
+      if (modelSelect) return includeInactive || !isArchived(mid);
+      if (!statusMatches(mode, mid)) return false;
+      return !onlyDebts || (debtById.get(mid) || 0) > 0;
+    };
+    // Пул для счётчиков сегментов «Показывать» — без статусного фильтра.
+    const statusPool = (mid) => {
+      if (onlyModel) return mid === onlyModel;
+      if (modelSelect) return includeInactive || !isArchived(mid);
+      return !onlyDebts || (debtById.get(mid) || 0) > 0;
+    };
+
+    const available = {
+      developers: new Set(), providers: new Set(), harnesses: new Set(),
+    };
+    const statusCounts = { active: 0, inactive: 0 };
+    let total = 0;
+    for (const mid of MODEL_IDS) {
+      const base = statusPool(mid);
+      const row = inPool(mid);
+      if (!base && !row) continue;
+      const info = MODELS[mid] || {};
+      const values = { developers: info.d || "", providers: info.p || "", harnesses: info.h || "" };
+      const ok = {
+        developers: !selected.developers.size || selected.developers.has(values.developers),
+        providers: !selected.providers.size || selected.providers.has(values.providers),
+        harnesses: !selected.harnesses.size || selected.harnesses.has(values.harnesses),
+      };
+      if (base && ok.developers && ok.providers && ok.harnesses) {
+        total += 1;
+        if (isArchived(mid)) statusCounts.inactive += 1;
+        else statusCounts.active += 1;
+      }
+      if (!row || (!ok.developers && !ok.providers && !ok.harnesses)) continue;
+      if (ok.providers && ok.harnesses) available.developers.add(values.developers);
+      if (ok.developers && ok.harnesses) available.providers.add(values.providers);
+      if (ok.developers && ok.providers) available.harnesses.add(values.harnesses);
+    }
+
+    for (const [name] of TAG_GROUPS) {
+      form.querySelectorAll('input[name="' + name + '"]').forEach((input) => {
+        const label = input.closest("label.chip");
+        if (!label) return;
+        const value = input.value === "none" ? "" : input.value;
+        setShown(label, available[name].has(value) || input.checked);
+      });
+    }
+
+    form.querySelectorAll(
+      'input[name="filter"], input[name="answer_filter"]'
+    ).forEach((input) => {
+      const label = input.closest("label");
+      if (!label) return;
+      const count = input.value === "all"
+        ? total
+        : statusCounts[input.value] || 0;
+      const isEmpty = count === 0;
+      label.classList.toggle("segment-empty", isEmpty);
+      if (isEmpty) label.title = "0 моделей";
+      else label.removeAttribute("title");
+      let zero = label.querySelector(".segment-zero");
+      if (isEmpty && !zero) {
+        zero = document.createElement("span");
+        zero.className = "segment-zero";
+        zero.textContent = "0 моделей";
+        label.appendChild(zero);
+      } else if (!isEmpty && zero) {
+        zero.remove();
+      }
+    });
+  }
+
   // Поиск по имени/id: в слепке та же семантика, что у `q` консоли —
   // регистронезависимая подстрока (сервер отдаёт готовый data-search).
   function casefold(value) {
@@ -345,11 +443,7 @@
   // Порядок чипов: «по алфавиту» консоли или «по ELO» (макс. Elo значения,
   // ничьи — по алфавиту); чип «без …» всегда последний.
   function chipsOrder(form, order) {
-    for (const [name, key] of [
-      ["developers", "d"],
-      ["providers", "p"],
-      ["harnesses", "h"],
-    ]) {
+    for (const [name, key] of TAG_GROUPS) {
       const first = form.querySelector('input[name="' + name + '"]');
       if (!first) continue;
       const box = first.closest(".filter-chips");
@@ -759,7 +853,8 @@
       }
     });
 
-    syncFromUrl(form, ["developers", "providers", "harnesses"]);
+    syncFromUrl(form, TAG_NAMES);
+    refreshChipAvailability(form);
     // Живой поиск: локальная фильтрация без сервера, как `data-live-input`
     // консоли. Перерисовка отложена, чтобы не дёргать DOM на каждый символ.
     let qTimer = null;
@@ -769,7 +864,10 @@
         qTimer = window.setTimeout(apply, 120);
       });
     }
-    form.addEventListener("change", apply);
+    form.addEventListener("change", () => {
+      refreshChipAvailability(form);
+      apply();
+    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       apply();
@@ -790,7 +888,7 @@
       (card.closest(".history-results") || card).querySelector(".stats") ||
       document.querySelector(".controls .stats");
 
-    const params = syncFromUrl(form, ["developers", "providers", "harnesses"], ["model"]);
+    const params = syncFromUrl(form, TAG_NAMES, ["model"]);
     // Выбранная из адреса модель могла не попасть в опции (архивная или под
     // чипом): консоль сохраняет её в выпадайке — повторяем.
     const urlModel = (params.get("model") || "").trim();
@@ -802,6 +900,7 @@
       option.selected = true;
       select.appendChild(option);
     }
+    refreshChipAvailability(form);
 
     let currentPage = 1;
     let lastPages = 1;
@@ -1193,7 +1292,10 @@
       exportHistory(button.dataset.format);
     });
 
-    form.addEventListener("change", () => apply(true));
+    form.addEventListener("change", () => {
+      refreshChipAvailability(form);
+      apply(true);
+    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       apply(true);
@@ -1776,8 +1878,10 @@
       ]);
     };
 
-    syncFromUrl(form, ["developers", "providers", "harnesses"]);
+    syncFromUrl(form, TAG_NAMES);
+    refreshChipAvailability(form);
     form.addEventListener("change", () => {
+      refreshChipAvailability(form);
       currentPage = 1;
       apply();
     });
@@ -1801,9 +1905,13 @@
     if (!body) return;
 
     const rowHtml = new Map();
+    const rowsById = new Map();
     const addRow = (row) => {
       const mid = modelIdFromFlags(row);
-      if (mid && !rowHtml.has(mid)) rowHtml.set(mid, row.outerHTML);
+      if (mid && !rowHtml.has(mid)) {
+        rowHtml.set(mid, row.outerHTML);
+        rowsById.set(mid, row);
+      }
     };
     [...body.rows].forEach(addRow);
     templateRows("mirror-archived-rows").forEach(addRow);
@@ -1831,6 +1939,11 @@
       const value = parseInt((cells[cells.length - 2].textContent || "0").trim(), 10);
       return Number.isNaN(value) ? 0 : value;
     }
+
+    // Долги по моделям — для фасетов «Только долги» в зеркале.
+    const debtById = new Map(
+      [...rowsById].map(([mid, row]) => [mid, debtOf(row)])
+    );
 
     function updateModelLists(st) {
       document.querySelectorAll("#models details.model-row").forEach((details) => {
@@ -1883,7 +1996,7 @@
       const marks = [...body.rows].map((row) => {
         const mid = modelIdFromFlags(row);
         const tags = passesTags(mid, st.developerSel, st.providerSel, st.harnessSel);
-        const debt = !st.onlyDebts || debtOf(row) > 0;
+        const debt = !st.onlyDebts || (debtById.get(mid) || 0) > 0;
         const hit = tags && statusMatches(st.mode, mid) && debt;
         const shown = highlight || (tags && debt);
         if (shown) visible += 1;
@@ -1951,8 +2064,12 @@
       ]);
     };
 
-    syncFromUrl(form, ["developers", "providers", "harnesses"]);
-    form.addEventListener("change", apply);
+    syncFromUrl(form, TAG_NAMES);
+    refreshChipAvailability(form, { debtById });
+    form.addEventListener("change", () => {
+      refreshChipAvailability(form, { debtById });
+      apply();
+    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       apply();

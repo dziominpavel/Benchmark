@@ -73,6 +73,39 @@ models:
     status: archived
 """
 
+FACET_MODELS_YAML = """\
+models:
+  - id: alpha
+    name: Alpha
+    developer: Dev
+    provider: Prov
+    harness: Codex
+    added: 2026-01-01
+    status: active
+  - id: beta
+    name: Beta
+    developer: Dev
+    provider: Prov
+    harness: Codex
+    added: 2026-01-01
+    status: active
+  - id: gamma
+    name: Gamma
+    developer: Dev
+    provider: Prov
+    harness: Devin
+    added: 2026-01-01
+    status: archived
+  - id: delta
+    name: Delta
+    developer: Old
+    provider: Cursor
+    harness: Cursor
+    added: 2026-01-01
+    status: archived
+"""
+
+
 SETTINGS_YAML = """\
 current_task: T-001
 tasks:
@@ -830,6 +863,59 @@ def test_export_captions_toggle():
     print("export captions toggle: OK")
 
 
+def _visible_chips(html: str, name: str) -> list[str]:
+    """Значения видимых чипов группы (без hidden)."""
+    values = []
+    pattern = (
+        r'<label class="chip"([^>]*)>\s*<input[^>]*name="'
+        + re.escape(name) + r'" value="([^"]*)"'
+    )
+    for match in re.finditer(pattern, html):
+        if "hidden" not in match.group(1):
+            values.append(match.group(2))
+    return values
+
+
+def test_export_filter_facets():
+    """Слепок: чипы архивных значений скрыты, зеркало пересчитывает фасеты."""
+    with _temp_storage() as paths, \
+            tempfile.TemporaryDirectory(prefix="bench_mirror_facets_") as out:
+        _write(paths["models"], FACET_MODELS_YAML)
+        data_cache.clear()
+        assert export_web.main(["--out", out]) == 0
+        root = Path(out)
+        index = (root / "index.html").read_text(encoding="utf-8")
+
+        match = re.search(
+            r'<label class="chip"[^>]*>\s*<input[^>]*name="developers" '
+            r'value="Old"', index,
+        )
+        assert match and "hidden" in match.group(0), \
+            "в слепке не скрыт чип разработчика без активных моделей"
+
+        # Парная проверка: тот же фильтр по умолчанию даёт тот же набор
+        # доступных чипов в живой консоли и в собранном слепке.
+        server.app.config["TESTING"] = True
+        live = server.app.test_client().get("/").get_data(as_text=True)
+        for name in ("developers", "providers", "harnesses"):
+            assert _visible_chips(index, name) == _visible_chips(live, name), \
+                f"фасеты {name} расходятся между консолью и слепком"
+
+        script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
+        assert "refreshChipAvailability" in script, \
+            "mirror.js не пересчитывает доступность чипов"
+        for init_name in ("initRating", "initHistory", "initStats", "initSettings"):
+            start = script.find("function " + init_name + "(")
+            assert start != -1, f"в mirror.js нет {init_name}"
+            end = script.find("\n  function ", start + 1)
+            block = script[start:end if end != -1 else len(script)]
+            assert "refreshChipAvailability(" in block, \
+                f"{init_name} не вызывает пересчёт доступности чипов"
+        assert "fetch(" not in script and "XMLHttpRequest" not in script, \
+            "зеркало не должно обращаться к серверу"
+    print("export filter facets: OK")
+
+
 if __name__ == "__main__":
     test_read_only_two_modes()
     test_read_only_inert_controls()
@@ -843,6 +929,7 @@ if __name__ == "__main__":
     test_export_stats_analytics()
     test_export_profile()
     test_export_captions_toggle()
+    test_export_filter_facets()
     test_check_output_violations()
     test_export_history_threshold_warning()
     print("\nALL EXPORT TESTS PASSED")

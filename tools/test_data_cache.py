@@ -101,6 +101,39 @@ models:
     status: archived
 """
 
+FACET_MODELS_YAML = """\
+models:
+  - id: alpha
+    name: Alpha
+    developer: Dev
+    provider: Prov
+    harness: Codex
+    added: 2026-01-01
+    status: active
+  - id: beta
+    name: Beta
+    developer: Dev
+    provider: Prov
+    harness: Codex
+    added: 2026-01-01
+    status: active
+  - id: gamma
+    name: Gamma
+    developer: Dev
+    provider: Prov
+    harness: Devin
+    added: 2026-01-01
+    status: archived
+  - id: delta
+    name: Delta
+    developer: Old
+    provider: Cursor
+    harness: Cursor
+    added: 2026-01-01
+    status: archived
+"""
+
+
 SETTINGS_YAML = """\
 current_task: T-001
 tasks:
@@ -1511,6 +1544,89 @@ def _h2h_visible(h2h_html: str) -> str:
         row for row in rows
         if not re.search(r'\bhidden\b', row.split(">", 1)[0])
     )
+
+
+def _chip_label(html: str, param: str, value: str) -> str:
+    """Метка чипа с атрибутом hidden (если значение недоступно)."""
+    match = re.search(
+        r'<label class="chip"[^>]*>\s*<input[^>]*name="' + re.escape(param)
+        + r'" value="' + re.escape(value) + r'"', html,
+    )
+    assert match, f"чип {param}={value} не выведен"
+    return match.group(0)
+
+
+def _segment_label(html: str, name: str, value: str) -> str:
+    """Метка сегмента «Показывать» с признаками пустого состояния."""
+    match = re.search(
+        r'<label[^>]*>\s*<input[^>]*name="' + re.escape(name)
+        + r'" value="' + re.escape(value) + r'"', html,
+    )
+    assert match, f"сегмент {name}={value} не выведен"
+    return match.group(0)
+
+
+def test_sort_tags_by_elo_uses_full_registry():
+    """«По ELO» учитывает архивные модели при сортировке чипов."""
+    models = {
+        "old": {"developer": "Old", "elo": 1500, "status": "archived"},
+        "new": {"developer": "New", "elo": 1300, "status": "active"},
+    }
+    assert server._sort_tags_by_elo(["New", "Old"], models, "developer") == [
+        "Old", "New",
+    ]
+    print("sort tags by elo: OK")
+
+
+def test_facet_chip_availability():
+    """Доступность чипов зависит от статуса, других чипов и не зависит от поиска."""
+    with _temp_storage() as paths:
+        _write(paths["models"], FACET_MODELS_YAML)
+        data_cache.clear()
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+
+        html = client.get("/").get_data(as_text=True)
+        assert "hidden" not in _chip_label(html, "developers", "Dev")
+        assert "hidden" in _chip_label(html, "developers", "Old")
+        assert "hidden" in _chip_label(html, "providers", "Cursor")
+
+        html = client.get("/?harnesses=Codex").get_data(as_text=True)
+        assert "hidden" not in _chip_label(html, "providers", "Prov")
+        assert "hidden" in _chip_label(html, "providers", "Cursor")
+        assert "hidden" in _chip_label(html, "harnesses", "Devin")
+
+        # Выбранное значение остаётся доступным, даже если стало пустым.
+        html = client.get("/?harnesses=Codex&providers=Cursor").get_data(as_text=True)
+        assert "hidden" not in _chip_label(html, "providers", "Cursor")
+        assert 'name="providers" value="Cursor" checked' in html
+
+        # Текстовый поиск не меняет набор чипов.
+        html = client.get("/?q=alpha").get_data(as_text=True)
+        assert "hidden" in _chip_label(html, "developers", "Old")
+
+        # Страничные фильтры участвуют: выбранная модель на /history и
+        # харнесс на /stats сужают набор чипов.
+        html = client.get("/history?model=delta").get_data(as_text=True)
+        assert "hidden" not in _chip_label(html, "developers", "Old")
+        assert "hidden" in _chip_label(html, "developers", "Dev")
+
+        html = client.get("/stats?harnesses=Codex").get_data(as_text=True)
+        assert "hidden" in _chip_label(html, "providers", "Cursor")
+        assert "hidden" not in _chip_label(html, "providers", "Prov")
+
+        html = client.get("/settings?harnesses=Codex").get_data(as_text=True)
+        assert "hidden" in _chip_label(html, "providers", "Cursor")
+
+        # Пустые сегменты «Показывать» приглушены, но остаются доступными.
+        html = client.get("/?harnesses=Codex").get_data(as_text=True)
+        segment = _segment_label(html, "filter", "inactive")
+        assert "segment-empty" in segment and "0 моделей" in segment
+        assert "disabled" not in segment
+        html = client.get("/?harnesses=Codex&filter=inactive").get_data(as_text=True)
+        assert 'value="inactive" checked' in html
+
+        print("facet chip availability: OK")
 
 
 def test_wave3_history_filters():
@@ -3371,6 +3487,8 @@ if __name__ == "__main__":
     test_progress_card_states()
     test_progress_card_counts_unanswered_models()
     test_wave3_history_filters()
+    test_sort_tags_by_elo_uses_full_registry()
+    test_facet_chip_availability()
     test_wave3_history_row_anchor()
     test_wave3_history_controls()
     test_wave3_rating_search_sort()

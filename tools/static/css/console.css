@@ -1874,6 +1874,25 @@ body.captions-off .history-divider { display: none; }
   outline-offset: 1px;
 }
 
+/* фасеты фильтра (change interdependent-filter-chips): недоступные чипы
+   скрываются, пустые сегменты «Показывать» приглушаются, но остаются
+   кликабельными — размеры контролов не меняются. */
+.filter-chips .chip[hidden] {
+  display: none;
+}
+
+.segmented label.segment-empty > span:first-of-type {
+  opacity: 0.55;
+}
+
+.segmented label.segment-empty .segment-zero {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  opacity: 0.9;
+}
+
 /* сегментированный переключатель «Показывать» */
 .segmented {
   display: inline-flex;

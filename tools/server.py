@@ -545,24 +545,47 @@ def _sort_tags_by_elo(values: list[str], models: dict, key: str) -> list[str]:
 
     Учитывается полный реестр, включая архивные модели.
     """
-    def max_elo(value: str) -> int:
-        elos = [
-            info.get("elo", DEFAULT_ELO)
-            for info in models.values()
-            if str(info.get(key) or "").strip() == value
-        ]
-        return max(elos, default=DEFAULT_ELO)
+    max_elo: dict[str, int] = {}
+    for info in models.values():
+        value = str(info.get(key) or "").strip()
+        elo = info.get("elo", DEFAULT_ELO)
+        if value not in max_elo or elo > max_elo[value]:
+            max_elo[value] = elo
+    return sorted(values, key=lambda v: (-max_elo.get(v, DEFAULT_ELO), v.lower()))
 
-    return sorted(values, key=lambda v: (-max_elo(v), v.lower()))
+
+def _status_value_matches(value: str, info: dict) -> bool:
+    """Соответствие модели значению переключателя «Показывать»."""
+    if value == "active":
+        return is_model_active(info)
+    if value == "inactive":
+        return not is_model_active(info)
+    return True
+
+
+def _answer_debt_by_id(matrix: dict) -> dict[str, int]:
+    """Долги по id модели из матрицы ответов."""
+    return {r["id"]: r.get("debt", 0) for r in matrix.get("rows", [])}
 
 
 def filter_panel_context(models: dict, action: str, reset_url: str,
                          hidden_fields: list[dict] | None = None,
                          reset_extra: bool = False,
                          reset_other_active: bool | None = None,
-                         live_reset: bool = False) -> dict:
+                         live_reset: bool = False,
+                         facet_pool: list[dict] | None = None,
+                         status_pool: list[dict] | None = None,
+                         status_param: str | None = None,
+                         status_selected: str | None = None,
+                         status_values: list[tuple[str, str]] | None = None) -> dict:
     """Контекст блока «Фильтр» + выборки агента и компании из URL запроса.
 
+    facet_pool — модели, прошедшие статус и страничные фильтры: по ним
+    считается доступность чипов. status_pool — модели без статусного
+    фильтра: по ним считаются счётчики сегментов «Показывать». По умолчанию
+    оба пула — полный реестр. Значение чипа доступно, если есть модель
+    пула, прошедшая выбранные значения остальных двух групп; выбранное
+    значение остаётся доступным всегда, чтобы его можно было снять.
     hidden_fields — дополнительные параметры страницы для filter_hidden();
     к ним добавляются непустые CSV текущего выбора agents/providers, чтобы
     отдельные формы страницы не теряли фильтры.
@@ -590,24 +613,50 @@ def filter_panel_context(models: dict, action: str, reset_url: str,
         ("harness", "harnesses", "Харнесс", "без харнесса"),
     )
     hidden = list(hidden_fields or [])
-    groups = []
+    facet_models = facet_pool if facet_pool is not None else models.values()
+    status_models = status_pool if status_pool is not None else models.values()
+    known_values: dict[str, list[str]] = {}
     selections: dict[str, set[str]] = {}
+    for key, param, _label, _none_label in group_defs:
+        values, _ = _tag_values(models, key)
+        known_values[key] = values
+        selections[key] = _parse_tag_tokens(_tag_query_csv(request.args, param), values)
+    available: dict[str, set[str]] = {key: set() for key, *_ in group_defs}
+    for info in facet_models:
+        values = {
+            key: str(info.get(key) or "").strip()
+            for key, *_ in group_defs
+        }
+        ok = {
+            key: not selections[key] or values[key] in selections[key]
+            for key, *_ in group_defs
+        }
+        if ok["provider"] and ok["harness"]:
+            available["developer"].add(values["developer"])
+        if ok["developer"] and ok["harness"]:
+            available["provider"].add(values["provider"])
+        if ok["developer"] and ok["provider"]:
+            available["harness"].add(values["harness"])
+    groups = []
     for key, param, label, none_label in group_defs:
-        values, has_none = _tag_values(models, key)
+        values = known_values[key]
         if filter_chips == "elo":
             values = _sort_tags_by_elo(values, models, key)
-        selected = _parse_tag_tokens(_tag_query_csv(request.args, param), values)
+        selected = selections[key]
+        visible_values = available[key] | selected
         csv = _tags_csv(selected)
-        selections[key] = selected
         groups.append({
             "key": key,
             "param": param,
             "label": label,
             "none_label": none_label,
             "options": [
-                {"value": v, "label": v, "checked": v in selected} for v in values
+                {
+                    "value": v, "label": v,
+                    "checked": v in selected, "available": v in visible_values,
+                } for v in values
             ],
-            "has_none": has_none,
+            "has_none": "" in visible_values,
             "none_checked": "" in selected,
             "csv": csv,
             "selected": selected,
@@ -641,6 +690,28 @@ def filter_panel_context(models: dict, action: str, reset_url: str,
     other_active = filter_active or bool(
         reset_extra if reset_other_active is None else reset_other_active
     )
+    status_states: list[dict] = []
+    if status_param:
+        status_options = status_values or [
+            ("active", "Активные"), ("all", "Все"), ("inactive", "Неактивные"),
+        ]
+        counts = {value: 0 for value, _ in status_options}
+        for info in status_models:
+            if not model_passes_tags(
+                info, selections["developer"], selections["provider"],
+                selections["harness"],
+            ):
+                continue
+            for value in counts:
+                if _status_value_matches(value, info):
+                    counts[value] += 1
+        for value, label in status_options:
+            status_states.append({
+                "value": value,
+                "label": label,
+                "checked": value == status_selected,
+                "empty": counts[value] == 0,
+            })
     return {
         "filter_action": action,
         "filter_reset_url": reset,
@@ -659,6 +730,7 @@ def filter_panel_context(models: dict, action: str, reset_url: str,
         "filter_view": filter_view,
         "filter_chips": filter_chips,
         "filter_captions_hidden": filter_captions_hidden,
+        "filter_status_states": status_states,
         "filter_settings_badge": " · ".join(badge_parts),
     }
 
@@ -1435,29 +1507,16 @@ def rating_selection(index_data: dict, filter_mode: str, developer_sel: set,
 
     if highlight:
         models_sorted = [dict(info) for info in models.values()]
-    elif filter_mode == "active":
-        models_sorted = [
-            dict(info) for info in models.values() if is_model_active(info)
-        ]
-    elif filter_mode == "inactive":
-        models_sorted = [
-            dict(info) for info in models.values() if not is_model_active(info)
-        ]
     else:
-        models_sorted = [dict(info) for info in models.values()]
+        models_sorted = [
+            dict(info) for info in models.values()
+            if _status_value_matches(filter_mode, info)
+        ]
     models_sorted.sort(key=lambda m: (-m.get("elo", DEFAULT_ELO), m.get("id", "")))
 
     for rank, m in enumerate(models_sorted, start=1):
         m["rank"] = rank
         m["caption"] = page_caption(m)
-
-    def status_matches(info: dict) -> bool:
-        """Статусный критерий «Показывать» (в подсветке — критерий hit)."""
-        if filter_mode == "active":
-            return is_model_active(info)
-        if filter_mode == "inactive":
-            return not is_model_active(info)
-        return True
 
     if highlight:
         # «Подсветка»: пул — весь реестр, статус и чипы — критерии отбора.
@@ -1466,7 +1525,7 @@ def rating_selection(index_data: dict, filter_mode: str, developer_sel: set,
         models_pool = list(models_sorted)
         for m in models_pool:
             m["hit"] = (
-                status_matches(m)
+                _status_value_matches(filter_mode, m)
                 and model_passes_tags(m, developer_sel, provider_sel, harness_sel)
             )
     else:
@@ -1724,7 +1783,7 @@ def _csv_text(header: list[str], rows: list[list]) -> str:
 # ─── HTML: Leaderboard page ─────────────────────────────────────────
 
 INDEX_TEMPLATE = """{% extends "shell.html" %}
-{% from "_tag_filter.html" import filter_panel with context %}
+{% from "_tag_filter.html" import filter_panel, status_segments with context %}
 {% block title %}ELO Benchmark{% endblock %}
 {% block body_attrs %}{% if not read_only() %} data-live-search="local" data-live-param="q"{% if filter_view == 'highlight' %} data-live-highlight="1"{% endif %}{% endif %}{% endblock %}
 {% block content %}
@@ -1783,11 +1842,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
     <div class="legend">Старт 1200 · K 40/32/24 · ничья 0.5 · ± = 400/√игр · прогрев &lt;10 игр · тренд ↑/↓ за 10 игр</div>
     {% call filter_panel() %}
       <span class="filter-label">Показывать</span>
-      <div class="segmented" role="radiogroup" aria-label="Показывать">
-        <label><input type="radio" name="filter" value="active" {% if filter == 'active' %}checked{% endif %} onchange="this.form.submit()"><span>Активные</span></label>
-        <label><input type="radio" name="filter" value="all" {% if filter == 'all' %}checked{% endif %} onchange="this.form.submit()"><span>Все</span></label>
-        <label><input type="radio" name="filter" value="inactive" {% if filter == 'inactive' %}checked{% endif %} onchange="this.form.submit()"><span>Неактивные</span></label>
-      </div>
+      {{ status_segments("filter", filter) }}
       <span class="filter-label">Поиск</span>
       <input type="search" name="q" value="{{ search_query }}" class="filter-search" placeholder="имя или id" aria-label="Поиск по имени или id"{% if not read_only() %} data-live-input onchange="this.form.submit()"{% endif %}>
     {% endcall %}
@@ -2099,7 +2154,7 @@ if (modelAEl) {
 # ─── HTML: History page ─────────────────────────────────────────────
 
 HISTORY_TEMPLATE = """{% extends "shell.html" %}
-{% from "_tag_filter.html" import filter_panel with context %}
+{% from "_tag_filter.html" import filter_panel, status_segments with context %}
 {% block title %}История — {{ history_found_label }} — ELO Benchmark{% endblock %}
 {% block body_attrs %}{% if not read_only() %} data-live-search="remote" data-live-param="pair" data-live-endpoint="/history/results"{% endif %}{% endblock %}
 {% block content %}
@@ -2390,7 +2445,7 @@ TASK_TEMPLATE = """{% extends "shell.html" %}
 # ─── HTML: Stats page ─────────────────────────────────────────────
 
 STATS_TEMPLATE = """{% extends "shell.html" %}
-{% from "_tag_filter.html" import filter_panel with context %}
+{% from "_tag_filter.html" import filter_panel, status_segments with context %}
 {% from "_pagination.html" import pagination %}
 {% block title %}Аналитика — ELO Benchmark{% endblock %}
 {% block content %}
@@ -2404,10 +2459,7 @@ STATS_TEMPLATE = """{% extends "shell.html" %}
     <div class="hint rating-legend" id="rating-legend"{% if not rating_groups %} hidden{% endif %}>«≈» — у соседей перекрываются интервалы ELO (±400/√игр): точный порядок внутри группы статистически не различим.</div>
     {% call filter_panel() %}
       <span class="filter-label">Показывать</span>
-      <div class="segmented" role="radiogroup" aria-label="Показывать">
-        <label><input type="radio" name="filter" value="active" {% if stats_filter == 'active' %}checked{% endif %} onchange="this.form.submit()"><span>Активные</span></label>
-        <label><input type="radio" name="filter" value="all" {% if stats_filter == 'all' %}checked{% endif %} onchange="this.form.submit()"><span>Все</span></label>
-      </div>
+      {{ status_segments("filter", stats_filter) }}
     {% endcall %}
     {% if rating_svg %}
     {{ rating_svg|safe }}
@@ -2626,7 +2678,7 @@ STATS_TEMPLATE = """{% extends "shell.html" %}
 # ─── HTML: Add model page ───────────────────────────────────────────
 
 ADD_TEMPLATE = """{% extends "shell.html" %}
-{% from "_tag_filter.html" import filter_panel with context %}
+{% from "_tag_filter.html" import filter_panel, status_segments with context %}
 {% block title %}Добавить модель — ELO Benchmark{% endblock %}
 {% block content %}
 <div class="header">
@@ -2897,7 +2949,7 @@ EDIT_TASK_TEMPLATE = """{% extends "shell.html" %}
 # ─── HTML: Settings page ────────────────────────────────────────────
 
 SETTINGS_TEMPLATE = """{% extends "shell.html" %}
-{% from "_tag_filter.html" import filter_panel, filter_hidden with context %}
+{% from "_tag_filter.html" import filter_panel, filter_hidden, status_segments with context %}
 {% from "_pagination.html" import pagination %}
 {% block title %}Настройки — ELO Benchmark{% endblock %}
 {% block content %}
@@ -2926,11 +2978,7 @@ SETTINGS_TEMPLATE = """{% extends "shell.html" %}
       {% call filter_panel() %}
         {% if answer_active_tasks %}
         <span class="filter-label">Показывать</span>
-        <div class="segmented" role="radiogroup" aria-label="Показывать">
-          <label><input type="radio" name="answer_filter" value="active" {% if answer_filter == 'active' %}checked{% endif %} onchange="this.form.submit()"><span>Активные</span></label>
-          <label><input type="radio" name="answer_filter" value="all" {% if answer_filter == 'all' %}checked{% endif %} onchange="this.form.submit()"><span>Все</span></label>
-          <label><input type="radio" name="answer_filter" value="inactive" {% if answer_filter == 'inactive' %}checked{% endif %} onchange="this.form.submit()"><span>Неактивные</span></label>
-        </div>
+        {{ status_segments("answer_filter", answer_filter) }}
         <label class="chip">
           <input type="checkbox" name="only_debts" value="1" {% if only_debts %}checked{% endif %} onchange="this.form.submit()">
           <span>Только долги</span>
@@ -3312,6 +3360,12 @@ def build_history_context(index_data: dict, *, fragment: bool = False) -> dict:
         reset_extra=history_other_active or bool(search["pair"]),
         reset_other_active=history_other_active,
         live_reset=True,
+        facet_pool=(
+            [models[model_id]] if model_id in models else [
+                info for info in models.values()
+                if include_inactive or is_model_active(info)
+            ]
+        ),
     )
     developer_sel = filter_ctx["filter_developer_sel"]
     provider_sel = filter_ctx["filter_provider_sel"]
@@ -3776,6 +3830,14 @@ def stats_page():
         action="/stats",
         reset_url=url_for("stats_page"),
         reset_extra=stats_filter != "active",
+        facet_pool=[
+            info for info in models.values()
+            if _status_value_matches(stats_filter, info)
+        ],
+        status_pool=list(models.values()),
+        status_param="filter",
+        status_selected=stats_filter,
+        status_values=[("active", "Активные"), ("all", "Все")],
     )
     developer_sel = filter_ctx["filter_developer_sel"]
     provider_sel = filter_ctx["filter_provider_sel"]
@@ -4060,6 +4122,13 @@ def leaderboard():
         reset_extra=filter_mode != "active" or bool(query),
         reset_other_active=filter_mode != "active",
         live_reset=True,
+        facet_pool=[
+            info for info in models.values()
+            if _status_value_matches(filter_mode, info)
+        ],
+        status_pool=list(models.values()),
+        status_param="filter",
+        status_selected=filter_mode,
     )
     developer_sel = state["developer_sel"]
     provider_sel = state["provider_sel"]
@@ -4438,6 +4507,7 @@ def add_page():
         models_data,
         action="/add",
         reset_url=url_for("add_page"),
+        facet_pool=list(models_data.values()),
     )
     developer_sel = filter_ctx["filter_developer_sel"]
     provider_sel = filter_ctx["filter_provider_sel"]
@@ -4638,11 +4708,26 @@ def settings_page():
     hidden_fields = [{"name": "answer_filter", "value": answer_filter}]
     if only_debts:
         hidden_fields.append({"name": "only_debts", "value": "1"})
+    matrix = memo_answer_matrix()
+    debt_by_id = _answer_debt_by_id(matrix)
+    status_models = [
+        info for mid, info in models.items()
+        if not only_debts or debt_by_id.get(mid, 0) > 0
+    ]
+    facet_models = [
+        info for mid, info in models.items()
+        if _status_value_matches(answer_filter, info)
+        and (not only_debts or debt_by_id.get(mid, 0) > 0)
+    ]
     filter_ctx = filter_panel_context(
         models,
         action="/settings",
         reset_url=url_for("settings_page"),
         hidden_fields=hidden_fields,
+        facet_pool=facet_models,
+        status_pool=status_models,
+        status_param="answer_filter",
+        status_selected=answer_filter,
         reset_extra=answer_filter != "active" or only_debts,
     )
     developer_sel = filter_ctx["filter_developer_sel"]
@@ -4674,20 +4759,14 @@ def settings_page():
     models_active_list.sort(key=lambda m: m["elo"], reverse=True)
     models_archived_list.sort(key=lambda m: m["elo"], reverse=True)
 
-    matrix = memo_answer_matrix()
     # Копии строк: рендер аннотирует hit/caption — мемо-значение остаётся чистым.
     answer_rows = [dict(r) for r in matrix["rows"]]
     if highlight:
         # «Подсвечивать»: матрица не сужается; «Показывать», чипы и «Только
         # долги» — критерии подсветки строк.
         for r in answer_rows:
-            status_ok = (
-                answer_filter == "all"
-                or (answer_filter == "active" and r["status"] != "archived")
-                or (answer_filter == "inactive" and r["status"] == "archived")
-            )
             r["hit"] = (
-                status_ok
+                _status_value_matches(answer_filter, r)
                 and model_passes_tags(
                     models.get(r["id"], {}),
                     developer_sel, provider_sel, harness_sel,
@@ -4696,10 +4775,10 @@ def settings_page():
             )
         answer_hits = sum(1 for r in answer_rows if r["hit"])
     else:
-        if answer_filter == "active":
-            answer_rows = [r for r in answer_rows if r["status"] != "archived"]
-        elif answer_filter == "inactive":
-            answer_rows = [r for r in answer_rows if r["status"] == "archived"]
+        answer_rows = [
+            r for r in answer_rows
+            if _status_value_matches(answer_filter, r)
+        ]
         answer_rows = [
             r for r in answer_rows
             if model_passes_tags(
@@ -5088,10 +5167,7 @@ def save_answer_flags_route():
     else:
         visible = set()
         for mid, info in models.items():
-            status = info.get("status", "active")
-            if answer_filter == "active" and status == "archived":
-                continue
-            if answer_filter == "inactive" and status != "archived":
+            if not _status_value_matches(answer_filter, info):
                 continue
             if not model_passes_tags(
                 info, developer_sel, provider_sel, harness_sel
@@ -5100,10 +5176,7 @@ def save_answer_flags_route():
             visible.add(mid)
         if only_debts:
             # Строки без долгов скрыты фильтром — тоже сохраняем как было.
-            debt_by_id = {
-                r["id"]: r.get("debt", 0)
-                for r in memo_answer_matrix()["rows"]
-            }
+            debt_by_id = _answer_debt_by_id(memo_answer_matrix())
             visible = {mid for mid in visible if debt_by_id.get(mid, 0) > 0}
 
     submitted = set(request.form.getlist("flag"))
