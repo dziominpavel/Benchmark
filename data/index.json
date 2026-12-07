@@ -1,7 +1,7 @@
 {
   "version": 2,
   "updated": "2026-12-07",
-  "matchups_digest": "58965ad3467a52733f42fbfddc80d90f606a37a48aa8b2238bd7b78a205c991f",
+  "matchups_digest": "ee9e9e0e861a0559e93aee56fa57595453e12a8cb754e1792da756d16ed0e3b1",
   "models": {
     "codex-gpt-5-6-terra-09-2026": {
       "name": "GPT-5.6-Terra High 09-2026",
@@ -9,11 +9,11 @@
       "provider": "OpenAI",
       "harness": "Codex",
       "added": "2026-09-08",
-      "status": "active",
-      "elo": 1023,
-      "games": 49,
+      "status": "archived",
+      "elo": 1012,
+      "games": 50,
       "wins": 12,
-      "losses": 37,
+      "losses": 38,
       "draws": 0
     },
     "cursor-composer-2-5": {
@@ -23,10 +23,10 @@
       "harness": "Cursor",
       "added": "2026-09-05",
       "status": "active",
-      "elo": 1020,
-      "games": 49,
+      "elo": 1010,
+      "games": 50,
       "wins": 12,
-      "losses": 37,
+      "losses": 38,
       "draws": 0
     },
     "cursor-fable-5-1-1m-max": {
@@ -36,10 +36,10 @@
       "harness": "Cursor",
       "added": "2026-09-06",
       "status": "active",
-      "elo": 1452,
-      "games": 54,
+      "elo": 1441,
+      "games": 55,
       "wins": 45,
-      "losses": 7,
+      "losses": 8,
       "draws": 2
     },
     "cursor-fable-5-2-max-grok-4-7-tail": {
@@ -49,9 +49,9 @@
       "harness": "Cursor",
       "added": "2026-11-10",
       "status": "active",
-      "elo": 1484,
-      "games": 15,
-      "wins": 12,
+      "elo": 1501,
+      "games": 16,
+      "wins": 13,
       "losses": 0,
       "draws": 3
     },
@@ -63,9 +63,9 @@
       "added": "2026-09-06",
       "status": "active",
       "elo": 1145,
-      "games": 51,
-      "wins": 22,
-      "losses": 28,
+      "games": 53,
+      "wins": 23,
+      "losses": 29,
       "draws": 1
     },
     "cursor-gemini-4-neon-1m-extra-high": {
@@ -75,11 +75,11 @@
       "harness": "Cursor",
       "added": "2026-12-07",
       "status": "active",
-      "elo": 1417,
-      "games": 14,
-      "wins": 14,
-      "losses": 0,
-      "draws": 0
+      "elo": 1469,
+      "games": 26,
+      "wins": 21,
+      "losses": 3,
+      "draws": 2
     },
     "cursor-grok-4-6": {
       "name": "Grok 4.6 Extra High",
@@ -127,9 +127,9 @@
       "harness": "Cursor",
       "added": "2026-10-06",
       "status": "active",
-      "elo": 1563,
-      "games": 50,
-      "wins": 49,
+      "elo": 1572,
+      "games": 51,
+      "wins": 50,
       "losses": 0,
       "draws": 1
     },
@@ -140,10 +140,10 @@
       "harness": "Devin",
       "added": "2026-09-11",
       "status": "active",
-      "elo": 1399,
-      "games": 57,
+      "elo": 1388,
+      "games": 58,
       "wins": 39,
-      "losses": 10,
+      "losses": 11,
       "draws": 8
     },
     "devin-deepseek-v4-pro-max": {
@@ -153,11 +153,11 @@
       "harness": "Devin",
       "added": "2026-09-10",
       "status": "active",
-      "elo": 1168,
-      "games": 54,
+      "elo": 1170,
+      "games": 55,
       "wins": 23,
       "losses": 28,
-      "draws": 3
+      "draws": 4
     },
     "devin-glm-5-2-high": {
       "name": "GLM-5.2 High",
@@ -165,7 +165,7 @@
       "provider": "Cognition",
       "harness": "Devin",
       "added": "2026-09-05",
-      "status": "active",
+      "status": "archived",
       "elo": 1033,
       "games": 51,
       "wins": 13,
@@ -192,10 +192,10 @@
       "harness": "Devin",
       "added": "2026-09-05",
       "status": "active",
-      "elo": 1377,
-      "games": 56,
+      "elo": 1369,
+      "games": 57,
       "wins": 40,
-      "losses": 10,
+      "losses": 11,
       "draws": 6
     },
     "devin-gpt-6-astra-max": {
@@ -205,9 +205,9 @@
       "harness": "Devin",
       "added": "2026-09-06",
       "status": "active",
-      "elo": 1540,
-      "games": 54,
-      "wins": 51,
+      "elo": 1551,
+      "games": 55,
+      "wins": 52,
       "losses": 2,
       "draws": 1
     },
@@ -218,11 +218,11 @@
       "harness": "Devin",
       "added": "2026-09-06",
       "status": "active",
-      "elo": 1452,
-      "games": 54,
+      "elo": 1453,
+      "games": 55,
       "wins": 43,
       "losses": 7,
-      "draws": 4
+      "draws": 5
     },
     "devin-kimi-k3-max": {
       "name": "Kimi K3 Max",
@@ -244,11 +244,11 @@
       "harness": "Devin",
       "added": "2026-09-05",
       "status": "active",
-      "elo": 1124,
-      "games": 52,
-      "wins": 20,
+      "elo": 1136,
+      "games": 54,
+      "wins": 21,
       "losses": 30,
-      "draws": 2
+      "draws": 3
     },
     "devin-swe-2-max": {
       "name": "SWE-2 Max",
@@ -282,11 +282,11 @@
       "provider": "OpenCode Go",
       "harness": "OpenCode",
       "added": "2026-10-16",
-      "status": "active",
-      "elo": 1083,
-      "games": 50,
+      "status": "archived",
+      "elo": 1074,
+      "games": 51,
       "wins": 15,
-      "losses": 32,
+      "losses": 33,
       "draws": 3
     },
     "opencode-big-pickle": {
@@ -296,10 +296,10 @@
       "harness": "OpenCode",
       "added": "2026-10-26",
       "status": "active",
-      "elo": 1458,
-      "games": 70,
+      "elo": 1447,
+      "games": 71,
       "wins": 50,
-      "losses": 11,
+      "losses": 12,
       "draws": 9
     },
     "opencode-claude-haiku-5-5-max": {
@@ -322,10 +322,10 @@
       "harness": "OpenCode",
       "added": "2026-10-20",
       "status": "active",
-      "elo": 1447,
-      "games": 53,
-      "wins": 44,
-      "losses": 7,
+      "elo": 1452,
+      "games": 56,
+      "wins": 46,
+      "losses": 8,
       "draws": 2
     },
     "opencode-deepseek-v4-1-flash-free-max": {
@@ -335,11 +335,11 @@
       "harness": "OpenCode",
       "added": "2026-10-15",
       "status": "active",
-      "elo": 1387,
-      "games": 59,
+      "elo": 1376,
+      "games": 61,
       "wins": 40,
-      "losses": 10,
-      "draws": 9
+      "losses": 11,
+      "draws": 10
     },
     "opencode-ernie-5-5-flash-preview-free-high": {
       "name": "ERNIE 5.5 Flash Preview Free High",
@@ -347,12 +347,12 @@
       "provider": "OpenRouter",
       "harness": "OpenCode",
       "added": "2026-11-11",
-      "status": "active",
-      "elo": 1168,
-      "games": 33,
-      "wins": 9,
+      "status": "archived",
+      "elo": 1195,
+      "games": 37,
+      "wins": 12,
       "losses": 15,
-      "draws": 9
+      "draws": 10
     },
     "opencode-fledge-alpha-free": {
       "name": "Fledge Alpha Free Max",
@@ -360,11 +360,11 @@
       "provider": "OpenRouter",
       "harness": "OpenCode",
       "added": "2026-10-02",
-      "status": "active",
-      "elo": 1110,
-      "games": 51,
+      "status": "archived",
+      "elo": 1092,
+      "games": 53,
       "wins": 17,
-      "losses": 31,
+      "losses": 33,
       "draws": 3
     },
     "opencode-flint-free": {
@@ -413,9 +413,9 @@
       "harness": "OpenCode",
       "added": "2026-10-16",
       "status": "active",
-      "elo": 1176,
-      "games": 53,
-      "wins": 22,
+      "elo": 1190,
+      "games": 54,
+      "wins": 23,
       "losses": 24,
       "draws": 7
     },
@@ -426,11 +426,11 @@
       "harness": "OpenCode",
       "added": "2026-09-22",
       "status": "active",
-      "elo": 1493,
-      "games": 53,
+      "elo": 1494,
+      "games": 54,
       "wins": 47,
       "losses": 4,
-      "draws": 2
+      "draws": 3
     },
     "opencode-hy4-flash-free-high": {
       "name": "Hy4 Flash Free High",
@@ -439,11 +439,11 @@
       "harness": "OpenCode",
       "added": "2026-11-16",
       "status": "active",
-      "elo": 1231,
-      "games": 23,
-      "wins": 6,
-      "losses": 7,
-      "draws": 10
+      "elo": 1235,
+      "games": 28,
+      "wins": 8,
+      "losses": 8,
+      "draws": 12
     },
     "opencode-hy4-preview-high": {
       "name": "Hy4 Preview High",
@@ -452,11 +452,11 @@
       "harness": "OpenCode",
       "added": "2026-10-17",
       "status": "active",
-      "elo": 1277,
-      "games": 54,
+      "elo": 1275,
+      "games": 55,
       "wins": 29,
       "losses": 18,
-      "draws": 7
+      "draws": 8
     },
     "opencode-iceman-contributor-free": {
       "name": "Iceman Contributor Free",
@@ -478,10 +478,10 @@
       "harness": "OpenCode",
       "added": "2026-11-11",
       "status": "active",
-      "elo": 1331,
-      "games": 28,
+      "elo": 1320,
+      "games": 29,
       "wins": 16,
-      "losses": 8,
+      "losses": 9,
       "draws": 4
     },
     "opencode-inkling-free-max": {
@@ -582,11 +582,11 @@
       "harness": "OpenCode",
       "added": "2026-11-16",
       "status": "active",
-      "elo": 1307,
-      "games": 26,
-      "wins": 14,
-      "losses": 8,
-      "draws": 4
+      "elo": 1304,
+      "games": 30,
+      "wins": 15,
+      "losses": 10,
+      "draws": 5
     },
     "opencode-longcat-2-5-preview-free": {
       "name": "LongCat 2.5 Preview Free",
@@ -621,10 +621,10 @@
       "harness": "OpenCode",
       "added": "2026-09-22",
       "status": "active",
-      "elo": 1352,
-      "games": 57,
+      "elo": 1338,
+      "games": 58,
       "wins": 37,
-      "losses": 11,
+      "losses": 12,
       "draws": 9
     },
     "opencode-minimax-m3-1-flash-free-max": {
@@ -634,10 +634,10 @@
       "harness": "OpenCode",
       "added": "2026-10-19",
       "status": "active",
-      "elo": 1412,
-      "games": 54,
-      "wins": 39,
-      "losses": 8,
+      "elo": 1410,
+      "games": 56,
+      "wins": 40,
+      "losses": 9,
       "draws": 7
     },
     "opencode-muse-spark-1-3-free-xhigh": {
@@ -713,9 +713,9 @@
       "added": "2026-11-16",
       "status": "active",
       "elo": 1061,
-      "games": 16,
-      "wins": 2,
-      "losses": 12,
+      "games": 20,
+      "wins": 4,
+      "losses": 14,
       "draws": 2
     },
     "opencode-space-bunny-free-max": {
@@ -724,7 +724,7 @@
       "provider": "OpenRouter",
       "harness": "OpenCode",
       "added": "2026-09-26",
-      "status": "active",
+      "status": "archived",
       "elo": 1318,
       "games": 54,
       "wins": 32,
@@ -737,11 +737,11 @@
       "provider": "OpenCode Go",
       "harness": "OpenCode",
       "added": "2026-10-10",
-      "status": "active",
-      "elo": 1098,
-      "games": 52,
+      "status": "archived",
+      "elo": 1089,
+      "games": 53,
       "wins": 16,
-      "losses": 32,
+      "losses": 33,
       "draws": 4
     }
   },
@@ -749,12 +749,12 @@
     "T-001": {
       "slug": "T-001-recurrence-bugs",
       "title": "Bug Hunt — RecurrenceCalculator",
-      "matchups_count": 1402
+      "matchups_count": 1432
     }
   },
   "matchups_summary": {
-    "total": 1402,
-    "applied": 1386,
+    "total": 1432,
+    "applied": 1416,
     "voided": 8,
     "tombstone": 8,
     "skipped": 0
@@ -27092,6 +27092,576 @@
         "before": 1322,
         "after": 1307,
         "delta": -15
+      }
+    },
+    {
+      "matchup": "T-001/1403",
+      "seq": 1403,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "opencode-minimax-m3-1-flash-free-max",
+      "winner": "a",
+      "elo_a": {
+        "before": 1417,
+        "after": 1433,
+        "delta": 16
+      },
+      "elo_b": {
+        "before": 1412,
+        "after": 1400,
+        "delta": -12
+      }
+    },
+    {
+      "matchup": "T-001/1404",
+      "seq": 1404,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "devin-deepseek-v4-1-flash-max",
+      "winner": "a",
+      "elo_a": {
+        "before": 1433,
+        "after": 1447,
+        "delta": 14
+      },
+      "elo_b": {
+        "before": 1399,
+        "after": 1388,
+        "delta": -11
+      }
+    },
+    {
+      "matchup": "T-001/1405",
+      "seq": 1405,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "opencode-deepseek-v4-1-flash-1017-max",
+      "winner": "a",
+      "elo_a": {
+        "before": 1447,
+        "after": 1463,
+        "delta": 16
+      },
+      "elo_b": {
+        "before": 1447,
+        "after": 1435,
+        "delta": -12
+      }
+    },
+    {
+      "matchup": "T-001/1406",
+      "seq": 1406,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "opencode-deepseek-v4-1-flash-free-max",
+      "winner": "a",
+      "elo_a": {
+        "before": 1463,
+        "after": 1476,
+        "delta": 13
+      },
+      "elo_b": {
+        "before": 1387,
+        "after": 1378,
+        "delta": -9
+      }
+    },
+    {
+      "matchup": "T-001/1407",
+      "seq": 1407,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "cursor-fable-5-1-1m-max",
+      "model_b_id": "cursor-gemini-4-neon-1m-extra-high",
+      "winner": "b",
+      "elo_a": {
+        "before": 1452,
+        "after": 1441,
+        "delta": -11
+      },
+      "elo_b": {
+        "before": 1476,
+        "after": 1491,
+        "delta": 15
+      }
+    },
+    {
+      "matchup": "T-001/1408",
+      "seq": 1408,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "devin-gpt-6-astra-max-2",
+      "winner": "draw",
+      "elo_a": {
+        "before": 1491,
+        "after": 1489,
+        "delta": -2
+      },
+      "elo_b": {
+        "before": 1452,
+        "after": 1453,
+        "delta": 1
+      }
+    },
+    {
+      "matchup": "T-001/1409",
+      "seq": 1409,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "codex-gpt-5-6-terra-09-2026",
+      "model_b_id": "opencode-qwen4-max",
+      "winner": "b",
+      "elo_a": {
+        "before": 1023,
+        "after": 1012,
+        "delta": -11
+      },
+      "elo_b": {
+        "before": 1061,
+        "after": 1075,
+        "delta": 14
+      }
+    },
+    {
+      "matchup": "T-001/1410",
+      "seq": 1410,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "devin-gpt-5-6-sol-max",
+      "winner": "a",
+      "elo_a": {
+        "before": 1489,
+        "after": 1500,
+        "delta": 11
+      },
+      "elo_b": {
+        "before": 1377,
+        "after": 1369,
+        "delta": -8
+      }
+    },
+    {
+      "matchup": "T-001/1411",
+      "seq": 1411,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "cursor-composer-2-5",
+      "model_b_id": "opencode-qwen4-max",
+      "winner": "b",
+      "elo_a": {
+        "before": 1020,
+        "after": 1010,
+        "delta": -10
+      },
+      "elo_b": {
+        "before": 1075,
+        "after": 1088,
+        "delta": 13
+      }
+    },
+    {
+      "matchup": "T-001/1412",
+      "seq": 1412,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:33:08+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "opencode-big-pickle",
+      "winner": "a",
+      "elo_a": {
+        "before": 1500,
+        "after": 1514,
+        "delta": 14
+      },
+      "elo_b": {
+        "before": 1458,
+        "after": 1447,
+        "delta": -11
+      }
+    },
+    {
+      "matchup": "T-001/1413",
+      "seq": 1413,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:54+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "opencode-grok-4-7-xhigh",
+      "winner": "draw",
+      "elo_a": {
+        "before": 1514,
+        "after": 1513,
+        "delta": -1
+      },
+      "elo_b": {
+        "before": 1493,
+        "after": 1494,
+        "delta": 1
+      }
+    },
+    {
+      "matchup": "T-001/1414",
+      "seq": 1414,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:54+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "devin-gpt-6-astra-max",
+      "winner": "b",
+      "elo_a": {
+        "before": 1513,
+        "after": 1498,
+        "delta": -15
+      },
+      "elo_b": {
+        "before": 1540,
+        "after": 1551,
+        "delta": 11
+      }
+    },
+    {
+      "matchup": "T-001/1415",
+      "seq": 1415,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:54+03:00",
+      "model_a_id": "cursor-fable-5-2-max-grok-4-7-tail",
+      "model_b_id": "cursor-gemini-4-neon-1m-extra-high",
+      "winner": "a",
+      "elo_a": {
+        "before": 1484,
+        "after": 1501,
+        "delta": 17
+      },
+      "elo_b": {
+        "before": 1498,
+        "after": 1481,
+        "delta": -17
+      }
+    },
+    {
+      "matchup": "T-001/1416",
+      "seq": 1416,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:54+03:00",
+      "model_a_id": "devin-swe-1-7-max",
+      "model_b_id": "opencode-qwen4-max",
+      "winner": "a",
+      "elo_a": {
+        "before": 1124,
+        "after": 1135,
+        "delta": 11
+      },
+      "elo_b": {
+        "before": 1088,
+        "after": 1074,
+        "delta": -14
+      }
+    },
+    {
+      "matchup": "T-001/1417",
+      "seq": 1417,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:54+03:00",
+      "model_a_id": "devin-swe-1-7-max",
+      "model_b_id": "opencode-ernie-5-5-flash-preview-free-high",
+      "winner": "draw",
+      "elo_a": {
+        "before": 1135,
+        "after": 1136,
+        "delta": 1
+      },
+      "elo_b": {
+        "before": 1168,
+        "after": 1167,
+        "delta": -1
+      }
+    },
+    {
+      "matchup": "T-001/1418",
+      "seq": 1418,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:55+03:00",
+      "model_a_id": "opencode-ling-3-2-flash-free",
+      "model_b_id": "opencode-mimo-v2-6-flash-free",
+      "winner": "a",
+      "elo_a": {
+        "before": 1307,
+        "after": 1325,
+        "delta": 18
+      },
+      "elo_b": {
+        "before": 1352,
+        "after": 1338,
+        "delta": -14
+      }
+    },
+    {
+      "matchup": "T-001/1419",
+      "seq": 1419,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:55+03:00",
+      "model_a_id": "opencode-hy4-flash-free-high",
+      "model_b_id": "opencode-hy4-preview-high",
+      "winner": "draw",
+      "elo_a": {
+        "before": 1231,
+        "after": 1233,
+        "delta": 2
+      },
+      "elo_b": {
+        "before": 1277,
+        "after": 1275,
+        "delta": -2
+      }
+    },
+    {
+      "matchup": "T-001/1420",
+      "seq": 1420,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:55+03:00",
+      "model_a_id": "cursor-gemini-4-neon-1m-extra-high",
+      "model_b_id": "cursor-sonnet-5-5-1m-max",
+      "winner": "b",
+      "elo_a": {
+        "before": 1481,
+        "after": 1469,
+        "delta": -12
+      },
+      "elo_b": {
+        "before": 1563,
+        "after": 1572,
+        "delta": 9
+      }
+    },
+    {
+      "matchup": "T-001/1421",
+      "seq": 1421,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:55+03:00",
+      "model_a_id": "opencode-glm-5-3-flash-free",
+      "model_b_id": "opencode-hy4-flash-free-high",
+      "winner": "a",
+      "elo_a": {
+        "before": 1176,
+        "after": 1190,
+        "delta": 14
+      },
+      "elo_b": {
+        "before": 1233,
+        "after": 1214,
+        "delta": -19
+      }
+    },
+    {
+      "matchup": "T-001/1422",
+      "seq": 1422,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:38:55+03:00",
+      "model_a_id": "cursor-gemini-3-8-flash-high",
+      "model_b_id": "opencode-qwen4-max",
+      "winner": "a",
+      "elo_a": {
+        "before": 1145,
+        "after": 1155,
+        "delta": 10
+      },
+      "elo_b": {
+        "before": 1074,
+        "after": 1061,
+        "delta": -13
+      }
+    },
+    {
+      "matchup": "T-001/1423",
+      "seq": 1423,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:07+03:00",
+      "model_a_id": "devin-deepseek-v4-pro-max",
+      "model_b_id": "opencode-hy4-flash-free-high",
+      "winner": "draw",
+      "elo_a": {
+        "before": 1168,
+        "after": 1170,
+        "delta": 2
+      },
+      "elo_b": {
+        "before": 1214,
+        "after": 1212,
+        "delta": -2
+      }
+    },
+    {
+      "matchup": "T-001/1424",
+      "seq": 1424,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:08+03:00",
+      "model_a_id": "opencode-deepseek-v4-1-flash-free-max",
+      "model_b_id": "opencode-ling-3-2-flash-free",
+      "winner": "draw",
+      "elo_a": {
+        "before": 1378,
+        "after": 1376,
+        "delta": -2
+      },
+      "elo_b": {
+        "before": 1325,
+        "after": 1327,
+        "delta": 2
+      }
+    },
+    {
+      "matchup": "T-001/1425",
+      "seq": 1425,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:08+03:00",
+      "model_a_id": "opencode-ernie-5-5-flash-preview-free-high",
+      "model_b_id": "opencode-fledge-alpha-free",
+      "winner": "a",
+      "elo_a": {
+        "before": 1167,
+        "after": 1177,
+        "delta": 10
+      },
+      "elo_b": {
+        "before": 1110,
+        "after": 1100,
+        "delta": -10
+      }
+    },
+    {
+      "matchup": "T-001/1426",
+      "seq": 1426,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:08+03:00",
+      "model_a_id": "cursor-gemini-3-8-flash-high",
+      "model_b_id": "opencode-hy4-flash-free-high",
+      "winner": "b",
+      "elo_a": {
+        "before": 1155,
+        "after": 1145,
+        "delta": -10
+      },
+      "elo_b": {
+        "before": 1212,
+        "after": 1225,
+        "delta": 13
+      }
+    },
+    {
+      "matchup": "T-001/1427",
+      "seq": 1427,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:08+03:00",
+      "model_a_id": "opencode-ernie-5-5-flash-preview-free-high",
+      "model_b_id": "opencode-step-5-preview-free-high",
+      "winner": "a",
+      "elo_a": {
+        "before": 1177,
+        "after": 1186,
+        "delta": 9
+      },
+      "elo_b": {
+        "before": 1098,
+        "after": 1089,
+        "delta": -9
+      }
+    },
+    {
+      "matchup": "T-001/1428",
+      "seq": 1428,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:08+03:00",
+      "model_a_id": "opencode-ling-3-2-flash-free",
+      "model_b_id": "opencode-minimax-m3-1-flash-free-max",
+      "winner": "b",
+      "elo_a": {
+        "before": 1327,
+        "after": 1314,
+        "delta": -13
+      },
+      "elo_b": {
+        "before": 1400,
+        "after": 1410,
+        "delta": 10
+      }
+    },
+    {
+      "matchup": "T-001/1429",
+      "seq": 1429,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:08+03:00",
+      "model_a_id": "opencode-beam-free-max",
+      "model_b_id": "opencode-ernie-5-5-flash-preview-free-high",
+      "winner": "b",
+      "elo_a": {
+        "before": 1083,
+        "after": 1074,
+        "delta": -9
+      },
+      "elo_b": {
+        "before": 1186,
+        "after": 1195,
+        "delta": 9
+      }
+    },
+    {
+      "matchup": "T-001/1430",
+      "seq": 1430,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:08+03:00",
+      "model_a_id": "opencode-deepseek-v4-1-flash-1017-max",
+      "model_b_id": "opencode-inkling-2-small-free-max",
+      "winner": "a",
+      "elo_a": {
+        "before": 1435,
+        "after": 1444,
+        "delta": 9
+      },
+      "elo_b": {
+        "before": 1331,
+        "after": 1320,
+        "delta": -11
+      }
+    },
+    {
+      "matchup": "T-001/1431",
+      "seq": 1431,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:08+03:00",
+      "model_a_id": "opencode-fledge-alpha-free",
+      "model_b_id": "opencode-hy4-flash-free-high",
+      "winner": "b",
+      "elo_a": {
+        "before": 1100,
+        "after": 1092,
+        "delta": -8
+      },
+      "elo_b": {
+        "before": 1225,
+        "after": 1235,
+        "delta": 10
+      }
+    },
+    {
+      "matchup": "T-001/1432",
+      "seq": 1432,
+      "date": "2026-12-07",
+      "recorded_at": "2026-12-07T21:53:08+03:00",
+      "model_a_id": "opencode-deepseek-v4-1-flash-1017-max",
+      "model_b_id": "opencode-ling-3-2-flash-free",
+      "winner": "a",
+      "elo_a": {
+        "before": 1444,
+        "after": 1452,
+        "delta": 8
+      },
+      "elo_b": {
+        "before": 1314,
+        "after": 1304,
+        "delta": -10
       }
     }
   ],

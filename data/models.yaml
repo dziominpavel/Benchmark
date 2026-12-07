@@ -48,7 +48,7 @@ models:
     harness: Codex
     version: 
     added: 2026-09-08
-    status: active
+    status: archived
   - id: cursor-composer-2-5
     name: "Composer 2.5"
     developer: SpaceXAI
@@ -145,7 +145,7 @@ models:
     harness: Devin
     version: 
     added: 2026-09-05
-    status: active
+    status: archived
   - id: devin-glm-5-3-flash-max
     name: "GLM-5.3 Flash Max"
     developer: Z.ai
@@ -218,7 +218,7 @@ models:
     harness: OpenCode
     version: 
     added: 2026-10-16
-    status: active
+    status: archived
   - id: opencode-big-pickle
     name: "Big Pickle"
     developer: Unknown
@@ -259,7 +259,7 @@ models:
     harness: OpenCode
     version: 
     added: 2026-11-11
-    status: active
+    status: archived
     notes: "OpenRouter free tier; reasoning effort High"
   - id: opencode-fledge-alpha-free
     name: "Fledge Alpha Free Max"
@@ -268,7 +268,7 @@ models:
     harness: OpenCode
     version: 
     added: 2026-10-02
-    status: active
+    status: archived
     notes: "stealth model; lab undisclosed; leaks point to Thinking Machines Lab (Inkling family) but unconfirmed"
   - id: opencode-flint-free
     name: "Flint Free"
@@ -504,7 +504,7 @@ models:
     harness: OpenCode
     version: 
     added: 2026-09-26
-    status: active
+    status: archived
   - id: opencode-step-5-preview-free-high
     name: "Step 5 Preview Free High"
     developer: StepFun
@@ -512,4 +512,4 @@ models:
     harness: OpenCode
     version: 
     added: 2026-10-10
-    status: active
+    status: archived
