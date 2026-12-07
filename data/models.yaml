@@ -82,6 +82,14 @@ models:
     version: 
     added: 2026-09-06
     status: active
+  - id: cursor-gemini-4-neon-1m-extra-high
+    name: "Gemini 4 Neon 1M Extra High"
+    developer: Google
+    provider: Cursor
+    harness: Cursor
+    version: 
+    added: 2026-12-07
+    status: active
   - id: cursor-grok-4-6
     name: "Grok 4.6 Extra High"
     developer: SpaceXAI
