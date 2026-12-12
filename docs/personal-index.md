@@ -1,0 +1,156 @@
+# Personal Index: как считается внешний рейтинг Benchmark V2
+
+Personal Index — взвешенная версия Artificial Analysis Intelligence Index,
+перевзвешенная под стек владельца Benchmark: кодинг усилен, наука обнулена.
+Он считается автоматически из снапшота Artificial Analysis
+(`data/external/aa_snapshot.json`, инструмент `tools/sync_aa.py`)
+и попадает в `data/index.json` секцией `external`. Ручных прогонов моделей
+для него не нужно. Спека поведения — capability `external-rating`
+(`openspec/specs/external-rating/` после синхронизации change
+`benchmark-v2-personal-index`), математика в коде —
+`tools/external_rating.py`, тесты — `tools/test_external.py`.
+
+## Чем Personal Index не является
+
+- Это не официальный индекс AA: веса другие, ряд оценок с весом 0.
+- Это не ELO владельца: ELO считается из попарных вердиктов по задаче
+  T-001 и остаётся на фазе 1 параллельным рейтингом. Корреляция между
+  Personal и ELO владельца умеренная — они меряют разное.
+- Pareto-фронт всегда называется с осями: здесь качество — Personal/AA
+  Index, цена — стоимость задачи в контуре владельца, а не list price.
+
+## Откуда берутся данные
+
+1. `data/external/aa_map.yaml` — явная таблица соответствий
+   «запись реестра владельца → AA slug». Без строки в таблице модель
+   получает Personal = `null` («нет данных AA»).
+2. `tools/sync_aa.py` забирает публичные страницы моделей AA
+   (`https://artificialanalysis.ai/models/<slug>`), вытаскивает
+   официальный индекс и 9 подоценок headline-конфигурации страницы,
+   валидирует (все 9 на месте, диапазоны, одна версия индекса) и
+   атомарно пишет `data/external/aa_snapshot.json` с `fetched_at` и
+   `aa_index_version`. Невалидный ответ — exit 1, старый снапшот цел.
+3. `tools/elo.py` при генерации `index.json` добавляет секцию
+   `external` из снапшота и таблицы соответствий — без сети.
+
+Почему скрапинг страниц, а не API: спайк 2026-12-11 показал, что
+Data API v2 без ключа аккаунта отвечает 401 даже на free-эндпоинт,
+а страницы моделей отдают подоценки в машиночитаемом виде.
+Контракт снапшота от провайдера не зависит: API-адаптер добавится
+позже без изменения расчёта, если появится ключ/tier.
+
+## Подоценки, веса и категории
+
+Официальный Intelligence Index v5.0.2 — взвешенное среднее девяти
+оценок, четыре категории по 25% ([состав и веса](https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5),
+[методология](https://artificialanalysis.ai/methodology/intelligence-benchmarking),
+[страница индекса](https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index)).
+Personal Index перевзвешивает их так (версия весов `p1`):
+
+| Подоценка | Вес AA | Вес Personal | Категория на доске | Источник |
+|---|---|---|---|---|
+| FrontierCode-AA 2.0 | 15 | 30 | Coding | [AA FrontierCode 2.0](https://artificialanalysis.ai/evaluations/frontiercode-2-0) |
+| Terminal-Bench 4.1 | 10 | 20 | Coding | [AA Terminal-Bench 4.1](https://artificialanalysis.ai/evaluations/terminalbench-4-1) |
+| AA-Briefcase v1.1 | 15 | 25 | Knowledge Work | [AA-Briefcase](https://artificialanalysis.ai/evaluations/aa-briefcase) |
+| AutomationBench-AA | 5 | 5 | Knowledge Work | [AutomationBench-AA](https://artificialanalysis.ai/evaluations/automationbench-aa) |
+| GDP.pdf | 5 | 5 | Knowledge Work | [GDP.pdf](https://artificialanalysis.ai/evaluations/gdp-pdf) |
+| AA-Omniscience Accuracy | 10 | 5 | General | [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) |
+| AA-Omniscience Non-Hallucination | 5 | 10 | General | [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) |
+| HLE-Diamond | 10 | 0 | — | [HLE-Diamond](https://artificialanalysis.ai/evaluations/hle-diamond) |
+| Terminal-Bench-Science 0.1 | 15 | 0 | — | [Terminal-Bench-Science](https://artificialanalysis.ai/evaluations/terminal-bench-science) |
+| CritPt v2 (Hard Subset) | 10 | 0 | — | [CritPt v2](https://artificialanalysis.ai/evaluations/critpt-v2) |
+
+Итог p1: Coding 50 / Knowledge Work 35 / General 15 / Science 0.
+Вариант «Coding 60» — смена константы весов и версии `p2`, код не меняется.
+
+Формулы:
+
+```text
+Personal = Σ(weight_i · score_i) / 100        # веса из таблицы, score в 0..100
+
+Coding        = 0.6·FrontierCode + 0.4·Terminal-Bench
+Knowledge     = (25·Briefcase + 5·AutomationBench + 5·GDP.pdf) / 35
+General       = (5·OmniscienceAccuracy + 10·OmniscienceNonHallucination) / 15
+```
+
+Категории — ренормализация внутри группы: каждая колонка доски живёт
+в шкале 0–100 независимо от весов Personal.
+
+## Нюанс Briefcase: Elo вместо процентов
+
+AA-Briefcase публикуется только как Elo (попарные сравнения), а не
+в процентах 0–100. Значение для формулы восстанавливается residual-методом
+из официального индекса:
+
+```text
+briefcase_norm = clip((aa_index − Σ w_i·score_i по остальным 8 оценок) / 0.15, 0, 100)
+```
+
+Это **реконструкция**, помеченная в данных и в UI. Она приблизительна:
+у моделей с одинаковым Elo Briefcase (например 1570 у трёх разных моделей)
+implied-нормировки различаются, значит AA нормирует сложнее, чем простое
+преобразование печатного Elo. Knowledge Work из-за этого — приближение;
+детерминированность формулы при этом полная: один вход — один выход.
+
+## Effort и отсутствующие данные
+
+- Все 9 подоценок берутся от одной конфигурации страницы AA
+  (headline-effort: старший доступный либо единственная конфигурация);
+  `effort_used` пишется в снапшот. Смешивать effort внутри вектора нельзя.
+- Отсутствует хотя бы одна подоценка → Personal = `null`, категории,
+  зависящие от неё, — тоже `null`. Импутация нулями не выполняется.
+- Пример из практики: страница GPT-5.6 Sol не отдаёт FrontierCode-AA 2.0
+  в FAQ-списке — запись в `aa_map.yaml` не заведена, модель честно `null`.
+
+## Разобранные примеры
+
+Числа — фикстуры `tools/test_external.py` (сняты со страниц AA);
+живой снапшот может отличаться из-за перемеров AA, формулы те же.
+
+### Claude Fable 5.2 (Max, официальный индекс 65)
+
+Остальные восемь оценок, взвешенные официальными весами AA:
+AutomationBench 76.4·0.05 + GDP.pdf 24.2·0.05 + FrontierCode 48.8·0.15 +
+Terminal-Bench 61.6·0.10 + TB-Science 73.3·0.15 + CritPt 76.5·0.10 +
+Omniscience Acc 79.13·0.10 + Non-Hallucination 40.73·0.05 + HLE 80.2·0.10
+= **55.12**. Тогда Briefcase_norm = (65 − 55.12) / 0.15 ≈ **65.9**
+(исходный Elo — 1779).
+
+Personal = (30·48.8 + 20·61.6 + 25·65.9 + 5·76.4 + 5·24.2 + 5·79.13 +
+10·40.73) / 100 ≈ **56.5**. Категории: Coding 53.9, Knowledge Work 61.4,
+General 53.5. Исход: [страница модели на AA](https://artificialanalysis.ai/models/claude-fable-5-2).
+
+### DeepSeek V4.1 Flash 1017 (Max, официальный индекс 32)
+
+Взвешенная сумма остальных восьми = **24.37**; Briefcase_norm =
+(32 − 24.37) / 0.15 ≈ **50.9** (исходный Elo — 1570).
+
+Personal = (30·28.2 + 20·32.3 + 25·50.9 + 5·66.6 + 5·17.2 + 5·39.6 +
+10·35.93) / 100 ≈ **37.4**. Категории: Coding 29.8, Knowledge Work 48.3,
+General 37.2. Исход: [страница модели на AA](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017).
+
+## Происхождение и версии
+
+В `index.json` секция `external` хранит `personal_index_version` (`p1`),
+`aa_index_version` (например `5.0.2`) и `fetched_at` снапшота. Снапшот
+одного забора всегда одной версии индекса AA; смена мажорной версии
+у AA требует пересмотра весов отдельным изменением, а не молча.
+Первый снапшот: 2026-12-11, 15 моделей AA, покрытие 18 из 57 записей
+реестра (остальные — `null`, включая композит и free-алиасы).
+
+## Команды
+
+```bash
+uv run python tools/sync_aa.py      # обновить снапшот с AA
+uv run python tools/elo.py          # пересобрать index.json с секцией external
+uv run python tools/test_external.py  # тесты математики и парсинга
+```
+
+## Источники
+
+- [Artificial Analysis Intelligence Index v5 — анонс, состав и веса](https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5)
+- [Методология Intelligence Index](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
+- [Data API v2 — документация доступа к данным AA](https://artificialanalysis.ai/data-api/docs)
+- Страницы подоценок — в таблице выше; страницы моделей-примеров —
+  [Claude Fable 5.2](https://artificialanalysis.ai/models/claude-fable-5-2),
+  [DeepSeek V4.1 Flash 1017](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017).

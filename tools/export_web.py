@@ -369,11 +369,16 @@ def build_models_island(index_data: dict, island_id: str) -> str:
     """JSON-остров состава реестра для клиентского слоя зеркала.
 
     Компактные ключи: n — имя, c — подпись, e — Elo, g — игры, s — статус,
-    d — разработчик, p — провайдер, h — харнесс. `</` экранируется, чтобы
-    JSON не оборвал script-блок.
+    d — разработчик, p — провайдер, h — харнесс, x — внешний рейтинг
+    объектом {p: personal, c: coding, k: knowledge, g: general}
+    (null — нет данных AA, порядок ключей задаёт EXTERNAL_SORT_KEYS).
+    `</` экранируется, чтобы JSON не оборвал script-блок.
     """
+    external_models = (index_data.get("external") or {}).get("models", {})
     payload = {}
     for mid, info in sorted(index_data.get("models", {}).items()):
+        ext = external_models.get(mid) or {}
+        ext_cats = ext.get("categories") or {}
         payload[mid] = {
             "n": str(info.get("name", mid)),
             "c": server.format_model_caption(info),
@@ -383,6 +388,12 @@ def build_models_island(index_data: dict, island_id: str) -> str:
             "d": str(info.get("developer") or "").strip(),
             "p": str(info.get("provider") or "").strip(),
             "h": str(info.get("harness") or "").strip(),
+            "x": {
+                "p": ext.get("personal"),
+                "c": ext_cats.get("coding"),
+                "k": ext_cats.get("knowledge"),
+                "g": ext_cats.get("general"),
+            },
         }
     data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return (

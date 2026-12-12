@@ -1,0 +1,60 @@
+# Соответствия записей реестра (data/models.yaml) моделям
+# Artificial Analysis. Ведёт capability external-rating
+# (openspec/changes/benchmark-v2-personal-index).
+#
+# Формат: id записи реестра -> aa_slug (+ опционально effort).
+# effort не используется скрапинг-провайдером фазы 1 (берётся
+# headline-effort страницы AA и пишется в снапшот как effort_used);
+# поле зарезервировано для API-провайдера.
+#
+# Сознательно без соответствия:
+# - cursor-fable-5-2-max-grok-4-7-tail: композит из двух моделей,
+#   одного AA slug не существует.
+# - devin-gpt-6-astra-max-2: запись с effort Low; страница AA отдаёт
+#   подоценки headline-effort (Max), публиковать их под Low нельзя.
+# - devin-deepseek-v4-1-flash-max: версия в записи не уточнена до 1017;
+#   до подтверждения не маппим на deepseek-v4-1-flash-1017.
+# - devin-gpt-5-6-sol-max: страница AA не отдаёт FrontierCode-AA 2.0
+#   в FAQ-списке подоценок; без неё Personal не считается (null).
+# Остальные активные записи без строк ниже получают Personal = null
+# ("нет данных AA") до ручного добавления соответствия.
+
+models:
+  cursor-sonnet-5-5-1m-max:
+    aa_slug: claude-sonnet-5-5
+  devin-gpt-6-astra-max:
+    aa_slug: gpt-6-astra
+  cursor-gemini-4-neon-1m-extra-high:
+    aa_slug: gemini-4-neon
+  opencode-grok-4-7-xhigh:
+    aa_slug: grok-4-7
+  opencode-deepseek-v4-1-flash-1017-max:
+    aa_slug: deepseek-v4-1-flash-1017
+  opencode-deepseek-v4-1-flash-free-max:
+    aa_slug: deepseek-v4-1-flash-1017
+  opencode-minimax-m3-1-flash-free-max:
+    aa_slug: minimax-m3-1-flash
+  opencode-kimi-k3-1-pro-max:
+    aa_slug: kimi-k3-1-pro
+  opencode-claude-haiku-5-5-max:
+    aa_slug: claude-haiku-5-5
+  opencode-qwen4-max:
+    aa_slug: qwen4-max
+  opencode-gemini-4-argon-high:
+    aa_slug: gemini-4-argon
+  # Кандидата ниже проверяет валидация sync_aa.py (task 2.2);
+  # slug, не подтвердившийся источником, удаляется отсюда.
+  cursor-fable-5-1-1m-max:
+    aa_slug: claude-fable-5-1
+  cursor-kimi-k3-max:
+    aa_slug: kimi-k3
+  devin-kimi-k3-max:
+    aa_slug: kimi-k3
+  cursor-grok-4-6:
+    aa_slug: grok-4-6
+  opencode-mimo-v2-6-flash-free:
+    aa_slug: mimo-v2-6-flash
+  opencode-qwen3-8-max-xhigh:
+    aa_slug: qwen3-8-max
+  opencode-qwen3-8-max-0912-xhigh:
+    aa_slug: qwen3-8-max

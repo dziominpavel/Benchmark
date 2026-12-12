@@ -204,7 +204,12 @@
   const SORT_DEFAULTS = {
     rank: "asc", name: "asc", elo: "desc", games: "desc",
     winrate: "desc", trend: "desc",
+    personal: "desc", coding: "desc", knowledge: "desc", general: "desc",
   };
+
+  // Соответствие sort-ключей компактным ключам x в острове моделей
+  // (export_web.build_models_island): p/c/k/g = personal/coding/knowledge/general.
+  const EXT_KEYS = { personal: "p", coding: "c", knowledge: "k", general: "g" };
 
   function pad2(value) {
     return String(value).padStart(2, "0");
@@ -608,6 +613,11 @@
       if (sort === "trend") {
         return info.trend === null || Number.isNaN(info.trend) ? null : info.trend;
       }
+      const extKey = EXT_KEYS[sort];
+      if (extKey !== undefined) {
+        const value = info.x ? info.x[extKey] : null;
+        return value === undefined ? null : value;
+      }
       return null;
     }
 
@@ -771,12 +781,12 @@
             provider: info.p || "",
             harness: info.h || "",
             elo: Number(row.dataset.elo) || modelElo(mid),
-            confidence: cell(4),
+            confidence: row.dataset.confidence || cell(8),
             games: Number(row.dataset.games) || 0,
-            wins: Number(cell(5)) || 0,
-            losses: Number(cell(6)) || 0,
-            draws: Number(cell(7)) || 0,
-            winrate: cell(9),
+            wins: Number(row.dataset.wins) || 0,
+            losses: Number(row.dataset.losses) || 0,
+            draws: Number(row.dataset.draws) || 0,
+            winrate: row.dataset.winrate || cell(13),
           };
         });
       const today = isoToday();

@@ -50,6 +50,15 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from external_rating import (  # noqa: E402
+    _unquote,
+    build_external_section,
+    load_aa_map,
+    load_snapshot,
+    write_json_atomic,
+)
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 MATCHUPS_DIR = DATA_DIR / "matchups"
@@ -315,9 +324,9 @@ def _next_seq(events: list[dict]) -> int:
 
 
 def _atomic_write_json(path: Path, data: dict) -> None:
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    # Каноническая реализация — external_rating.write_json_atomic
+    # (тот же tmp+replace, indent=2, без sort_keys и trailing newline).
+    write_json_atomic(path, data)
 
 
 def _replay_state(matchups: list[dict], model_ids: list[str]) -> tuple[dict, dict]:
@@ -889,6 +898,7 @@ def generate_index() -> dict:
         "matchups_summary": matchups_summary,
         "elo_history": elo_data["elo_history"],
         "voided_history": elo_data["voided_history"],
+        "external": build_external_section(model_ids, load_snapshot(), load_aa_map()),
     }
 
 
@@ -898,14 +908,6 @@ def save_index(data: dict) -> None:
 
 
 # ─── Settings & coverage ────────────────────────────────────────────
-
-
-def _unquote(val: str) -> str:
-    """Снимает кавычки с простого YAML-скаляра."""
-    val = val.strip()
-    if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
-        return val[1:-1]
-    return val
 
 
 def load_settings(path: Path | None = None) -> dict:

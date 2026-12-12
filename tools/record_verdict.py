@@ -2,6 +2,9 @@
 """
 record_verdict.py — единственная точка записи вердиктов в журнал.
 
+LEGACY V1 (change benchmark-v2-personal-index, design §8): ручной контур
+вердиктов — кандидат на удаление после фазы 2 замены внешним рейтингом AA.
+
 Хранилище — `data/matchups/journal.jsonl`: одна строка = одно событие.
 Запись — append под межпроцессным lock (см. elo.journal_lock), чтение/
 проверка — `python tools/elo.py --check`.

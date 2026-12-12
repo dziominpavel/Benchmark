@@ -2,6 +2,8 @@
 description: "Прогон модели B на задаче бенчмарка. Читает task.md, изучает код проекта, пишет ответ в data/answers/T-NNN/modelB.md"
 ---
 
+> **Устаревший контур V1 (Benchmark V2).** Ручной путь прогонов/судейства заменяется внешним рейтингом AA (Personal Index). См. `openspec/changes/benchmark-v2-personal-index/design.md` §8. Файл сохранён для архивных матчей T-001; новые модели на него не заводятся с фазы 2.
+
 Загрузи скилл `benchmark-run-b` через tool `skill` с `id: benchmark-run-b` и выполни его полностью, сам сделай анализ и запиши ответ.
 
 Перед началом прочитай `AGENTS.md`.

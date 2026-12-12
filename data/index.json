@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-12-07",
+  "updated": "2026-12-12",
   "matchups_digest": "ee9e9e0e861a0559e93aee56fa57595453e12a8cb754e1792da756d16ed0e3b1",
   "models": {
     "codex-gpt-5-6-terra-09-2026": {
@@ -27874,5 +27874,639 @@
         "matchup": "T-001/1282"
       }
     }
-  ]
+  ],
+  "external": {
+    "personal_index_version": "p1",
+    "aa_index_version": "5.0.2",
+    "fetched_at": "2026-12-11T20:35:29.016780+00:00",
+    "models": {
+      "codex-gpt-5-6-terra-09-2026": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "cursor-composer-2-5": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "cursor-fable-5-1-1m-max": {
+        "personal": 45.09433333333333,
+        "categories": {
+          "coding": 40.24,
+          "knowledge": 53.023809523809526,
+          "general": 42.77333333333333
+        },
+        "aa_index": 49,
+        "effort_used": "max",
+        "briefcase_norm": 57.11333333333334
+      },
+      "cursor-fable-5-2-max-grok-4-7-tail": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "cursor-gemini-3-8-flash-high": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "cursor-gemini-4-neon-1m-extra-high": {
+        "personal": 59.05483333333333,
+        "categories": {
+          "coding": 52.72,
+          "knowledge": 60.323809523809516,
+          "general": 77.21000000000001
+        },
+        "aa_index": 62,
+        "effort_used": "xhigh",
+        "briefcase_norm": 62.993333333333325
+      },
+      "cursor-grok-4-6": {
+        "personal": 35.05916666666667,
+        "categories": {
+          "coding": 18.76,
+          "knowledge": 49.54761904761906,
+          "general": 55.583333333333336
+        },
+        "aa_index": 31,
+        "effort_used": "xhigh",
+        "briefcase_norm": 52.52666666666668
+      },
+      "cursor-grok-4-6-low": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "cursor-kimi-k3-max": {
+        "personal": 39.269,
+        "categories": {
+          "coding": 11.58,
+          "knowledge": 82.9,
+          "general": 29.759999999999998
+        },
+        "aa_index": 50,
+        "effort_used": "max",
+        "briefcase_norm": 100.0
+      },
+      "cursor-sonnet-5-5-1m-max": {
+        "personal": 55.580666666666666,
+        "categories": {
+          "coding": 51.22,
+          "knowledge": 62.0690476190476,
+          "general": 54.97666666666667
+        },
+        "aa_index": 55,
+        "effort_used": "max",
+        "briefcase_norm": 67.37666666666665
+      },
+      "devin-deepseek-v4-1-flash-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "devin-deepseek-v4-pro-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "devin-glm-5-2-high": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "devin-glm-5-3-flash-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "devin-gpt-5-6-sol-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "devin-gpt-6-astra-max": {
+        "personal": 51.21883333333333,
+        "categories": {
+          "coding": 49.08,
+          "knowledge": 53.080952380952375,
+          "general": 54.00333333333333
+        },
+        "aa_index": 57,
+        "effort_used": "max",
+        "briefcase_norm": 54.41333333333333
+      },
+      "devin-gpt-6-astra-max-2": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "devin-kimi-k3-max": {
+        "personal": 39.269,
+        "categories": {
+          "coding": 11.58,
+          "knowledge": 82.9,
+          "general": 29.759999999999998
+        },
+        "aa_index": 50,
+        "effort_used": "max",
+        "briefcase_norm": 100.0
+      },
+      "devin-swe-1-7-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "devin-swe-2-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "nemotron-3-ultra-free-high": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-beam-free-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-big-pickle": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-claude-haiku-5-5-max": {
+        "personal": 42.516333333333336,
+        "categories": {
+          "coding": 34.26,
+          "knowledge": 48.78809523809524,
+          "general": 55.40333333333333
+        },
+        "aa_index": 37,
+        "effort_used": "max",
+        "briefcase_norm": 57.06333333333333
+      },
+      "opencode-deepseek-v4-1-flash-1017-max": {
+        "personal": 37.397166666666664,
+        "categories": {
+          "coding": 29.839999999999996,
+          "knowledge": 48.297619047619044,
+          "general": 37.15333333333333
+        },
+        "aa_index": 32,
+        "effort_used": "max",
+        "briefcase_norm": 50.85666666666666
+      },
+      "opencode-deepseek-v4-1-flash-free-max": {
+        "personal": 37.397166666666664,
+        "categories": {
+          "coding": 29.839999999999996,
+          "knowledge": 48.297619047619044,
+          "general": 37.15333333333333
+        },
+        "aa_index": 32,
+        "effort_used": "max",
+        "briefcase_norm": 50.85666666666666
+      },
+      "opencode-ernie-5-5-flash-preview-free-high": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-fledge-alpha-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-flint-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-free-model-router-20261024": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-gemini-4-argon-high": {
+        "personal": 49.447333333333326,
+        "categories": {
+          "coding": 38.66,
+          "knowledge": 51.795238095238076,
+          "general": 79.92666666666668
+        },
+        "aa_index": 51,
+        "effort_used": "high",
+        "briefcase_norm": 52.65333333333331
+      },
+      "opencode-glm-5-3-flash-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-grok-4-7-xhigh": {
+        "personal": 41.783166666666666,
+        "categories": {
+          "coding": 27.02,
+          "knowledge": 51.826190476190476,
+          "general": 67.56
+        },
+        "aa_index": 35,
+        "effort_used": "xhigh",
+        "briefcase_norm": 55.43666666666667
+      },
+      "opencode-hy4-flash-free-high": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-hy4-preview-high": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-iceman-contributor-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-inkling-2-small-free-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-inkling-free-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-inkling-small-free-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-kimi-k3-1-pro-max": {
+        "personal": 50.68583333333333,
+        "categories": {
+          "coding": 42.58,
+          "knowledge": 59.09523809523809,
+          "general": 58.08333333333333
+        },
+        "aa_index": 47,
+        "effort_used": "headline",
+        "briefcase_norm": 61.79333333333332
+      },
+      "opencode-laguna-s-2-1-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-laguna-xs-2-1-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-ling-3-0-flash-fin-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-ling-3-1-flash-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-ling-3-2-flash-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-longcat-2-5-preview-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-mimo-v2-5-free": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-mimo-v2-6-flash-free": {
+        "personal": 33.781,
+        "categories": {
+          "coding": 22.44,
+          "knowledge": 46.92857142857143,
+          "general": 40.90666666666666
+        },
+        "aa_index": 27,
+        "effort_used": "headline",
+        "briefcase_norm": 51.08
+      },
+      "opencode-minimax-m3-1-flash-free-max": {
+        "personal": 31.045333333333332,
+        "categories": {
+          "coding": 22.8,
+          "knowledge": 47.88809523809524,
+          "general": 19.23
+        },
+        "aa_index": 29,
+        "effort_used": "headline",
+        "briefcase_norm": 48.38333333333334
+      },
+      "opencode-muse-spark-1-3-free-xhigh": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-nemotron-3-5-super-vl-free-xhigh": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-north-mini-code-free-thinking": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-qwen3-8-max-0912-xhigh": {
+        "personal": 42.38883333333333,
+        "categories": {
+          "coding": 29.72,
+          "knowledge": 53.59523809523809,
+          "general": 58.47
+        },
+        "aa_index": 34,
+        "effort_used": "headline",
+        "briefcase_norm": 59.23333333333332
+      },
+      "opencode-qwen3-8-max-xhigh": {
+        "personal": 42.38883333333333,
+        "categories": {
+          "coding": 29.72,
+          "knowledge": 53.59523809523809,
+          "general": 58.47
+        },
+        "aa_index": 34,
+        "effort_used": "headline",
+        "briefcase_norm": 59.23333333333332
+      },
+      "opencode-qwen4-max": {
+        "personal": 46.90133333333333,
+        "categories": {
+          "coding": 34.9,
+          "knowledge": 57.45238095238095,
+          "general": 62.28666666666666
+        },
+        "aa_index": 43,
+        "effort_used": "headline",
+        "briefcase_norm": 60.67333333333333
+      },
+      "opencode-space-bunny-free-max": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      },
+      "opencode-step-5-preview-free-high": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null
+      }
+    }
+  }
 }

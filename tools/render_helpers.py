@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """render_helpers.py — общие helpers для рендеринга leaderboard и истории.
 
+LEGACY V1 (change benchmark-v2-personal-index, design §8): аналитика
+динамики ELO — кандидат на пересмотр в фазе 3 V2.
+
 Используются tools/server.py.
 """
 
@@ -40,6 +43,13 @@ def format_winrate(wins: int, games: int) -> str:
     if games == 0:
         return "—"
     return f"{(wins / games) * 100:.1f}%"
+
+
+def format_external_score(value) -> str:
+    """Personal/категория внешнего рейтинга: 1 знак, null — «нет данных AA»."""
+    if value is None:
+        return "нет данных AA"
+    return f"{float(value):.1f}"
 
 
 def plural_ru(n: int, one: str, few: str, many: str) -> str:

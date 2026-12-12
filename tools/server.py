@@ -55,7 +55,8 @@ from register_task import (
 )
 
 from render_helpers import (
-    format_elo_history, format_winrate, format_confidence, get_model_detail, build_elo_svg,
+    format_elo_history, format_winrate, format_confidence, format_external_score,
+    get_model_detail, build_elo_svg,
     compute_rating_momentum, pagination_items,
     merge_history_feed, history_task_id, plural_ru,
     interval_groups, rating_page, build_rating_svg, RATING_PAGE_SIZE,
@@ -69,6 +70,16 @@ from register_model import parse_existing, format_model
 
 from lookups import (
     load_lookups, save_lookups, has_value, find_value, add_value,
+)
+
+from external_rating import (  # noqa: E402
+    CATEGORY_KEYS,
+    EXTERNAL_SORT_KEYS,
+    build_external_section,
+    load_aa_map,
+    load_snapshot,
+    section_meta,
+    snapshot_entry_for,
 )
 
 from flask import Flask, request, redirect, url_for, Response, abort
@@ -1129,6 +1140,8 @@ NEWCOMER_TARGET_GAMES = 50
 NEWCOMER_REPEAT_CAP = 3
 
 
+# LEGACY V1 (change benchmark-v2-personal-index, design §8): очередь ручных
+# прогонов — кандидат на удаление после фазы 2 (внешний рейтинг AA).
 def get_recommendations(index_data: dict, top_n: int = 1) -> list[dict]:
     """Рекомендует пару моделей для следующего прогона (топ-1).
 
@@ -1393,10 +1406,13 @@ def format_reason(rec: dict) -> str:
 # (change console-wave3-data-scale)
 
 
-RATING_SORT_KEYS = ("rank", "name", "elo", "games", "winrate", "trend")
+RATING_SORT_KEYS = (
+    "rank", "name", "elo", "games", "winrate", "trend",
+) + EXTERNAL_SORT_KEYS
 RATING_SORT_DEFAULTS = {
     "rank": "asc", "name": "asc", "elo": "desc", "games": "desc",
     "winrate": "desc", "trend": "desc",
+    **{key: "desc" for key in EXTERNAL_SORT_KEYS},
 }
 
 
@@ -1468,6 +1484,11 @@ def _rating_sort_value(m: dict, sort: str):
     if sort == "winrate":
         games = int(m.get("games", 0) or 0)
         return (int(m.get("wins", 0) or 0) / games) if games else None
+    if sort in EXTERNAL_SORT_KEYS:
+        ext = m.get("external") or {}
+        if sort == "personal":
+            return ext.get("personal")
+        return (ext.get("categories") or {}).get(sort)
     return m.get("trend_value")
 
 
@@ -1517,6 +1538,19 @@ def rating_selection(index_data: dict, filter_mode: str, developer_sel: set,
     for rank, m in enumerate(models_sorted, start=1):
         m["rank"] = rank
         m["caption"] = page_caption(m)
+
+    # Внешний рейтинг (Personal Index) строится свежим из снапшота AA,
+    # чтобы обновление снапшота не требовало пересборки ELO-кэша.
+    ext_section = build_external_section(
+        [m["id"] for m in models_sorted], load_snapshot(), load_aa_map()
+    )
+    for m in models_sorted:
+        m["external"] = ext_section["models"].get(m["id"])
+        ext = m["external"] or {}
+        ext_cats = ext.get("categories") or {}
+        m["ext_personal"] = ext.get("personal")
+        for key in CATEGORY_KEYS:
+            m[f"ext_{key}"] = ext_cats.get(key)
 
     if highlight:
         # «Подсветка»: пул — весь реестр, статус и чипы — критерии отбора.
@@ -1572,6 +1606,7 @@ def rating_selection(index_data: dict, filter_mode: str, developer_sel: set,
         "models_pool": models_pool,
         "models_visible": models_visible,
         "highlight_hits": highlight_hits,
+        "external_meta": section_meta(ext_section),
     }
 
 
@@ -1866,6 +1901,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
           {% endif %}
         </div>
         {% if models_pool %}
+        {% if external_meta and external_meta.fetched_at %}<div class="hint">Внешний рейтинг AA: снимок {{ external_meta.fetched_at[:10] }}, Personal Index {{ external_meta.personal_index_version }} (AA Index v{{ external_meta.aa_index_version }})</div>{% endif %}
         <div class="table-wrap"{% if not read_only() %} data-live-table{% if not filtered_count %} hidden{% endif %}{% endif %}>
           <table>
             <thead>
@@ -1874,6 +1910,10 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <th scope="col" data-sort-col="trend"{% if sort == 'trend' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('trend') }}" title="Сортировать по движению рейтинга">Тренд{% if sort == 'trend' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="name"{% if sort == 'name' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('name') }}" title="Сортировать по имени">Модель{% if sort == 'name' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="elo"{% if sort == 'elo' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('elo') }}" title="Сортировать по ELO">ELO{% if sort == 'elo' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+                <th scope="col" data-sort-col="personal"{% if sort == 'personal' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('personal') }}" title="Сортировать по Personal Index">Personal{% if sort == 'personal' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+                <th scope="col" data-sort-col="coding"{% if sort == 'coding' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('coding') }}" title="Сортировать по категории Coding">Coding{% if sort == 'coding' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+                <th scope="col" data-sort-col="knowledge"{% if sort == 'knowledge' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('knowledge') }}" title="Сортировать по категории Knowledge Work">Knowledge{% if sort == 'knowledge' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+                <th scope="col" data-sort-col="general"{% if sort == 'general' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('general') }}" title="Сортировать по категории General">General{% if sort == 'general' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col">±</th>
                 <th scope="col">Побед</th>
                 <th scope="col">Поражений</th>
@@ -1884,7 +1924,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
             </thead>
             <tbody>
               {% for m in models_pool %}
-              <tr class="{{ 'archived' if m.status == 'archived' }}{{ (' top-%d' % medals[m.id]) if m.id in medals and show_medals }}{% if filter_view == 'highlight' and highlight_hits %} {{ 'filter-hit' if m.hit and m.matches_query else 'filter-miss' }}{% endif %}" data-search="{{ m.search_text }}" data-rank="{{ m.rank }}" data-elo="{{ m.elo }}" data-games="{{ m.games }}" data-wins="{{ m.wins }}" data-trend="{{ m.trend_value if m.trend_value is not none else '' }}"{% if not read_only() %}{% if filter_view == 'highlight' and m.hit %} data-hit="1"{% endif %}{% if filter_view != 'highlight' and not m.matches_query %} hidden{% endif %}{% endif %}>
+              <tr class="{{ 'archived' if m.status == 'archived' }}{{ (' top-%d' % medals[m.id]) if m.id in medals and show_medals }}{% if filter_view == 'highlight' and highlight_hits %} {{ 'filter-hit' if m.hit and m.matches_query else 'filter-miss' }}{% endif %}" data-search="{{ m.search_text }}" data-rank="{{ m.rank }}" data-elo="{{ m.elo }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-games="{{ m.games }}" data-wins="{{ m.wins }}" data-losses="{{ m.losses }}" data-draws="{{ m.draws }}" data-confidence="{{ format_confidence(m.games) }}" data-winrate="{{ format_winrate(m.wins, m.games) }}" data-trend="{{ m.trend_value if m.trend_value is not none else '' }}"{% if not read_only() %}{% if filter_view == 'highlight' and m.hit %} data-hit="1"{% endif %}{% if filter_view != 'highlight' and not m.matches_query %} hidden{% endif %}{% endif %}>
                 <td class="rank">{% if m.id in medals and show_medals %}<span class="medal">{{ medal_icons[medals[m.id] - 1] }}</span>{% endif %}<span class="rank-num">{{ m.rank }}</span></td>
                 <td class="trend-cell">{% if m.trend_arrow %}<span class="trend {{ m.trend_class }}" title="{{ m.trend_title }}"><span class="trend-arrow">{{ m.trend_arrow }}</span></span>{% endif %}</td>
                 <td class="model-cell">
@@ -1896,6 +1936,10 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                   {% if m.caption %}<div class="model-caption">{{ m.caption }}</div>{% endif %}
                 </td>
                 <td>{{ m.elo }}</td>
+                <td>{{ format_external_score(m.ext_personal) }}</td>
+                <td>{{ format_external_score(m.ext_coding) }}</td>
+                <td>{{ format_external_score(m.ext_knowledge) }}</td>
+                <td>{{ format_external_score(m.ext_general) }}</td>
                 <td class="confidence">{{ format_confidence(m.games) }}</td>
                 <td class="wld w">{{ m.wins }}</td>
                 <td class="wld l">{{ m.losses }}</td>
@@ -2246,6 +2290,29 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
     <div class="stat-card"><div class="stat-value">{{ detail.draws }}</div><div class="stat-label">Ничьих</div></div>
     <div class="stat-card"><div class="stat-value">{{ detail.winrate }}</div><div class="stat-label">Винрейт</div></div>
   </div>
+
+  {% if detail.external and detail.external.personal is not none %}
+  <div class="card" id="external-rating">
+    <h2>Внешний рейтинг AA</h2>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-value">{{ format_external_score(detail.external.personal) }}</div><div class="stat-label">Personal Index</div></div>
+      <div class="stat-card"><div class="stat-value">{{ format_external_score(detail.external.categories.coding) }}</div><div class="stat-label">Coding</div></div>
+      <div class="stat-card"><div class="stat-value">{{ format_external_score(detail.external.categories.knowledge) }}</div><div class="stat-label">Knowledge Work</div></div>
+      <div class="stat-card"><div class="stat-value">{{ format_external_score(detail.external.categories.general) }}</div><div class="stat-label">General</div></div>
+    </div>
+    <div class="hint">Официальный AA Index: {{ detail.external.aa_index }} · effort: {{ detail.external.effort_used }} · Personal Index {{ external_meta.personal_index_version }} (AA v{{ external_meta.aa_index_version }}) · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}</div>
+    <ul>
+      <li>FrontierCode-AA 2.0 (вес 30): {{ format_external_score(external_evals.get('frontier_code')) }}</li>
+      <li>Terminal-Bench 4.1 (вес 20): {{ format_external_score(external_evals.get('terminal_bench')) }}</li>
+      <li>AA-Briefcase v1.1 (вес 25, нормировка реконструирована): {{ format_external_score(detail.external.briefcase_norm) }}</li>
+      <li>AutomationBench-AA (вес 5): {{ format_external_score(external_evals.get('automation_bench')) }}</li>
+      <li>GDP.pdf (вес 5): {{ format_external_score(external_evals.get('gdp_pdf')) }}</li>
+      <li>AA-Omniscience Accuracy (вес 5): {{ format_external_score(external_evals.get('omniscience_accuracy')) }}</li>
+      <li>AA-Omniscience Non-Hallucination (вес 10): {{ format_external_score(external_evals.get('omniscience_non_hallucination')) }}</li>
+    </ul>
+    <div class="hint">Как считается: docs/personal-index.md</div>
+  </div>
+  {% endif %}
 
   <div class="profile-grid">
     <div class="card" id="profile-rank">
@@ -3696,6 +3763,17 @@ def model_page(model_id: str):
             '<p><a href="/">Назад к рейтингу</a></p>'
         ), 404
 
+    # Внешний рейтинг AA (Personal Index): свежий снапшот, без записи в кэш.
+    # Снапшот и карта читаются один раз — секция и подоценки из одного снимка.
+    _snapshot = load_snapshot()
+    _aa_map = load_aa_map()
+    ext_section = build_external_section([model_id], _snapshot, _aa_map)
+    detail["external"] = ext_section["models"].get(model_id)
+    external_meta = section_meta(ext_section)
+    external_evals = snapshot_entry_for(model_id, _snapshot, _aa_map).get(
+        "evaluations", {}
+    )
+
     models = index_data.get("models", {})
     for mid, info in models.items():
         info.setdefault("id", mid)
@@ -3790,6 +3868,9 @@ def model_page(model_id: str):
         h2h_dir=h2h_dir,
         h2h_sort_url=h2h_sort_url,
         h2h_reset_url=h2h_reset_url,
+        external_meta=external_meta,
+        external_evals=external_evals,
+        format_external_score=format_external_score,
         error=request.args.get("error", ""),
         success=request.args.get("success", ""),
         crumbs=[
@@ -4151,6 +4232,7 @@ def leaderboard():
     # тот же, что при отдельной сортировке (сортировка стабильна).
     models_visible = [m for m in models_pool if m["matches_query"]]
     highlight_hits = selection["highlight_hits"]
+    external_meta = selection.get("external_meta", {})
     # В подсветке таблица не сужается поиском: счётчик «Моделей» показывает
     # весь пул, а «подсвечено» — отобранные строки (см. rating_selection).
     filtered_count = len(models_pool) if highlight else len(models_visible)
@@ -4304,6 +4386,8 @@ def leaderboard():
         export_rating_urls=rating_export_urls(),
         format_winrate=format_winrate,
         format_confidence=format_confidence,
+        format_external_score=format_external_score,
+        external_meta=external_meta,
     )
 
 
@@ -4608,6 +4692,8 @@ def add_model():
     return redirect(url_for("add_page", success=f"Модель «{name}» добавлена. Стартовый ELO: {DEFAULT_ELO}"))
 
 
+# LEGACY V1 (change benchmark-v2-personal-index, design §8): запись вердиктов
+# ручного контура — кандидат на удаление после фазы 2 (внешний рейтинг AA).
 @app.route("/verdict", methods=["POST"])
 def record_verdict_route():
     model_a = request.form.get("model_a", "").strip()
