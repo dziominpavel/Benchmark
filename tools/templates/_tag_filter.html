@@ -25,13 +25,6 @@
             </div>
           </div>
           <div class="filter-row">
-            <span class="filter-label">Сортировка чипов</span>
-            <div class="segmented" role="radiogroup" aria-label="Сортировка чипов">
-              <label><input type="radio" name="chips" value="alpha" {% if filter_chips == 'alpha' %}checked{% endif %} onchange="this.form.submit()"><span>По алфавиту</span></label>
-              <label><input type="radio" name="chips" value="elo" {% if filter_chips == 'elo' %}checked{% endif %} onchange="this.form.submit()"><span>По ELO</span></label>
-            </div>
-          </div>
-          <div class="filter-row">
             <span class="filter-label">Подпись модели</span>
             {# Дефолт — подписи видны. Включённый флажок отправляет show,
                снятый — скрытый компаньон hide; первое значение читает

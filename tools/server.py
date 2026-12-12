@@ -3,11 +3,11 @@
 server.py — локальный веб-сервер для бенчмарка LLM-моделей.
 
 Предоставляет:
-  - Leaderboard (таблица ELO-рейтинга)
-  - Форму записи вердикта (попарное сравнение: A vs B → победитель, таск)
-  - Страницу настроек /settings (модели, таски, ответы, справочники агентов и компаний)
-  - Отдельную страницу добавления модели (название, агент и компания из справочника)
-  - Историю изменений рейтинга
+  - Главную доску внешнего рейтинга AA (итоговый балл и категории, сортировка)
+  - Страницу модели с разбивкой внешнего рейтинга
+  - Страницу настроек /settings (модели, таски, справочники)
+  - Отдельные страницы добавления и редактирования моделей и тасков
+  - Экспорт выборки рейтинга (CSV/JSON)
 
 Запуск:
     python tools/server.py
@@ -431,9 +431,8 @@ def valid_filter_view(value: str | None) -> str:
 
 
 def valid_chips_order(value: str | None) -> str:
-    """Валидирует порядок чипов блока «Фильтр»; невалидное → 'alpha'."""
-    v = (value or "alpha").strip().lower()
-    return v if v in ("alpha", "elo") else "alpha"
+    """Порядок чипов блока «Фильтр»: только по алфавиту (опция по ELO удалена в V2)."""
+    return "alpha"
 
 
 def valid_captions_state(value: str | None) -> str:
@@ -545,20 +544,6 @@ def model_passes_tags(
     return True
 
 
-def _sort_tags_by_elo(values: list[str], models: dict, key: str) -> list[str]:
-    """Чипы «по ELO»: убывание максимального ELO группы; ничьи — алфавит.
-
-    Учитывается полный реестр, включая архивные модели.
-    """
-    max_elo: dict[str, int] = {}
-    for info in models.values():
-        value = str(info.get(key) or "").strip()
-        elo = info.get("elo", DEFAULT_ELO)
-        if value not in max_elo or elo > max_elo[value]:
-            max_elo[value] = elo
-    return sorted(values, key=lambda v: (-max_elo.get(v, DEFAULT_ELO), v.lower()))
-
-
 def _status_value_matches(value: str, info: dict) -> bool:
     """Соответствие модели значению переключателя «Показывать»."""
     if value == "active":
@@ -645,8 +630,6 @@ def filter_panel_context(models: dict, action: str, reset_url: str,
     groups = []
     for key, param, label, none_label in group_defs:
         values = known_values[key]
-        if filter_chips == "elo":
-            values = _sort_tags_by_elo(values, models, key)
         selected = selections[key]
         visible_values = available[key] | selected
         csv = _tags_csv(selected)
@@ -670,16 +653,12 @@ def filter_panel_context(models: dict, action: str, reset_url: str,
             hidden.append({"name": param, "value": csv})
     if filter_view != "hide":
         hidden.append({"name": "view", "value": filter_view})
-    if filter_chips != "alpha":
-        hidden.append({"name": "chips", "value": filter_chips})
     if filter_captions_hidden:
         hidden.append({"name": "captions", "value": "hide"})
     reset = reset_url
     reset_extra_params = {}
     if filter_view != "hide":
         reset_extra_params["view"] = filter_view
-    if filter_chips != "alpha":
-        reset_extra_params["chips"] = filter_chips
     if filter_captions_hidden:
         reset_extra_params["captions"] = "hide"
     if reset_extra_params:
@@ -687,8 +666,6 @@ def filter_panel_context(models: dict, action: str, reset_url: str,
     badge_parts = []
     if filter_view == "highlight":
         badge_parts.append("подсветка")
-    if filter_chips == "elo":
-        badge_parts.append("чипы по ELO")
     if filter_captions_hidden:
         badge_parts.append("подписи скрыты")
     filter_active = any(bool(sel) for sel in selections.values())
@@ -1847,7 +1824,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
 
 ADD_TEMPLATE = """{% extends "shell.html" %}
 {% from "_tag_filter.html" import filter_panel, status_segments with context %}
-{% block title %}Добавить модель — ELO Benchmark{% endblock %}
+{% block title %}Добавить модель — Benchmark{% endblock %}
 {% block content %}
 <div class="header">
   <h1>Добавить модель</h1>
@@ -1887,7 +1864,6 @@ ADD_TEMPLATE = """{% extends "shell.html" %}
       Значения — из справочника; новое значение можно добавить в разделе
       <a href="/settings#lookups" target="_blank" rel="noopener">Справочники</a> (откроется в новой вкладке).
     </div>
-    <div class="hint">Стартовый ELO: {{ default_elo }}</div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">Добавить</button>
     </div>
@@ -1900,7 +1876,7 @@ ADD_TEMPLATE = """{% extends "shell.html" %}
 <div class="card">
   <h2>Уже в списке ({{ models_list|length }})</h2>
   <table>
-    <thead><tr><th scope="col">Модель</th><th scope="col">Статус</th><th scope="col">ELO</th><th scope="col">Игр</th><th scope="col"></th></tr></thead>
+    <thead><tr><th scope="col">Модель</th><th scope="col">Статус</th><th scope="col"></th></tr></thead>
     <tbody>
       {% for m in models_list %}
       <tr class="{{ 'archived' if m.status == 'archived' }}{% if filter_view == 'highlight' and highlight_hits %} {{ 'filter-hit' if m.hit else 'filter-miss' }}{% endif %}">
@@ -1912,8 +1888,6 @@ ADD_TEMPLATE = """{% extends "shell.html" %}
           {% if m.status == 'archived' %}<span class="status-pill status-archived">неактивна</span>
           {% else %}<span class="status-pill status-active">активна</span>{% endif %}
         </td>
-        <td>{{ m.elo }}</td>
-        <td>{{ m.games }}</td>
         <td><a href="/edit/{{ m.id }}" class="btn btn-secondary btn-sm">Изменить</a></td>
       </tr>
       {% endfor %}
@@ -1935,7 +1909,7 @@ ADD_TEMPLATE = """{% extends "shell.html" %}
 # ─── HTML: Edit model page ──────────────────────────────────────────
 
 EDIT_TEMPLATE = """{% extends "shell.html" %}
-{% block title %}Редактировать модель — ELO Benchmark{% endblock %}
+{% block title %}Редактировать модель — Benchmark{% endblock %}
 {% block content %}
 <div class="header">
   <h1>Редактировать модель</h1>
@@ -2028,7 +2002,7 @@ function confirmModelStatus(form) {
 # ─── HTML: Add task page ────────────────────────────────────────────
 
 ADD_TASK_TEMPLATE = """{% extends "shell.html" %}
-{% block title %}Добавить таску — ELO Benchmark{% endblock %}
+{% block title %}Добавить таску — Benchmark{% endblock %}
 {% block content %}
 <div class="header">
   <h1>Добавить таску</h1>
@@ -2069,7 +2043,7 @@ ADD_TASK_TEMPLATE = """{% extends "shell.html" %}
 # ─── HTML: Edit task page ───────────────────────────────────────────
 
 EDIT_TASK_TEMPLATE = """{% extends "shell.html" %}
-{% block title %}Редактировать таску — ELO Benchmark{% endblock %}
+{% block title %}Редактировать таску — Benchmark{% endblock %}
 {% block content %}
 <div class="header">
   <h1>Редактировать таску {{ task.id }}</h1>
@@ -2118,7 +2092,7 @@ EDIT_TASK_TEMPLATE = """{% extends "shell.html" %}
 
 SETTINGS_TEMPLATE = """{% extends "shell.html" %}
 {% from "_tag_filter.html" import filter_panel, filter_hidden, status_segments with context %}
-{% block title %}Настройки — ELO Benchmark{% endblock %}
+{% block title %}Настройки — Benchmark{% endblock %}
 {% block content %}
   <div class="header">
     <h1>Настройки</h1>
@@ -2161,7 +2135,6 @@ SETTINGS_TEMPLATE = """{% extends "shell.html" %}
                 <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
                 {% if m.caption %}<span class="model-caption">{{ m.caption }}</span>{% endif %}
               </span>
-              <span>{{ m.elo }}</span>
             </li>
             {% else %}
             <li class="model-empty">Нет активных моделей</li>
@@ -2180,7 +2153,6 @@ SETTINGS_TEMPLATE = """{% extends "shell.html" %}
                 <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
                 {% if m.caption %}<span class="model-caption">{{ m.caption }}</span>{% endif %}
               </span>
-              <span>{{ m.elo }}</span>
             </li>
             {% else %}
             <li class="model-empty">Нет неактивных моделей</li>
@@ -2720,7 +2692,7 @@ def add_model():
     index_data = generate_index()
     save_index(index_data)
 
-    return redirect(url_for("add_page", success=f"Модель «{name}» добавлена. Стартовый ELO: {DEFAULT_ELO}"))
+    return redirect(url_for("add_page", success=f"Модель «{name}» добавлена."))
 
 
 @app.route("/settings")
@@ -2790,8 +2762,8 @@ def settings_page():
             models_active_list.append(entry)
         else:
             models_archived_list.append(entry)
-    models_active_list.sort(key=lambda m: m["elo"], reverse=True)
-    models_archived_list.sort(key=lambda m: m["elo"], reverse=True)
+    models_active_list.sort(key=lambda m: m["name"].lower())
+    models_archived_list.sort(key=lambda m: m["name"].lower())
 
     n_active_models = sum(1 for info in models.values() if is_model_active(info))
     active_task_ids = memo_active_tasks()
@@ -3202,5 +3174,5 @@ def find_free_port(start: int = 5000, max_tries: int = 10) -> int:
 
 if __name__ == "__main__":
     port = find_free_port()
-    print(f"ELO Benchmark сервер: http://localhost:{port}")
+    print(f"Benchmark сервер: http://localhost:{port}")
     app.run(host="127.0.0.1", port=port, debug=False)

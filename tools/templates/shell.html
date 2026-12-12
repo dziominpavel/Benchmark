@@ -3,16 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% block title %}ELO Benchmark{% endblock %}</title>
+<title>{% block title %}Benchmark{% endblock %}</title>
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0a0b10">
 {% if read_only() %}<link rel="icon" href="__root__icon.png">
 {% else %}<link rel="icon" href="/static/icon.png">
 {% endif %}<script src="/static/js/theme.js"></script>
 {% if read_only() %}<script src="/static/js/mirror.js" defer></script>
-{% else %}<script src="/static/js/combobox.js" defer></script>
-<script src="/static/js/live-search.js" defer></script>
-<script src="/static/js/lines-picker.js" defer></script>
+{% else %}<script src="/static/js/live-search.js" defer></script>
 {% endif %}<script src="/static/js/filter-panel.js" defer></script>
 <link rel="stylesheet" href="/static/css/console.css">
 </head>
@@ -31,7 +29,7 @@
              'rating' %}
 <header class="site-header">
   <div class="site-header-inner">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">E</span><span class="brand-text">ELO Benchmark</span></a>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">B</span><span class="brand-text">Benchmark</span></a>
     <nav class="site-nav" aria-label="Навигация">
       <a href="/"{% if nav == 'rating' %} class="is-active" aria-current="page"{% endif %}>Рейтинг</a>
       <a href="/settings"{% if nav == 'settings' %} class="is-active" aria-current="page"{% endif %}>Настройки</a>
@@ -57,7 +55,7 @@
 
 <footer class="site-footer">
   <p>
-    ELO Benchmark
+    Benchmark
     {%- if app_ver %} <span class="footer-version" title="Версия консоли">{{ app_ver }}</span>{% endif %}
     {%- if app_build %} · <span class="footer-build" title="Дата и время сборки">сборка {{ app_build }}</span>{% endif %}
     {%- if read_only() %} · демонстрационная копия · данные на момент сборки слепка · <a href="/settings">Настройки</a>

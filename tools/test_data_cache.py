@@ -1191,18 +1191,6 @@ def _segment_label(html: str, name: str, value: str) -> str:
     return match.group(0)
 
 
-def test_sort_tags_by_elo_uses_full_registry():
-    """«По ELO» учитывает архивные модели при сортировке чипов."""
-    models = {
-        "old": {"developer": "Old", "elo": 1500, "status": "archived"},
-        "new": {"developer": "New", "elo": 1300, "status": "active"},
-    }
-    assert server._sort_tags_by_elo(["New", "Old"], models, "developer") == [
-        "Old", "New",
-    ]
-    print("sort tags by elo: OK")
-
-
 def test_facet_chip_availability():
     """Доступность чипов зависит от статуса, других чипов и не зависит от поиска."""
     with _temp_storage() as paths:
@@ -1649,7 +1637,7 @@ def test_filter_settings_trigger():
         rows = html.index('<div class="filter-rows">')
         assert actions < html.index('<details class="filter-settings">') < rows
         assert "Режим отображения" in html
-        assert "Сортировка чипов" in html
+        assert "Сортировка чипов" not in html, "сегмент сортировки чипов удалён"
         assert ">Режим<" not in html and ">Чипы<" not in html
         assert "Порядок чипов" not in html, "старый aria-label не остался"
 
@@ -1660,44 +1648,9 @@ def test_filter_settings_trigger():
         assert actions < filtered.index('class="filter-reset"') < rows
 
         # Подпись-бейдж не-дефолтных настроек не изменилась
-        state = client.get("/?view=highlight&chips=elo").get_data(as_text=True)
-        assert "Настройки фильтра — подсветка · чипы по ELO" in state
+        state = client.get("/?view=highlight&captions=hide").get_data(as_text=True)
+        assert "Настройки фильтра — подсветка · подписи скрыты" in state
     print("filter settings trigger: OK")
-
-
-def test_history_row_grid_css():
-    """Строка ленты — сетка с областями; перечёркивание не задевает чип и действие."""
-    css_path = Path(__file__).resolve().parent / "static" / "css" / "console.css"
-    css = css_path.read_text(encoding="utf-8")
-    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)  # комментарии не часть селектора
-
-    def rule_for(selector: str) -> str | None:
-        """Тело правила, в списке селекторов которого есть selector."""
-        for m in re.finditer(r"([^{}]+)\{([^}]*)\}", css):
-            selectors = [s.strip() for s in m.group(1).split(",")]
-            if selector in selectors:
-                return m.group(2)
-        return None
-
-    item = rule_for(".history-item")
-    assert item, "правило .history-item не найдено"
-    assert "display: grid" in item, "строка ленты не переведена на сетку"
-    assert "aelo" in item and "belo" in item, "нет областей для счёта сторон"
-    assert "flex-wrap" not in item, "строка осталась flex-потоком"
-
-    assert rule_for(".history-item-no-task"), "нет модификатора строки без бейджа"
-    assert rule_for('.history-side[data-side="a"]'), "сторона A не размещена по колонке"
-    assert rule_for('.history-elo-group[data-side="a"]'), "счёт A не размещён по колонке"
-    assert rule_for(".history-meta"), "нет кластера метаданных"
-
-    # Перечёркивание аннулированных — адресное: чип пары и действие не задеты.
-    strike = rule_for(".history-item-voided .history-side a")
-    assert strike and "line-through" in strike
-    for selector in (".history-item-voided .matchup-chip",
-                     ".history-item-voided .void-form",
-                     ".history-item-voided > span"):
-        assert rule_for(selector) is None, f"правило {selector} не должно быть"
-    print("history row grid css: OK")
 
 
 def _caption_inputs(html: str) -> list[str]:
@@ -1807,7 +1760,6 @@ if __name__ == "__main__":
     test_summary_line()
     test_progress_card_states()
     test_progress_card_counts_unanswered_models()
-    test_sort_tags_by_elo_uses_full_registry()
     test_facet_chip_availability()
     test_wave3_rating_search_sort()
     test_archive_section_search()
@@ -1820,7 +1772,6 @@ if __name__ == "__main__":
     test_filter_settings_trigger()
     test_filter_miss_opacity_tokens()
     test_main_highlight_dimming()
-    test_history_row_grid_css()
     test_caption_toggle_server()
     test_caption_hidden_per_page()
     print("\nALL DATA CACHE TESTS PASSED")

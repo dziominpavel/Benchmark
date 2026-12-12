@@ -14,7 +14,6 @@
 (function () {
   "use strict";
 
-  const DEFAULT_ELO = 1200;
 
   /* ── Реестр моделей и утилиты ───────────────────────────────────── */
 
@@ -52,12 +51,6 @@
     return info && info.c ? info.c : "";
   }
 
-  function modelElo(mid) {
-    const info = MODELS[mid];
-    return info && typeof info.e === "number" ? info.e : DEFAULT_ELO;
-  }
-
-  // Итоговый балл из острова моделей (x.p); null — нет данных AA.
   function modelPersonal(mid) {
     const info = MODELS[mid];
     const value = info && info.x ? info.x.p : null;
@@ -458,12 +451,6 @@
       if (!first) continue;
       const box = first.closest(".filter-chips");
       if (!box) continue;
-      const maxElo = new Map();
-      for (const mid of MODEL_IDS) {
-        const value = MODELS[mid][key] || "";
-        const elo = modelElo(mid);
-        if (!maxElo.has(value) || elo > maxElo.get(value)) maxElo.set(value, elo);
-      }
       const labels = [...box.querySelectorAll("label.chip")];
       const valueOf = (label) => {
         const input = label.querySelector("input");
@@ -475,11 +462,6 @@
         const vb = valueOf(b);
         if (va === "" || vb === "") {
           return va === vb ? 0 : va === "" ? 1 : -1;
-        }
-        if (order === "elo") {
-          const ea = maxElo.has(va) ? maxElo.get(va) : DEFAULT_ELO;
-          const eb = maxElo.has(vb) ? maxElo.get(vb) : DEFAULT_ELO;
-          if (ea !== eb) return eb - ea;
         }
         const la = va.toLowerCase();
         const lb = vb.toLowerCase();
@@ -494,7 +476,6 @@
     if (!summary) return;
     const parts = [];
     if (view === "highlight") parts.push("подсветка");
-    if (chips === "elo") parts.push("чипы по ELO");
     if (!captions) parts.push("подписи скрыты");
     summary.textContent = parts.length
       ? "Настройки фильтра — " + parts.join(" · ")
@@ -546,7 +527,7 @@
     const state = () => ({
       mode: checkedValue(form, "filter", "active"),
       view: checkedValue(form, "view", "hide") === "highlight" ? "highlight" : "hide",
-      chips: checkedValue(form, "chips", "alpha") === "elo" ? "elo" : "alpha",
+      chips: "alpha",
       developerSel: formTags(form, "developers"),
       providerSel: formTags(form, "providers"),
       harnessSel: formTags(form, "harnesses"),
@@ -829,7 +810,7 @@
         ["providers", st.providerSel.size ? tagsCsv(st.providerSel) : ""],
         ["harnesses", st.harnessSel.size ? tagsCsv(st.harnessSel) : ""],
         ["view", st.view === "highlight" ? "highlight" : ""],
-        ["chips", st.chips === "elo" ? "elo" : ""],
+        ["chips", ""],
         ["captions", st.captions ? "" : "hide"],
         ["sort", st.sort],
         ["dir", st.sort ? st.dir : ""],
@@ -1019,7 +1000,7 @@
 
     const state = () => ({
       view: checkedValue(form, "view", "hide") === "highlight" ? "highlight" : "hide",
-      chips: checkedValue(form, "chips", "alpha") === "elo" ? "elo" : "alpha",
+      chips: "alpha",
       developerSel: formTags(form, "developers"),
       providerSel: formTags(form, "providers"),
       harnessSel: formTags(form, "harnesses"),
@@ -1076,7 +1057,7 @@
         ["providers", st.providerSel.size ? tagsCsv(st.providerSel) : ""],
         ["harnesses", st.harnessSel.size ? tagsCsv(st.harnessSel) : ""],
         ["view", st.view === "highlight" ? "highlight" : ""],
-        ["chips", st.chips === "elo" ? "elo" : ""],
+        ["chips", ""],
         ["captions", st.captions ? "" : "hide"],
       ]);
     };
