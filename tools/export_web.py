@@ -288,7 +288,7 @@ def _model_status_counts(index_data: dict) -> tuple[int, int]:
 def build_models_island(index_data: dict, island_id: str) -> str:
     """JSON-остров состава реестра для клиентского слоя зеркала.
 
-    Компактные ключи: n — имя, c — подпись, e — Elo, g — игры, s — статус,
+    Компактные ключи: n — имя, c — подпись, s — статус,
     d — разработчик, p — провайдер, h — харнесс, x — внешний рейтинг
     объектом {p: personal, c: coding, k: knowledge, g: general, f: frozen 1/0}
     (null — нет данных AA, порядок ключей задаёт EXTERNAL_SORT_KEYS).
@@ -302,8 +302,6 @@ def build_models_island(index_data: dict, island_id: str) -> str:
         payload[mid] = {
             "n": str(info.get("name", mid)),
             "c": server.format_model_caption(info),
-            "e": info.get("elo", server.DEFAULT_ELO),
-            "g": info.get("games", 0),
             "s": info.get("status", "active"),
             "d": str(info.get("developer") or "").strip(),
             "p": str(info.get("provider") or "").strip(),

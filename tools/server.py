@@ -41,23 +41,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import data_cache
 
 from elo import (
-    generate_index, save_index, load_models_yaml, load_matchups,
+    generate_index, save_index, load_models_yaml,
     is_index_stale,
-    load_settings, save_settings, known_tasks, active_tasks, is_task_active,
-    resolve_current_task, get_coverage, get_run_progress, is_valid_task_id,
-    load_answer_flags, get_answer_matrix,
-    DEFAULT_ELO,
-    TASKS_DIR, INDEX_PATH, MODELS_PATH,
-)
-
-from register_task import (
-    next_task_id, unique_slug_dir, fill_template, TEMPLATE_PATH, slugify as slugify_task,
+    INDEX_PATH, MODELS_PATH,
 )
 
 from render_helpers import (
     format_external_score,
     get_model_detail,
-    history_task_id,
 )
 
 from register_model import parse_existing, format_model
@@ -270,7 +261,7 @@ def _load_index() -> dict:
             idx = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             idx = None
-    if idx is None or is_index_stale(idx, digest=data_cache.data_key()[0]):
+    if idx is None or is_index_stale(idx):
         idx = generate_index()
         if not read_only():
             save_index(idx)
@@ -278,13 +269,8 @@ def _load_index() -> dict:
 
 
 def ensure_index() -> dict:
-    """Возвращает index.json (memo по дайджесту журнала и управляющих файлов)."""
+    """Возвращает index.json (memo по управляющим файлам и внешнему контуру)."""
     return data_cache.cached("index", _load_index)
-
-
-def get_journal_events() -> list[dict]:
-    """События журнала в порядке реплея (memo по дайджесту журнала)."""
-    return data_cache.cached("journal_events", load_matchups)
 
 
 def slugify(name: str, existing_ids: list[str]) -> str:
@@ -303,114 +289,6 @@ def slugify(name: str, existing_ids: list[str]) -> str:
 def memo_models() -> list[dict]:
     """Реестр моделей из models.yaml (memo, общий для производных)."""
     return data_cache.cached("models", load_models_yaml)
-
-
-def get_model_name_map() -> dict[str, str]:
-    """Возвращает {id: name} из models.yaml (memo)."""
-    return data_cache.cached(
-        "model_name_map",
-        lambda: {m["id"]: m.get("name", m["id"]) for m in memo_models()},
-    )
-
-
-def get_model_added_map() -> dict[str, str]:
-    """Возвращает {id: added} из models.yaml (memo).
-
-    `added` — дата регистрации модели в реестре (ISO `YYYY-MM-DD`);
-    отсутствующая или пустая дата даёт пустую строку (модель считается
-    старой и не получает квоту калибровки).
-    """
-    return data_cache.cached(
-        "model_added_map",
-        lambda: {m["id"]: (m.get("added") or "") for m in memo_models()},
-    )
-
-
-def get_pair_stats() -> dict[frozenset[str], dict]:
-    """Статистика пар (memo): {frozenset{id_a, id_b}: {"games": int, "wins": {id: int}}}.
-
-    Использует resolved ids (model_a_id/model_b_id) и пропускает
-    tombstone- и аннулированные вердикты. `winner: "draw"` увеличивает
-    только games, не меняя счёт побед.
-    """
-    return data_cache.cached("pair_scan", _build_pair_scan)[0]
-
-
-def build_pair_hints_json() -> str:
-    """Компактный JSON личных встреч для подсказки формы (memo).
-
-    Ключ — `"<id_x>|<id_y>"` (ids отсортированы), значение — `{g, x, y}`:
-    число игр, победы x, победы y. Пары без игр отсутствуют. `</`
-    экранируется, чтобы JSON не оборвал script-блок.
-    """
-    payload: dict[str, dict] = {}
-    for key, st in get_pair_stats().items():
-        ids = sorted(key)
-        if len(ids) != 2:
-            continue
-        x, y = ids
-        payload[f"{x}|{y}"] = {
-            "g": st.get("games", 0),
-            "x": st.get("wins", {}).get(x, 0),
-            "y": st.get("wins", {}).get(y, 0),
-        }
-    return json.dumps(
-        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
-    ).replace("</", "<\\/")
-
-
-def _build_pair_scan() -> tuple[dict[frozenset[str], dict],
-                                dict[frozenset[str], set[str]]]:
-    """Один проход по журналу для pair_stats и pair_task_verdicts (memo).
-
-    Резолв id и отсев tombstone/аннулированных событий общие для обеих
-    структур, поэтому скан журнала выполняется один раз.
-    """
-    model_ids = {m["id"] for m in memo_models()}
-    stats: dict[frozenset[str], dict] = {}
-    verdicts: dict[frozenset[str], set[str]] = {}
-    matchups = get_journal_events()
-    voided = {mu["void_of"] for mu in matchups if mu.get("void_of")}
-    for mu in matchups:
-        if mu.get("void_of") or mu.get("_matchup_id") in voided:
-            continue
-        a = mu.get("model_a_id")
-        if a:
-            if a not in model_ids:
-                a = None
-        else:
-            a = mu.get("model_a")
-            if a not in model_ids:
-                a = None
-        b = mu.get("model_b_id")
-        if b:
-            if b not in model_ids:
-                b = None
-        else:
-            b = mu.get("model_b")
-            if b not in model_ids:
-                b = None
-        if not a or not b:
-            continue
-        key = frozenset({a, b})
-        st = stats.get(key)
-        if st is None:
-            st = stats[key] = {"games": 0, "wins": {a: 0, b: 0}}
-        st["games"] += 1
-        winner = mu.get("winner")
-        if winner == "a":
-            st["wins"][a] += 1
-        elif winner == "b":
-            st["wins"][b] += 1
-        task = mu.get("task")
-        if not task:
-            task = str(mu.get("_matchup_id", "")).split("/", 1)[0]
-        if task:
-            tasks_set = verdicts.get(key)
-            if tasks_set is None:
-                tasks_set = verdicts[key] = set()
-            tasks_set.add(task)
-    return stats, verdicts
 
 
 def is_model_active(model: dict) -> bool:
@@ -458,23 +336,6 @@ def captions_hidden_now() -> bool:
     return valid_captions_state(request.args.get("captions")) == "hide"
 
 
-QUEUE_PAGE_SIZE = 100
-
-
-def valid_queue_page(value: str | None, pages: int) -> int:
-    """Валидирует номер страницы очереди: 1..pages; невалидное → 1."""
-    try:
-        page = int((value or "").strip() or "1")
-    except ValueError:
-        return 1
-    if page < 1:
-        return 1
-    if page > pages:
-        return pages
-    return page
-
-
-# ─── Блок «Фильтр» ──────────────────────────────────────────────────
 
 TAG_NONE = "none"
 
@@ -551,11 +412,6 @@ def _status_value_matches(value: str, info: dict) -> bool:
     if value == "inactive":
         return not is_model_active(info)
     return True
-
-
-def _answer_debt_by_id(matrix: dict) -> dict[str, int]:
-    """Долги по id модели из матрицы ответов."""
-    return {r["id"]: r.get("debt", 0) for r in matrix.get("rows", [])}
 
 
 def filter_panel_context(models: dict, action: str, reset_url: str,
@@ -744,324 +600,6 @@ def page_caption(info: dict) -> str:
     return format_model_caption(info)
 
 
-def get_pair_task_verdicts() -> dict[frozenset[str], set[str]]:
-    """Возвращает {frozenset{id_a, id_b}: set(task_id)} с тасками,
-    в которых у пары есть неаннулированный вердикт (memo).
-
-    Использует resolved ids (model_a_id/model_b_id) и пропускает
-    tombstone- и аннулированные вердикты.
-    """
-    return data_cache.cached("pair_scan", _build_pair_scan)[1]
-
-
-# ─── Memo-обёртки роутов ────────────────────────────────────────────
-# Сборка под DataKey мемо-слоя (data_cache); переиспользуют разобранные
-# события журнала, чтобы повторные запросы не перечитывали файлы.
-
-
-def memo_coverage() -> dict:
-    """Покрытие прогона (memo)."""
-    return data_cache.cached(
-        "coverage",
-        lambda: get_coverage(
-            matchups=get_journal_events(),
-            models=memo_models(),
-            verdicts=get_pair_task_verdicts(),
-            tasks=memo_active_tasks(),
-        ),
-    )
-
-
-def memo_run_progress() -> dict:
-    """Общий прогресс прогона: все активные пары, включая ждущие ответов."""
-    return data_cache.cached(
-        "run_progress",
-        lambda: get_run_progress(
-            matchups=get_journal_events(),
-            models=memo_models(),
-            verdicts=get_pair_task_verdicts(),
-            tasks=memo_active_tasks(),
-        ),
-    )
-
-
-def memo_answer_matrix() -> dict:
-    """Матрица наличия ответов (memo)."""
-    return data_cache.cached(
-        "answer_matrix",
-        lambda: get_answer_matrix(journal=get_journal_events(), models=memo_models()),
-    )
-
-
-def memo_current_task() -> str:
-    """Текущая таска (memo)."""
-    return data_cache.cached(
-        "current_task",
-        lambda: resolve_current_task(journal=get_journal_events()),
-    )
-
-
-def memo_known_tasks() -> list[str]:
-    """Известные таски (memo)."""
-    return data_cache.cached(
-        "known_tasks",
-        lambda: known_tasks(journal=get_journal_events()),
-    )
-
-
-def memo_active_tasks() -> list[str]:
-    """Активные таски (memo)."""
-    return data_cache.cached(
-        "active_tasks",
-        lambda: active_tasks(journal=get_journal_events()),
-    )
-
-
-def memo_task_model_games() -> dict[str, dict[str, int]]:
-    """Применённые матчи по таскам и моделям (memo): {task: {model: games}}."""
-    return data_cache.cached("task_model_games", _build_task_model_games)
-
-
-def _build_task_model_games() -> dict[str, dict[str, int]]:
-    """Один проход по elo_history: число матчей модели в каждом таске."""
-    result: dict[str, dict[str, int]] = {}
-    for item in ensure_index().get("elo_history", []):
-        task = history_task_id(item)
-        if not task:
-            continue
-        row = result.setdefault(task, {})
-        for side in ("model_a_id", "model_b_id"):
-            mid = str(item.get(side) or "")
-            if mid:
-                row[mid] = row.get(mid, 0) + 1
-    return result
-
-
-def get_task_progress(task_id: str) -> dict:
-    """Прогресс задачи: вердикты, покрытие пар, модели, аннулированные (memo)."""
-    return data_cache.cached(
-        f"task_progress:{task_id}",
-        lambda: _build_task_progress(task_id),
-    )
-
-
-def _build_task_progress(task_id: str) -> dict:
-    """Считает прогресс задачи по index.json и memo-парам.
-
-    Пары — как в общем прогрессе прогона: T — все пары активных моделей
-    (C(n,2) без перечисления пар), F — из них пары с неаннулированным
-    вердиктом по таску (карта pair_scan). Флаги ответов на прогресс не
-    влияют: незакрытая пара без ответа — тоже оставшаяся работа.
-    """
-    index_data = ensure_index()
-    applied = [
-        h for h in index_data.get("elo_history", [])
-        if history_task_id(h) == task_id
-    ]
-    voided = [
-        h for h in index_data.get("voided_history", [])
-        if history_task_id(h) == task_id
-    ]
-
-    active_ids = {
-        m["id"] for m in memo_models()
-        if m.get("id") and is_model_active(m)
-    }
-    n_active = len(active_ids)
-
-    filled = 0
-    for pair, pair_tasks in get_pair_task_verdicts().items():
-        if task_id not in pair_tasks:
-            continue
-        a, b = tuple(pair)
-        if a in active_ids and b in active_ids:
-            filled += 1
-
-    participants = set()
-    for h in applied:
-        participants.add(h.get("model_a_id") or "")
-        participants.add(h.get("model_b_id") or "")
-    participants.discard("")
-
-    return {
-        "verdicts": len(applied),
-        "filled": filled,
-        "total": n_active * (n_active - 1) // 2,
-        "models": len(participants),
-        "voided": len(voided),
-    }
-
-
-def matchups_count_of(index_data: dict) -> int:
-    """Число вердиктов журнала: агрегат matchups_summary с fallback."""
-    summary = index_data.get("matchups_summary", {})
-    if "total" in summary:
-        return summary["total"]
-    return len(index_data.get("matchups_index", []))
-
-
-def memo_rematch_count() -> int:
-    """Рематчи: вердикты сверх первых встреч пар (memo).
-
-    R = вердикты − число уникальных пар по elo_history
-    (model_a_id/model_b_id). Используется единой сводкой на главной
-    и в /settings; кэш инвалидируется по дайджесту журнала.
-    """
-    def _build() -> int:
-        index_data = ensure_index()
-        pairs = {
-            frozenset((e.get("model_a_id"), e.get("model_b_id")))
-            for e in index_data.get("elo_history", [])
-        }
-        return matchups_count_of(index_data) - len(pairs)
-
-    return data_cache.cached("rematch_count", _build)
-
-
-def find_task_dir(task_id: str) -> Path | None:
-    """Находит директорию tasks/T-NNN-<slug> по id."""
-    if not TASKS_DIR.exists():
-        return None
-    for d in TASKS_DIR.iterdir():
-        if not d.is_dir() or d.name.startswith("_"):
-            continue
-        if re.match(rf"^{re.escape(task_id)}(?:$|-)", d.name):
-            return d
-    return None
-
-
-def parse_task_md(text: str) -> dict:
-    """Парсит task.md на front matter и тело."""
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        return {"title": "", "project": "", "baseline_commit": "", "body": text}
-    front = parts[1]
-    body = parts[2].strip()
-    data = {}
-    for raw in front.splitlines():
-        # Убираем inline-комментарии и лишние пробелы
-        line = raw.split("#", 1)[0].strip()
-        if not line or ":" not in line:
-            continue
-        k, _, v = line.partition(":")
-        k = k.strip()
-        v = v.strip().strip('"').strip("'")
-        data[k] = v
-    return {
-        "title": data.get("title", ""),
-        "project": data.get("project", ""),
-        "baseline_commit": data.get("baseline_commit", ""),
-        "body": body,
-    }
-
-
-def format_task_md(task_id: str, title: str, project: str, baseline: str, body: str) -> str:
-    """Форматирует содержимое task.md."""
-    return (
-        f"---\n"
-        f"id: {task_id}\n"
-        f"title: \"{title}\"\n"
-        f"project: \"{project}\"\n"
-        f"baseline_commit: \"{baseline}\"\n"
-        f"---\n\n"
-        f"{body.strip()}\n"
-    )
-
-
-def get_task_info(task_id: str) -> dict | None:
-    """Возвращает метаданные и тело task.md по id.
-
-    Если директории/файла нет, возвращает stub на основе _TEMPLATE.md,
-    чтобы можно было создать задачу через форму редактирования.
-    """
-    task_dir = find_task_dir(task_id)
-    task_file = task_dir / "task.md" if task_dir else None
-    if task_file and task_file.exists():
-        info = parse_task_md(task_file.read_text(encoding="utf-8"))
-        info["id"] = task_id
-        info["dir"] = task_dir
-        return info
-
-    # Stub: таска есть в настройках, но ещё без task.md
-    if not TEMPLATE_PATH.exists():
-        return None
-    info = parse_task_md(TEMPLATE_PATH.read_text(encoding="utf-8"))
-    info["id"] = task_id
-    info["missing"] = True
-    info["title"] = ""
-    return info
-
-
-def create_task(title: str, slug: str = "", project: str = "", baseline: str = "") -> dict:
-    """Создаёт новую задачу: папку, task.md, обновляет settings."""
-    if not title:
-        raise ValueError("Введите название задачи")
-    if not TEMPLATE_PATH.exists():
-        raise ValueError("Шаблон tasks/_TEMPLATE.md не найден")
-
-    task_id = next_task_id()
-    if not slug:
-        slug = slugify_task(title)
-    if not slug:
-        slug = "task"
-
-    task_dir = unique_slug_dir(task_id, slug)
-    template = TEMPLATE_PATH.read_text(encoding="utf-8")
-    filled = fill_template(template, task_id, title, project, baseline)
-
-    task_dir.mkdir(parents=True, exist_ok=True)
-    (task_dir / "task.md").write_text(filled, encoding="utf-8")
-
-    settings = load_settings()
-    settings["tasks"][task_id] = "active"
-    settings["current_task"] = task_id
-    save_settings(settings)
-
-    return {"id": task_id, "dir": task_dir}
-
-
-def update_task(task_id: str, title: str, project: str, baseline: str, body: str) -> bool:
-    """Обновляет task.md; если директории нет — создаёт её."""
-    task_dir = find_task_dir(task_id)
-    if not task_dir:
-        slug = slugify_task(title) or "task"
-        task_dir = unique_slug_dir(task_id, slug)
-    task_dir.mkdir(parents=True, exist_ok=True)
-    task_file = task_dir / "task.md"
-    task_file.write_text(format_task_md(task_id, title, project, baseline, body), encoding="utf-8")
-    return True
-
-
-def toggle_task_status(task_id: str) -> bool:
-    """Переключает статус задачи active/inactive."""
-    if not is_valid_task_id(task_id):
-        return False
-    settings = load_settings()
-    current = settings.get("tasks", {}).get(task_id, "active")
-    new_status = "inactive" if current == "active" else "active"
-    settings["tasks"][task_id] = new_status
-
-    # Если деактивировали текущую — переключаем current на первую активную
-    if new_status == "inactive" and settings.get("current_task") == task_id:
-        active = [t for t in memo_known_tasks() if is_task_active(settings, t) and t != task_id]
-        settings["current_task"] = active[0] if active else ""
-
-    save_settings(settings)
-    return True
-
-
-def set_current_task(task_id: str) -> bool:
-    """Назначает текущей задачей, если она активна."""
-    if not is_valid_task_id(task_id):
-        return False
-    settings = load_settings()
-    if not is_task_active(settings, task_id):
-        return False
-    settings["current_task"] = task_id
-    save_settings(settings)
-    return True
-
-
 def update_model(model_id: str, name: str, status: str,
                  developer: str = "", provider: str = "",
                  harness: str = "") -> bool:
@@ -1098,283 +636,6 @@ def update_model(model_id: str, name: str, status: str,
     index_data = generate_index()
     save_index(index_data)
     return True
-
-
-# ─── Квота калибровки новичка ───────────────────────────────────────
-# Модель, зарегистрированная в реестре не раньше этой даты, в режиме
-# рематчей добирает игры до NEWCOMER_TARGET_GAMES против ближайших по
-# ELO соперников. Пока пул мал (n−1 < 50), покрытие пар остаётся полным:
-# квота включается только после исчерпания READY-ячеек. Кап на пару —
-# суммарный (по всем таскам), чтобы повторы не вытесняли новые пары.
-NEWCOMER_SINCE = "2026-10-19"
-NEWCOMER_TARGET_GAMES = 50
-NEWCOMER_REPEAT_CAP = 3
-
-
-# LEGACY V1 (change benchmark-v2-personal-index, design §8): очередь ручных
-# прогонов — кандидат на удаление после фазы 2 (внешний рейтинг AA).
-def get_recommendations(index_data: dict, top_n: int = 1) -> list[dict]:
-    """Рекомендует пару моделей для следующего прогона (топ-1).
-
-    Обычный режим — только READY-ячейки `(таск, пара)`: активная пара +
-    активный таск + оба флага ответа `true` в answer_flags.yaml + нет
-    неаннулированного вердикта пары в этом таске. BLOCKED-ячейки
-    (хотя бы одного ответа нет) невидимы.
-    Сортировка лексикографическая:
-    1. приоритет таска (лексикографический порядок T-NNN по возрастанию —
-       T-001 выше любых ячеек T-002, пока в T-001 есть READY);
-    2. pair_games пары по возрастанию (глобальное число вердиктов пары);
-    3. тир калибровки (по min_games — числу игр менее
-       игранной модели в паре):
-       тир 0: min_games == 0 (новая модель, ещё не играла)
-       тир 1: min_games < 3 (мало игр, нужна калибровка)
-       тир 2: остальные;
-    4. внутри тира по близости ELO (меньше elo_diff — выше).
-
-    Режим рематчей (READY-ячеек нет): кандидаты — все пары активных
-    моделей C(n,2) без учёта флагов ответов; сортировка: pair_games,
-    затем тир, затем близость ELO; recommended_task — первый активный
-    таск. Запись помечается is_rematch=True.
-
-    Квота новичка (change pairing-newcomer-quota): в режиме рематчей,
-    если есть активная модель с датой `added` не раньше NEWCOMER_SINCE
-    и числом игр меньше NEWCOMER_TARGET_GAMES, рекомендация сначала
-    добирает игры такой модели против ближайших соперников. Повтор
-    допускается только для пары с вердиктом в recommended_task и
-    суммарным числом игр меньше NEWCOMER_REPEAT_CAP. Покрытие пар не
-    ломается: квота включается только после исчерпания READY-ячеек.
-
-    Возвращает список dict: {model_a, model_b, name_a, name_b, elo_a,
-    elo_b, elo_diff, pair_games, pair_wins_a, pair_wins_b, h2h_label,
-    tier, score, recommended_task, is_rematch}
-    """
-    models = index_data.get("models", {})
-    name_map = get_model_name_map()
-
-    # Только active-модели с данными из index
-    model_ids = sorted(
-        mid for mid, info in models.items() if is_model_active(info)
-    )
-    if len(model_ids) < 2:
-        return []
-
-    # ELO и игры из index
-    elo_map = {mid: models[mid].get("elo", DEFAULT_ELO) for mid in model_ids}
-    games_map = {mid: models[mid].get("games", 0) for mid in model_ids}
-    added_map = get_model_added_map()
-
-    pair_stats = get_pair_stats()
-    pair_task_verdicts = get_pair_task_verdicts()
-    active_task_ids = active_tasks(load_settings(), get_journal_events())
-    flags = load_answer_flags()
-
-    # Ключи пар — канонические кортежи `(id_меньший, id_больший)`: перебор
-    # идёт по позициям отсортированного model_ids, поэтому пара уже
-    # каноническая и frozenset на каждый кандидат не нужен. ELO и игры —
-    # плоскими списками по позициям, без словарных lookup по строке.
-    stats_by_pair = {tuple(sorted(key)): st for key, st in pair_stats.items()}
-    verdicts_by_pair = {
-        tuple(sorted(key)): tasks for key, tasks in pair_task_verdicts.items()
-    }
-    elo_list = [elo_map[mid] for mid in model_ids]
-    games_list = [games_map[mid] for mid in model_ids]
-
-    def _build_rec(a: str, b: str, recommended_task: str,
-                   is_rematch: bool) -> dict:
-        st = stats_by_pair.get((a, b))
-        pair_games = st["games"] if st is not None else 0
-        pair_wins_a = st["wins"].get(a, 0) if st else 0
-        pair_wins_b = st["wins"].get(b, 0) if st else 0
-
-        elo_a = elo_map[a]
-        elo_b = elo_map[b]
-        elo_diff = abs(elo_a - elo_b)
-        min_games = min(games_map[a], games_map[b])
-
-        # Тир калибровки: новая модель всегда выше калибрующейся,
-        # калибрующаяся — выше сыгранных. Внутри тира — близость ELO.
-        if min_games == 0:
-            tier = 0
-        elif min_games < 3:
-            tier = 1
-        else:
-            tier = 2
-
-        # Строка личных встреч: число вердиктов пары и — при наличии —
-        # ничьи. Счёт по победам печатается в строке-обосновании
-        # (format_reason), чтобы не дублироваться.
-        if pair_games > 0:
-            h2h_label = f"личные встречи: {pair_games}"
-            draws = pair_games - pair_wins_a - pair_wins_b
-            if draws > 0:
-                h2h_label += f" · ничьих {draws}"
-        else:
-            h2h_label = "личные встречи: не встречались"
-
-        # score = близость ELO: монотонно убывает с ростом diff
-        closeness = 1.0 / (1.0 + elo_diff / 100.0)
-
-        return {
-            "model_a": a,
-            "model_b": b,
-            "name_a": name_map.get(a, a),
-            "name_b": name_map.get(b, b),
-            "elo_a": elo_a,
-            "elo_b": elo_b,
-            "elo_diff": elo_diff,
-            "pair_games": pair_games,
-            "pair_wins_a": pair_wins_a,
-            "pair_wins_b": pair_wins_b,
-            "h2h_label": h2h_label,
-            "tier": tier,
-            "score": closeness,
-            "recommended_task": recommended_task,
-            "is_rematch": is_rematch,
-        }
-
-    # Обычный режим: READY-ячейки (оба ответа есть, вердикта в таске нет).
-    # Перебор — только моделей с флагами ответов; ключ отбора — кортеж
-    # (порядок таска, pair_games, тир, ΔELO): сортировка по ΔELO
-    # эквивалентна сортировке по -closeness (монотонная замена), но
-    # целочисленна. Хвост хвостового ключа (id A, id B, таск) повторяет
-    # стабильный порядок перебора: пары идут лексикографически, таски —
-    # по возрастанию id. top-K берётся heapq.nsmallest без key — самый
-    # дешёвый путь для потока кортежей.
-    def _ready_candidates():
-        for order, task in enumerate(active_task_ids):
-            task_flags = flags.get(task) or {}
-            flagged = [i for i, mid in enumerate(model_ids) if task_flags.get(mid)]
-            for ii in range(len(flagged)):
-                i = flagged[ii]
-                a = model_ids[i]
-                elo_i = elo_list[i]
-                games_i = games_list[i]
-                for jj in range(ii + 1, len(flagged)):
-                    j = flagged[jj]
-                    b = model_ids[j]
-                    verdicts = verdicts_by_pair.get((a, b))
-                    if verdicts is not None and task in verdicts:
-                        continue
-                    st = stats_by_pair.get((a, b))
-                    pair_games = st["games"] if st is not None else 0
-                    elo_diff = elo_i - elo_list[j]
-                    if elo_diff < 0:
-                        elo_diff = -elo_diff
-                    games_j = games_list[j]
-                    min_games = games_i if games_i <= games_j else games_j
-                    if min_games == 0:
-                        tier = 0
-                    elif min_games < 3:
-                        tier = 1
-                    else:
-                        tier = 2
-                    yield order, pair_games, tier, elo_diff, a, b, task
-
-    ready = heapq.nsmallest(top_n, _ready_candidates())
-    if ready:
-        return [
-            _build_rec(a, b, task, False)
-            for (_order, _games, _tier, _diff, a, b, task) in ready
-        ]
-
-    # Режим рематчей: READY пуст — все активные пары без учёта флагов.
-    # Те же ключи (pair_games, тир, ΔELO) при том же порядке перебора.
-    default_task = active_task_ids[0] if active_task_ids else ""
-
-    # Квота новичка: пока у модели меньше NEWCOMER_TARGET_GAMES игр,
-    # повторяем её ближайшие уже сыгранные пары (не более
-    # NEWCOMER_REPEAT_CAP игр на пару). Приоритет — у модели с наименьшим
-    # числом игр, затем у пары с меньшим числом встреч, затем у более
-    # близкой по ELO. Квота действует только в режиме рематчей, поэтому
-    # невыясненные READY-ячейки (покрытие) всегда идут первыми.
-    newcomer_ids = [
-        mid for mid in model_ids
-        if added_map.get(mid, "") >= NEWCOMER_SINCE
-        and games_map[mid] < NEWCOMER_TARGET_GAMES
-    ]
-    newcomer_set = set(newcomer_ids)
-
-    def _quota_candidates():
-        seen: set[tuple[str, str]] = set()
-        for newcomer in newcomer_ids:
-            for opponent in model_ids:
-                if opponent == newcomer:
-                    continue
-                a, b = ((newcomer, opponent) if newcomer < opponent
-                        else (opponent, newcomer))
-                if (a, b) in seen:
-                    continue
-                st = stats_by_pair.get((a, b))
-                pair_games = st["games"] if st is not None else 0
-                if pair_games >= NEWCOMER_REPEAT_CAP:
-                    continue
-                verdicts = verdicts_by_pair.get((a, b))
-                if verdicts is None or default_task not in verdicts:
-                    continue
-                seen.add((a, b))
-                # Если обе модели пары — новички, ключ — минимум их игр:
-                # пара полезна обеим и не должна зависеть от порядка id.
-                need = min(games_map[x] for x in (a, b)
-                           if x in newcomer_set)
-                yield need, pair_games, abs(elo_map[a] - elo_map[b]), a, b
-
-    quota = heapq.nsmallest(top_n, _quota_candidates())
-    if quota:
-        return [
-            _build_rec(a, b, default_task, True)
-            for (_games, _pair_games, _diff, a, b) in quota
-        ]
-
-    def _rematch_candidates():
-        for i in range(len(model_ids)):
-            a = model_ids[i]
-            elo_i = elo_list[i]
-            games_i = games_list[i]
-            for j in range(i + 1, len(model_ids)):
-                b = model_ids[j]
-                st = stats_by_pair.get((a, b))
-                pair_games = st["games"] if st is not None else 0
-                elo_diff = elo_i - elo_list[j]
-                if elo_diff < 0:
-                    elo_diff = -elo_diff
-                games_j = games_list[j]
-                min_games = games_i if games_i <= games_j else games_j
-                if min_games == 0:
-                    tier = 0
-                elif min_games < 3:
-                    tier = 1
-                else:
-                    tier = 2
-                yield pair_games, tier, elo_diff, a, b
-
-    rematches = heapq.nsmallest(top_n, _rematch_candidates())
-    return [
-        _build_rec(a, b, default_task, True)
-        for (_games, _tier, _diff, a, b) in rematches
-    ]
-
-
-def format_reason(rec: dict) -> str:
-    """Строка-обоснование рекомендации (только отображение).
-
-    Вычисляется из готовых полей рекомендации; вывод get_recommendations
-    не меняется (поле reason в нём запрещено спекой pairing-algorithm).
-    """
-    games = rec.get("pair_games", 0)
-    diff = rec.get("elo_diff", 0)
-    if games == 0:
-        text = f"не встречались · Δ={diff}"
-        if rec.get("tier", 2) == 0:
-            text += " · новая модель"
-        return text
-    return (
-        f"счёт по победам {rec.get('pair_wins_a', 0)}:{rec.get('pair_wins_b', 0)}"
-        f" · Δ={diff}"
-    )
-
-
-# ─── Селекции волны 3: рейтинг, история, экспорт ────────────────────
-# (change console-wave3-data-scale)
 
 
 RATING_SORT_KEYS = ("rank", "name") + EXTERNAL_SORT_KEYS
@@ -2001,91 +1262,10 @@ function confirmModelStatus(form) {
 
 # ─── HTML: Add task page ────────────────────────────────────────────
 
-ADD_TASK_TEMPLATE = """{% extends "shell.html" %}
-{% block title %}Добавить таску — Benchmark{% endblock %}
-{% block content %}
-<div class="header">
-  <h1>Добавить таску</h1>
-</div>
-
-{% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
-{% if success %}<div class="alert alert-success" role="status">{{ success }}</div>{% endif %}
-
-<div class="card add-form">
-  <form method="POST" action="/add_task">
-    <div class="form-group">
-      <label>Название</label>
-      <input type="text" name="title" required placeholder="Например: Bug Hunt — NewModule" autofocus>
-    </div>
-    <div class="form-group">
-      <label>Slug (опц.)</label>
-      <input type="text" name="slug" placeholder="new-module">
-      <div class="hint">Если пусто, slug сгенерируется из названия.</div>
-    </div>
-    <div class="form-group">
-      <label>Проект (опц.)</label>
-      <input type="text" name="project" placeholder="Например: VoiceMind">
-    </div>
-    <div class="form-group">
-      <label>Baseline commit (опц.)</label>
-      <input type="text" name="baseline" placeholder="abc1234...">
-    </div>
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Добавить</button>
-      <a href="/settings" class="btn btn-secondary ms-2">Отмена</a>
-    </div>
-  </form>
-</div>
-{% endblock %}
-"""
 
 
 # ─── HTML: Edit task page ───────────────────────────────────────────
 
-EDIT_TASK_TEMPLATE = """{% extends "shell.html" %}
-{% block title %}Редактировать таску — Benchmark{% endblock %}
-{% block content %}
-<div class="header">
-  <h1>Редактировать таску {{ task.id }}</h1>
-</div>
-
-{% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
-{% if success %}<div class="alert alert-success" role="status">{{ success }}</div>{% endif %}
-
-<div class="card add-form">
-  <form method="POST" action="/edit_task/{{ task.id }}">
-    <input type="hidden" name="id" value="{{ task.id }}">
-    <div class="hint hint--mb">
-      Обязательны только <strong>название</strong> и <strong>описание</strong>.
-      Проект и baseline_commit — опциональны, нужны skills прогонов.
-    </div>
-    <div class="form-group">
-      <label>Название</label>
-      <input type="text" name="title" value="{{ task.title }}" required autofocus placeholder="Bug Hunt — NewModule">
-    </div>
-    <div class="form-group">
-      <label>Описание и критерии (Markdown)</label>
-      <textarea name="body" rows="12">{{ task.body }}</textarea>
-    </div>
-    <details class="card card--plain">
-      <summary>Дополнительно: проект и baseline</summary>
-      <div class="form-group form-group--mt">
-        <label>Проект (опц.)</label>
-        <input type="text" name="project" value="{{ task.project }}" placeholder="Например: VoiceMind">
-      </div>
-      <div class="form-group">
-        <label>Baseline commit (опц.)</label>
-        <input type="text" name="baseline" value="{{ task.baseline_commit }}" placeholder="abc1234...">
-      </div>
-    </details>
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Сохранить</button>
-      <a href="/settings" class="btn btn-secondary ms-2">Отмена</a>
-    </div>
-  </form>
-</div>
-{% endblock %}
-"""
 
 
 # ─── HTML: Settings page ────────────────────────────────────────────
@@ -2103,7 +1283,6 @@ SETTINGS_TEMPLATE = """{% extends "shell.html" %}
 
   <nav class="settings-nav" aria-label="Разделы настроек">
     <a href="#models">Модели</a>
-    <a href="#tasks">Таски</a>
     <a href="#lookups">Справочники</a>
   </nav>
 
@@ -2171,54 +1350,6 @@ SETTINGS_TEMPLATE = """{% extends "shell.html" %}
       </div>
     </div>
 
-    <div class="card" id="tasks">
-      <h2>Таски</h2>
-      {% if tasks_list %}
-      <div class="table-wrap">
-      <table class="tasks-table">
-        <thead>
-          <tr><th scope="col" class="id-col">ID</th><th scope="col" class="title-col">Название</th><th scope="col" class="actions-col">Действия</th></tr>
-        </thead>
-        <tbody>
-          {% for t in tasks_list %}
-          <tr class="{{ 'archived' if not t.active }}">
-            <td class="id-col">{{ t.id }}</td>
-            <td class="title-col">
-              {{ t.title }}
-              {% if t.active %}<span class="status-pill status-active">активна</span>
-              {% else %}<span class="status-pill status-archived">неактивна</span>{% endif %}
-              {% if t.current %}<span class="status-pill status-active">текущая</span>{% endif %}
-            </td>
-            <td class="actions-col">
-              {% if read_only() %}<fieldset disabled class="form-inline">{% else %}<form method="POST" action="/task/{{ t.id }}/current" class="form-inline">{% endif %}
-                {{ filter_hidden() }}
-                <button type="submit" class="btn btn-secondary btn-sm" {% if not t.active or t.current %}disabled{% endif %}>Текущая</button>
-              {% if read_only() %}</fieldset>{% else %}</form>{% endif %}
-              {% if read_only() %}<fieldset disabled class="form-inline ms-1">{% else %}<form method="POST" action="/task/{{ t.id }}/toggle" class="form-inline ms-1">{% endif %}
-                {{ filter_hidden() }}
-                <button type="submit" class="btn btn-secondary btn-sm">
-                  {% if t.active %}Деактивировать{% else %}Активировать{% endif %}
-                </button>
-              {% if read_only() %}</fieldset>{% else %}</form>{% endif %}
-              {% if read_only() %}<span class="btn btn-secondary btn-sm ms-1" title="Запись доступна только администратору." aria-disabled="true">Изменить</span>{% else %}<a href="/edit_task/{{ t.id }}" class="btn btn-secondary btn-sm ms-1">Изменить</a>{% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      </div>
-      {% else %}
-      <div class="empty-state">Тасков пока нет — добавьте первую.</div>
-      {% endif %}
-      <div class="hint">
-        Активные таски — это задачи, доступные для новых прогонов при возвращении ручного контура.
-        Текущая таска подставляется по умолчанию. «Удаление» = деактивация,
-        файлы задачи остаются.
-      </div>
-      <div class="card-actions">
-        {% if read_only() %}<span class="btn btn-primary" title="Запись доступна только администратору." aria-disabled="true">+ Добавить таску</span>{% else %}<a href="/add_task" class="btn btn-primary">+ Добавить таску</a>{% endif %}
-      </div>
-    </div>
   </div>
 
   <div class="card" id="lookups">
@@ -2300,8 +1431,6 @@ INDEX_TEMPLATE = app.jinja_env.from_string(INDEX_TEMPLATE)
 MODEL_TEMPLATE = app.jinja_env.from_string(MODEL_TEMPLATE)
 ADD_TEMPLATE = app.jinja_env.from_string(ADD_TEMPLATE)
 EDIT_TEMPLATE = app.jinja_env.from_string(EDIT_TEMPLATE)
-ADD_TASK_TEMPLATE = app.jinja_env.from_string(ADD_TASK_TEMPLATE)
-EDIT_TASK_TEMPLATE = app.jinja_env.from_string(EDIT_TASK_TEMPLATE)
 SETTINGS_TEMPLATE = app.jinja_env.from_string(SETTINGS_TEMPLATE)
 
 
@@ -2580,8 +1709,6 @@ def add_page():
         models_list.append({
             "id": mid,
             "name": info.get("name", mid),
-            "elo": info.get("elo", DEFAULT_ELO),
-            "games": info.get("games", 0),
             "status": info.get("status", "active"),
             "developer": info.get("developer", ""),
             "provider": info.get("provider", ""),
@@ -2624,7 +1751,6 @@ def add_page():
         developer_options=lookup_data["developers"],
         provider_options=lookup_data["providers"],
         harness_options=lookup_data["harnesses"],
-        default_elo=DEFAULT_ELO,
         **filter_ctx,
         error=request.args.get("error", ""),
         success=request.args.get("success", ""),
@@ -2697,23 +1823,6 @@ def add_model():
 
 @app.route("/settings")
 def settings_page():
-    settings = load_settings()
-    current = memo_current_task()
-    tasks_list = []
-    for t in memo_known_tasks():
-        info = get_task_info(t)
-        if info:
-            title = info.get("title", "")
-            if not title and info.get("missing"):
-                title = "(не заполнено — нажмите Изменить)"
-        else:
-            title = "(файл не найден)"
-        tasks_list.append({
-            "id": t,
-            "title": title,
-            "active": is_task_active(settings, t),
-            "current": t == current,
-        })
     index_data = ensure_index()
     models = index_data.get("models", {})
 
@@ -2747,7 +1856,6 @@ def settings_page():
         entry = {
             "id": mid,
             "name": info.get("name", mid),
-            "elo": info.get("elo", DEFAULT_ELO),
             "developer": info.get("developer", ""),
             "provider": info.get("provider", ""),
             "harness": info.get("harness", ""),
@@ -2766,7 +1874,6 @@ def settings_page():
     models_archived_list.sort(key=lambda m: m["name"].lower())
 
     n_active_models = sum(1 for info in models.values() if is_model_active(info))
-    active_task_ids = memo_active_tasks()
 
 
     # Секция «Справочники»: значения справочника + счётчики моделей;
@@ -2796,7 +1903,6 @@ def settings_page():
         lookup_sections.append({"kind": kind, "title": title, "rows": rows})
 
     return SETTINGS_TEMPLATE.render(
-        tasks_list=tasks_list,
         models_total=len(models),
         models_active=len(models_active_list),
         models_archived=len(models_archived_list),
@@ -2804,8 +1910,6 @@ def settings_page():
         models_archived_list=models_archived_list,
         answer_filter=answer_filter,
         active_models_total=n_active_models,
-        active_tasks_count=len(active_task_ids),
-        known_tasks_count=len(memo_known_tasks()),
         lookup_sections=lookup_sections,
         **filter_ctx,
         error=request.args.get("error", ""),
@@ -2815,27 +1919,6 @@ def settings_page():
             {"label": "Настройки"},
         ],
     )
-
-
-@app.route("/settings", methods=["POST"])
-def settings_save():
-    # Управление тасками теперь через отдельные POST-роуты /task/<id>/toggle и /current.
-    return redirect(url_for("settings_page"))
-
-
-# ─── Справочники: CRUD (секция #lookups страницы /settings) ─────────
-
-# kind → название списка для сообщений пользователю и ключ в lookups.yaml
-LOOKUP_KIND_TITLES = {
-    "developer": "разработчиков",
-    "provider": "провайдеров",
-    "harness": "харнессов",
-}
-LOOKUP_KIND_PLURALS = {
-    "developer": "developers",
-    "provider": "providers",
-    "harness": "harnesses",
-}
 
 
 def _settings_redirect(error: str = "", success: str = ""):
@@ -2881,6 +1964,19 @@ def _settings_filter_params(models: dict) -> dict:
     if valid_captions_state(request.values.get("captions")) == "hide":
         params["captions"] = "hide"
     return params
+
+
+# kind → название списка для сообщений пользователю и ключ в lookups.yaml
+LOOKUP_KIND_TITLES = {
+    "developer": "разработчиков",
+    "provider": "провайдеров",
+    "harness": "харнессов",
+}
+LOOKUP_KIND_PLURALS = {
+    "developer": "developers",
+    "provider": "providers",
+    "harness": "harnesses",
+}
 
 
 @app.route("/lookups/add", methods=["POST"])
@@ -3067,94 +2163,6 @@ def edit_model(model_id: str):
         model_id=model_id,
         success=f"Модель «{name}» обновлена, статус: {status_label}.",
     ))
-
-
-@app.route("/add_task")
-def add_task_page():
-    return ADD_TASK_TEMPLATE.render(
-        error=request.args.get("error", ""),
-        success=request.args.get("success", ""),
-        crumbs=[
-            {"label": "Рейтинг", "href": "/"},
-            {"label": "Настройки", "href": "/settings"},
-            {"label": "Добавить таску"},
-        ],
-    )
-
-
-@app.route("/add_task", methods=["POST"])
-def add_task():
-    title = request.form.get("title", "").strip()
-    slug = request.form.get("slug", "").strip()
-    project = request.form.get("project", "").strip()
-    baseline = request.form.get("baseline", "").strip()
-
-    try:
-        result = create_task(title, slug, project, baseline)
-    except ValueError as e:
-        return redirect(url_for("add_task_page", error=str(e)))
-
-    index_data = generate_index()
-    save_index(index_data)
-    return redirect(url_for("settings_page", success=f"Таска {result['id']} добавлена."))
-
-
-@app.route("/edit_task/<task_id>")
-def edit_task_page(task_id: str):
-    info = get_task_info(task_id)
-    if not info:
-        return redirect(url_for("settings_page", error="Таска не найдена"))
-    return EDIT_TASK_TEMPLATE.render(
-        task=info,
-        error=request.args.get("error", ""),
-        success=request.args.get("success", ""),
-        crumbs=[
-            {"label": "Рейтинг", "href": "/"},
-            {"label": "Настройки", "href": "/settings"},
-            {"label": f"{task_id} — редактирование"},
-        ],
-    )
-
-
-@app.route("/edit_task/<task_id>", methods=["POST"])
-def edit_task(task_id: str):
-    title = request.form.get("title", "").strip()
-    project = request.form.get("project", "").strip()
-    baseline = request.form.get("baseline", "").strip()
-    body = request.form.get("body", "")
-
-    if not title:
-        return redirect(url_for("edit_task_page", task_id=task_id, error="Введите название"))
-
-    if not update_task(task_id, title, project, baseline, body):
-        return redirect(url_for("settings_page", error="Не удалось обновить таску"))
-
-    index_data = generate_index()
-    save_index(index_data)
-    return redirect(url_for("settings_page", success=f"Таска {task_id} обновлена."))
-
-
-@app.route("/task/<task_id>/toggle", methods=["POST"])
-def toggle_task(task_id: str):
-    index_data = ensure_index()
-    params = _settings_filter_params(index_data.get("models", {}))
-    if not toggle_task_status(task_id):
-        return redirect(url_for("settings_page", error="Не удалось переключить статус", **params))
-    index_data = generate_index()
-    save_index(index_data)
-    return redirect(url_for("settings_page", success=f"Статус {task_id} изменён", **params))
-
-
-@app.route("/task/<task_id>/current", methods=["POST"])
-def set_current_task_route(task_id: str):
-    index_data = ensure_index()
-    params = _settings_filter_params(index_data.get("models", {}))
-    if not set_current_task(task_id):
-        return redirect(url_for("settings_page", error="Таска должна быть активной", **params))
-    return redirect(url_for("settings_page", success=f"Текущая таска: {task_id}", **params))
-
-
-# ─── Port handling ──────────────────────────────────────────────────
 
 
 def find_free_port(start: int = 5000, max_tries: int = 10) -> int:

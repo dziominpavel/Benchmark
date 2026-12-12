@@ -134,18 +134,7 @@ models:
 """
 
 
-SETTINGS_YAML = """\
-current_task: T-001
-tasks:
-  T-001: active
-"""
 
-FLAGS_YAML = """\
-answer_flags:
-  T-001:
-    alpha: true
-    beta: true
-"""
 
 LOOKUPS_YAML = """\
 harnesses:
@@ -156,25 +145,7 @@ providers:
   - Prov
 """
 
-JOURNAL_LINE = (
-    '{"version": 1, "seq": 1, "task": "T-001", "matchup": "T-001/001", '
-    '"model_a": "alpha", "model_b": "beta", "model_a_id": "alpha", '
-    '"model_b_id": "beta", "winner": "a", "date": "2026-01-02", '
-    '"recorded_at": "2026-01-02T10:00:00+03:00", '
-    '"elo": {"alpha": {"before": 1200, "after": 1220, "delta": 20}, '
-    '"beta": {"before": 1200, "after": 1180, "delta": -20}}}\n'
-)
 
-TASK_MD = """\
----
-id: T-001
-title: "Smoke"
-project: "Benchmark"
-baseline_commit: ""
----
-
-Тело smoke-задачи.
-"""
 
 
 def _write(path: Path, text: str) -> None:
@@ -196,58 +167,35 @@ def _temp_storage():
         tmp = Path(tmp_str)
         paths = {
             "tmp": tmp,
-            "journal": tmp / "matchups" / "journal.jsonl",
             "models": tmp / "models.yaml",
-            "flags": tmp / "answer_flags.yaml",
-            "settings": tmp / "settings.yaml",
             "lookups": tmp / "lookups.yaml",
             "index": tmp / "index.json",
-            "tasks": tmp / "tasks",
         }
         _write(paths["models"], MODELS_YAML)
-        _write(paths["settings"], SETTINGS_YAML)
-        _write(paths["flags"], FLAGS_YAML)
         _write(paths["lookups"], LOOKUPS_YAML)
-        _write(paths["journal"], JOURNAL_LINE)
-        _write(paths["tasks"] / "T-001-smoke" / "task.md", TASK_MD)
 
         saved = {
-            "elo.JOURNAL_PATH": elo.JOURNAL_PATH,
             "elo.MODELS_PATH": elo.MODELS_PATH,
-            "elo.ANSWER_FLAGS_PATH": elo.ANSWER_FLAGS_PATH,
-            "elo.SETTINGS_PATH": elo.SETTINGS_PATH,
-            "elo.TASKS_DIR": elo.TASKS_DIR,
             "elo.INDEX_PATH": elo.INDEX_PATH,
             "lookups.LOOKUPS_PATH": lookups.LOOKUPS_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
             "server.MODELS_PATH": server.MODELS_PATH,
-            "server.TASKS_DIR": server.TASKS_DIR,
         }
-        elo.JOURNAL_PATH = paths["journal"]
         elo.MODELS_PATH = paths["models"]
-        elo.ANSWER_FLAGS_PATH = paths["flags"]
-        elo.SETTINGS_PATH = paths["settings"]
-        elo.TASKS_DIR = paths["tasks"]
         elo.INDEX_PATH = paths["index"]
         lookups.LOOKUPS_PATH = paths["lookups"]
         server.INDEX_PATH = paths["index"]
         server.MODELS_PATH = paths["models"]
-        server.TASKS_DIR = paths["tasks"]
         data_cache.clear()
         try:
             yield paths
         finally:
             data_cache.clear()
-            elo.JOURNAL_PATH = saved["elo.JOURNAL_PATH"]
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
-            elo.ANSWER_FLAGS_PATH = saved["elo.ANSWER_FLAGS_PATH"]
-            elo.SETTINGS_PATH = saved["elo.SETTINGS_PATH"]
-            elo.TASKS_DIR = saved["elo.TASKS_DIR"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
             lookups.LOOKUPS_PATH = saved["lookups.LOOKUPS_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
             server.MODELS_PATH = saved["server.MODELS_PATH"]
-            server.TASKS_DIR = saved["server.TASKS_DIR"]
 
 
 def test_key_changes_per_file():
@@ -256,7 +204,7 @@ def test_key_changes_per_file():
         assert data_cache.data_key() == key, "ключ должен быть стабилен без правок"
 
         # Любой управляющий файл меняет ключ (дописывание меняет размер)
-        for name in ("models", "flags", "settings", "lookups"):
+        for name in ("models", "lookups"):
             path = paths[name]
             path.write_text(
                 path.read_text(encoding="utf-8") + "\n", encoding="utf-8",
@@ -264,36 +212,10 @@ def test_key_changes_per_file():
             new_key = data_cache.data_key()
             assert new_key != key, f"правка {name} не изменила ключ"
             key = new_key
-
-        # Журнал: дозапись строки
-        with paths["journal"].open("a", encoding="utf-8") as f:
-            f.write(JOURNAL_LINE)
-        new_key = data_cache.data_key()
-        assert new_key != key, "дозапись журнала не изменила ключ"
-        key = new_key
-
-        # Журнал: перезапись того же размера — ловится по mtime
-        text = paths["journal"].read_text(encoding="utf-8")
-        paths["journal"].write_text(
-            text.replace('"winner": "a"', '"winner": "b"', 1),
-            encoding="utf-8",
-        )
-        st = paths["journal"].stat()
-        os.utime(paths["journal"], ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
-        new_key = data_cache.data_key()
-        assert new_key != key, "перезапись журнала не изменила ключ"
-        key = new_key
-
-        # Возврат к прежнему содержимому — снова другой ключ (дайджест вернулся)
-        paths["journal"].write_text(text, encoding="utf-8")
-        st = paths["journal"].stat()
-        os.utime(paths["journal"], ns=(st.st_atime_ns, st.st_mtime_ns + 2_000_000))
-        assert data_cache.data_key() != key
     print("2.1 key changes per file: OK")
 
-
 def test_data_key_external_digest():
-    """Внешний дайджест — последний элемент ключа; [0] остаётся журнальным."""
+    """Внешний дайджест — последний элемент ключа (models, lookups, external)."""
     import external_rating
 
     with _temp_storage():
@@ -308,12 +230,12 @@ def test_data_key_external_digest():
                 external_rating.AA_MAP_PATH = amap
                 data_cache.clear()
                 key1 = data_cache.data_key()
-                assert key1[0] == elo.matchups_digest(), "первый элемент — дайджест журнала"
+                assert len(key1) == 3, "ключ: models, lookups, external"
                 assert key1[-1] == external_rating.external_digest()
                 snap.write_text('{"models": {"x": {}}}', encoding="utf-8")
                 key2 = data_cache.data_key()
                 assert key2 != key1, "правка снапшота не изменила ключ"
-                assert key2[0] == key1[0], "журнальный элемент не должен прыгать"
+                assert key2[:-1] == key1[:-1], "файловые элементы не должны прыгать"
                 assert key2[-1] != key1[-1]
             finally:
                 external_rating.SNAPSHOT_PATH = old_snap
@@ -393,55 +315,34 @@ def test_parallel_cached_single_build():
 
 
 def test_requests_do_not_reread_journal():
+    """ensure_index: повторные запросы не пересобирают индекс (memo по ключу)."""
     with _temp_storage() as paths:
-        reads = {"parse": 0, "digest": 0}
-        real_load = elo.load_matchups
-        real_digest = elo.matchups_digest
+        builds: list[int] = []
+        real_generate = elo.generate_index
 
-        def counting_load():
-            reads["parse"] += 1
-            return real_load()
+        def counting_generate():
+            builds.append(1)
+            return real_generate()
 
-        def counting_digest():
-            reads["digest"] += 1
-            return real_digest()
-
-        saved_server_load = server.load_matchups
-        server.load_matchups = counting_load
-        elo.matchups_digest = counting_digest
+        saved_gen = server.generate_index
+        server.generate_index = counting_generate
         try:
-            server.get_pair_stats()
-            server.get_pair_stats()
-            assert reads == {"parse": 1, "digest": 1}, (
-                f"повторный запрос перечитал журнал: {reads}"
-            )
-
-            # Правка models.yaml: memo пересобирается, журнал парсится
-            # заново, но дайджест не перехэшируется (stat не менялся)
-            paths["models"].write_text(MODELS_YAML + "\n", encoding="utf-8")
-            server.get_pair_stats()
-            assert reads == {"parse": 2, "digest": 1}, (
-                f"журнал/хэш пересобраны некорректно: {reads}"
-            )
-
-            # Дозапись журнала: stat изменился, дайджест пересчитан
-            with paths["journal"].open("a", encoding="utf-8") as f:
-                f.write(JOURNAL_LINE)
-            server.get_pair_stats()
-            assert reads == {"parse": 3, "digest": 2}, (
-                f"правка журнала не инвалидировала memo: {reads}"
-            )
-
-            # ensure_index без перечитывания index.json
             idx1 = server.ensure_index()
             idx2 = server.ensure_index()
-            assert idx1 is idx2, "ensure_index перечитал/пересобрал index"
+            assert idx1 is idx2, "ensure_index пересобрал index без смены ключа"
+            assert len(builds) == 1, f"генератор вызван {len(builds)} раз"
             assert paths["index"].exists(), "index.json не сохранён"
-        finally:
-            server.load_matchups = saved_server_load
-            elo.matchups_digest = real_digest
-    print("2.2 requests do not reread journal: OK")
 
+            # Правка models.yaml меняет ключ — индекс пересобирается
+            paths["models"].write_text(
+                MODELS_YAML.replace("name: Alpha", "name: Alpha Two"),
+                encoding="utf-8")
+            idx3 = server.ensure_index()
+            assert idx3 is not idx1, "после смены ключа индекс не пересобран"
+            assert len(builds) == 2, f"генератор вызван {len(builds)} раз"
+        finally:
+            server.generate_index = saved_gen
+    print("2.2 requests do not reread journal: OK")
 
 def test_routes_smoke():
     with _temp_storage() as paths:
@@ -455,8 +356,6 @@ def test_routes_smoke():
             "/model/alpha",
             "/model/gamma",
             "/edit/alpha",
-            "/add_task",
-            "/edit_task/T-001",
         ]
         for url in get_routes:
             resp = client.get(url)
@@ -480,6 +379,8 @@ def test_routes_smoke():
         assert client.get("/history").status_code == 404, "страница истории удалена"
         assert client.get("/history/results").status_code == 404
         assert client.get("/task/T-001").status_code == 404
+        assert client.get("/add_task").status_code == 404
+        assert client.get("/edit_task/T-001").status_code == 404
         assert client.get("/stats/models/resolve").status_code == 404
         assert 'href="/stats"' not in home_html, "ссылки на аналитику в шапке нет"
 
@@ -611,39 +512,6 @@ def test_version_badge():
     print("версия и сборка консоли: OK")
 
 
-def test_merge_history_feed_unit():
-    """merge_history_feed: порядок по seq, пометки voided, пустая секция."""
-    applied = [
-        {"matchup": "T-001/001", "seq": 1, "model_a_id": "alpha", "model_b_id": "beta"},
-        {"matchup": "T-001/003", "seq": 3, "model_a_id": "alpha", "model_b_id": "beta"},
-    ]
-    voided = [{
-        "matchup": "T-001/002", "seq": 2, "model_a_id": "alpha", "model_b_id": "gamma",
-        "void": {"reason": "ошибка", "date": "2026-01-03",
-                 "recorded_at": "2026-01-03T10:00:00+03:00", "matchup": "T-001/004"},
-    }]
-    feed = render_helpers.merge_history_feed(applied, voided)
-    assert [h["matchup"] for h in feed] == ["T-001/003", "T-001/002", "T-001/001"]
-    assert not feed[0].get("voided") and not feed[2].get("voided")
-    assert feed[1]["voided"] is True
-    # исходные словари не мутируются
-    assert "voided" not in applied[0] and "voided" not in voided[0]
-
-    # Пустая секция аннулированных: только применённые в обратном порядке
-    feed2 = render_helpers.merge_history_feed(applied)
-    assert [h["matchup"] for h in feed2] == ["T-001/003", "T-001/001"]
-
-    # format_elo_history: passthrough matchup/voided/void_str с причиной и датой
-    items = render_helpers.format_elo_history(
-        feed, {"alpha": "Alpha", "beta": "Beta", "gamma": "Gamma"}
-    )
-    assert items[1]["voided"] is True and items[1]["matchup"] == "T-001/002"
-    assert "аннулировано" in items[1]["void_str"]
-    assert "ошибка" in items[1]["void_str"]
-    assert items[0]["voided"] is False and items[0]["void_str"] == ""
-    print("wave2 merge history feed: OK")
-
-
 def test_pair_hints_island():
     """Подсказка личных встреч: JSON-остров, обмен сторон, именованные кнопки."""
     with _temp_storage() as _paths:
@@ -665,68 +533,6 @@ def test_pair_hints_island():
         assert '<option value="nope" selected' not in html2
         assert 'value="beta" data-harness' not in html2
     print("wave2 pair hints island: OK")
-
-
-def test_pagination_items_window():
-    """Окно виджета: первая/последняя/текущая ±2, троеточия, склейка разрыва."""
-    items = render_helpers.pagination_items
-    assert items(1, 1) == [1]
-    assert items(1, 2) == [1, 2]
-    assert items(2, 2) == [1, 2]
-    assert items(5, 8) == [1, 2, 3, 4, 5, 6, 7, 8]
-    assert items(10, 10) == list(range(1, 11))
-    # pages = 11: окно уже действует, троеточия с обеих сторон
-    assert items(6, 11) == [1, None, 4, 5, 6, 7, 8, None, 11]
-    # Длинная история: начало, середина, конец
-    assert items(1, 27) == [1, 2, 3, None, 27]
-    assert items(14, 27) == [1, None, 12, 13, 14, 15, 16, None, 27]
-    assert items(27, 27) == [1, None, 25, 26, 27]
-    # Разрыв ровно в одну страницу печатается номером, больший — троеточием
-    assert items(5, 12) == [1, 2, 3, 4, 5, 6, 7, None, 12]
-    print("2.7 pagination items window: OK")
-
-
-def _history_journal(
-    events: int, winners: str | None = None, day: str = "2026-01-02",
-) -> str:
-    """Журнал alpha vs beta с ELO-снэпшотами, посчитанными тем же реплеем.
-
-    winners — строка исходов 'a'/'b' по событию (по умолчанию чередование).
-    day — дата всех событий (YYYY-MM-DD).
-    """
-    elo_a = elo_b = elo.DEFAULT_ELO
-    games_a = games_b = 0
-    lines: list[str] = []
-    for seq in range(1, events + 1):
-        winner = winners[seq - 1] if winners else ("a" if seq % 2 else "b")
-        s_a, s_b = (1.0, 0.0) if winner == "a" else (0.0, 1.0)
-        before_a, before_b = elo_a, elo_b
-        e_a = elo.expected_score(before_a, before_b)
-        new_a, new_b = elo.update_elo(
-            before_a, elo.k_factor(games_a), s_a, e_a,
-            before_b, elo.k_factor(games_b), s_b, 1.0 - e_a,
-        )
-        elo_a, elo_b = new_a, new_b
-        games_a += 1
-        games_b += 1
-        lines.append(json.dumps({
-            "version": elo.VERDICT_VERSION,
-            "seq": seq,
-            "task": "T-001",
-            "matchup": f"T-001/{seq:03d}",
-            "model_a": "alpha",
-            "model_b": "beta",
-            "model_a_id": "alpha",
-            "model_b_id": "beta",
-            "winner": winner,
-            "date": day,
-            "recorded_at": f"{day}T10:{seq % 60:02d}:00+03:00",
-            "elo": {
-                "alpha": {"before": before_a, "after": new_a, "delta": new_a - before_a},
-                "beta": {"before": before_b, "after": new_b, "delta": new_b - before_b},
-            },
-        }, ensure_ascii=False))
-    return "\n".join(lines) + "\n"
 
 
 def _wcag_contrast(fg: tuple[float, float, float], bg: tuple[float, float, float]) -> float:
@@ -884,7 +690,6 @@ def test_main_highlight_dimming():
                 "    status: active",
             ]
         _write(paths["models"], "\n".join(models_yaml) + "\n")
-        _write(paths["journal"], "")
         data_cache.clear()
         html = client.get("/?view=highlight&filter=inactive").get_data(as_text=True)
         heads = row_heads(html)
@@ -909,77 +714,6 @@ def test_tables_scope_col():
             bad = [t for t in ths if 'scope="col"' not in t]
             assert not bad, f"{url}: th без scope=\"col\": {bad[:3]}"
     print("1.3 tables scope col: OK")
-
-
-def test_rec_alternatives():
-    """Карточки рекомендаций на главной больше нет (change v2-personal-main)."""
-    with _temp_storage() as paths:
-        ids = ["m01", "m02", "m03", "m04"]
-        models_yaml = ["models:"]
-        for mid in ids:
-            models_yaml += [
-                f"  - id: {mid}",
-                f"    name: Model {mid}",
-                "    agent: Agent",
-                "    provider: Prov",
-                "    added: 2026-01-01",
-                "    status: active",
-            ]
-        flags_yaml = ["answer_flags:", "  T-001:"]
-        flags_yaml += [f"    {mid}: true" for mid in ids]
-        _write(paths["models"], "\n".join(models_yaml) + "\n")
-        _write(paths["flags"], "\n".join(flags_yaml) + "\n")
-        _write(paths["journal"], "")
-        data_cache.clear()
-
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-        html = client.get("/").get_data(as_text=True)
-
-        assert html.count('class="rec-item rec-variant"') == 0, "карточки рекомендаций удалены"
-        assert "Другая пара" not in html
-        assert 'onclick="cycleRecommendation()"' not in html
-        assert "Рекомендуемые модели к прогону" not in html
-
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-        html = client.get("/").get_data(as_text=True)
-        assert html.count('class="rec-item rec-variant"') == 0
-        assert "Другая пара" not in html
-        assert 'onclick="cycleRecommendation()"' not in html
-    print("2.2 rec alternatives: OK")
-
-
-def test_rematch_count_unit():
-    """R = вердикты − уникальные пары (синтетический индекс)."""
-    with _temp_storage() as _paths:
-        saved = server.ensure_index
-        try:
-            server.ensure_index = lambda: {
-                "matchups_summary": {"total": 3},
-                "elo_history": [
-                    {"model_a_id": "a", "model_b_id": "b"},
-                    {"model_a_id": "a", "model_b_id": "b"},
-                    {"model_a_id": "a", "model_b_id": "c"},
-                ],
-            }
-            data_cache.clear()
-            assert server.memo_rematch_count() == 1, "повторная встреча не посчитана"
-
-            # Fallback без matchups_summary: счётчик — по matchups_index
-            server.ensure_index = lambda: {
-                "matchups_index": [{"n": 1}, {"n": 2}],
-                "elo_history": [
-                    {"model_a_id": "a", "model_b_id": "b"},
-                    {"model_a_id": "a", "model_b_id": "c"},
-                ],
-            }
-            data_cache.clear()
-            assert server.memo_rematch_count() == 0, "без повторов R должен быть 0"
-        finally:
-            server.ensure_index = saved
-    print("3.1 rematch count: OK")
 
 
 def test_summary_line():
@@ -1015,9 +749,6 @@ def test_summary_line():
             "сводка должна идти после анкор-навигации"
         )
 
-        # 2 вердикта одной пары: сегмент рематчей в сводке не появляется никогда
-        _write(paths["journal"], _history_journal(2))
-        data_cache.clear()
         html2 = client.get("/").get_data(as_text=True)
         assert "(рематчей: 1)" not in segment(html2), "рематч не должен показываться на главной"
         settings2 = client.get("/settings").get_data(as_text=True)
@@ -1035,8 +766,6 @@ def test_progress_card_states():
         assert "progress-card" not in html, "плашка прогресса удалена с главной"
         assert "Прогресс прогона" not in html
 
-        _write(paths["journal"], "")
-        data_cache.clear()
         html2 = client.get("/").get_data(as_text=True)
         assert "progress-card" not in html2
         assert "progress-track" not in html2
@@ -1063,64 +792,10 @@ def test_progress_card_counts_unanswered_models():
         assert "Прогресс прогона" not in html
         assert "Пары:" not in html
 
-        # Флаг ответа больше не виден на главной (очередь живёт в настройках до шага 4).
-        _write(
-            paths["flags"],
-            FLAGS_YAML + "    gamma: true\n",
-        )
-        data_cache.clear()
         html2 = client.get("/").get_data(as_text=True)
         assert "progress-card" not in html2
         assert "готовы к прогону" not in html2
     print("3.4 progress card counts unanswered models: OK")
-
-
-def _wave3_journal() -> str:
-    """Журнал волны 3: T-001 и T-002, разные даты и исходы (replay ELO)."""
-    elo_a = elo_b = elo.DEFAULT_ELO
-    games_a = games_b = 0
-    counters = {"T-001": 0, "T-002": 0}
-    events = [
-        ("T-001", "a", "2026-01-02"),
-        ("T-002", "b", "2026-01-10"),
-        ("T-002", "draw", "2026-01-20"),
-    ]
-    lines: list[str] = []
-    for seq, (task, winner, day) in enumerate(events, start=1):
-        if winner == "a":
-            s_a, s_b = 1.0, 0.0
-        elif winner == "b":
-            s_a, s_b = 0.0, 1.0
-        else:
-            s_a, s_b = 0.5, 0.5
-        before_a, before_b = elo_a, elo_b
-        e_a = elo.expected_score(before_a, before_b)
-        new_a, new_b = elo.update_elo(
-            before_a, elo.k_factor(games_a), s_a, e_a,
-            before_b, elo.k_factor(games_b), s_b, 1.0 - e_a,
-        )
-        elo_a, elo_b = new_a, new_b
-        games_a += 1
-        games_b += 1
-        counters[task] += 1
-        lines.append(json.dumps({
-            "version": elo.VERDICT_VERSION,
-            "seq": seq,
-            "task": task,
-            "matchup": f"{task}/{counters[task]:03d}",
-            "model_a": "alpha",
-            "model_b": "beta",
-            "model_a_id": "alpha",
-            "model_b_id": "beta",
-            "winner": winner,
-            "date": day,
-            "recorded_at": f"{day}T10:00:00+03:00",
-            "elo": {
-                "alpha": {"before": before_a, "after": new_a, "delta": new_a - before_a},
-                "beta": {"before": before_b, "after": new_b, "delta": new_b - before_b},
-            },
-        }, ensure_ascii=False))
-    return "\n".join(lines) + "\n"
 
 
 def _history_rows(html: str) -> list[str]:
@@ -1383,8 +1058,6 @@ def test_rating_momentum_indicator():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
 
-        _write(paths["journal"], _history_journal(16, "baaaaaaaaaaaaaaa"))
-        data_cache.clear()
         html = client.get("/").get_data(as_text=True)
         assert "trend-arrow" not in html
         assert "trend-cell" not in html
@@ -1469,9 +1142,6 @@ def test_wave3_export_routes():
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
-        _write(paths["journal"], _wave3_journal())
-        data_cache.clear()
-
         client.get("/")  # индекс генерируется при первом запросе главной
         idx = json.loads(paths["index"].read_text(encoding="utf-8"))
         assert idx["models"], "фикстура без моделей"
@@ -1515,10 +1185,10 @@ def test_wave3_export_routes():
         assert client.get("/export/history.csv").status_code == 404
         assert client.get("/export/history.json").status_code == 404
 
-        # Экспорт — только чтение: журнал не меняется
-        journal_before = paths["journal"].read_bytes()
+        # Экспорт — только чтение: реестр не меняется
+        models_before = paths["models"].read_bytes()
         client.get("/export/rating.csv")
-        assert paths["journal"].read_bytes() == journal_before
+        assert paths["models"].read_bytes() == models_before
     print("wave3 export routes: OK")
 
 
@@ -1527,8 +1197,6 @@ def test_wave3_read_only_degrade():
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
-        _write(paths["journal"], _wave3_journal())
-        data_cache.clear()
         saved = bool(server.app.config.get("READ_ONLY"))
         server.app.config["READ_ONLY"] = True
         try:
@@ -1727,6 +1395,8 @@ def test_caption_hidden_per_page():
 
         # Страницы задачи нет (удалена в V2, фаза 2 шаг 4).
         assert client.get("/task/T-001").status_code == 404
+        assert client.get("/add_task").status_code == 404
+        assert client.get("/edit_task/T-001").status_code == 404
 
         # Экспорт — это данные, а не вид: колонки подписи остаются.
         csv = client.get("/export/rating.csv?captions=show").get_data(as_text=True)
@@ -1750,13 +1420,9 @@ if __name__ == "__main__":
     test_requests_do_not_reread_journal()
     test_routes_smoke()
     test_version_badge()
-    test_merge_history_feed_unit()
     test_pair_hints_island()
     test_caption_contrast_tokens()
     test_tables_scope_col()
-    test_pagination_items_window()
-    test_rec_alternatives()
-    test_rematch_count_unit()
     test_summary_line()
     test_progress_card_states()
     test_progress_card_counts_unanswered_models()

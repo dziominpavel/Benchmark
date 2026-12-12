@@ -107,18 +107,7 @@ models:
 """
 
 
-SETTINGS_YAML = """\
-current_task: T-001
-tasks:
-  T-001: active
-"""
 
-FLAGS_YAML = """\
-answer_flags:
-  T-001:
-    alpha: true
-    beta: true
-"""
 
 LOOKUPS_YAML = """\
 harnesses:
@@ -129,25 +118,7 @@ providers:
   - Prov
 """
 
-JOURNAL_LINE = (
-    '{"version": 1, "seq": 1, "task": "T-001", "matchup": "T-001/001", '
-    '"model_a": "alpha", "model_b": "beta", "model_a_id": "alpha", '
-    '"model_b_id": "beta", "winner": "a", "date": "2026-01-02", '
-    '"recorded_at": "2026-01-02T10:00:00+03:00", '
-    '"elo": {"alpha": {"before": 1200, "after": 1220, "delta": 20}, '
-    '"beta": {"before": 1200, "after": 1180, "delta": -20}}}\n'
-)
 
-TASK_MD = """\
----
-id: T-001
-title: "Smoke"
-project: "Benchmark"
-baseline_commit: ""
----
-
-Тело smoke-задачи.
-"""
 
 
 def _write(path: Path, text: str) -> None:
@@ -162,58 +133,35 @@ def _temp_storage():
         tmp = Path(tmp_str)
         paths = {
             "tmp": tmp,
-            "journal": tmp / "matchups" / "journal.jsonl",
             "models": tmp / "models.yaml",
-            "flags": tmp / "answer_flags.yaml",
-            "settings": tmp / "settings.yaml",
             "lookups": tmp / "lookups.yaml",
             "index": tmp / "index.json",
-            "tasks": tmp / "tasks",
         }
         _write(paths["models"], MODELS_YAML)
-        _write(paths["settings"], SETTINGS_YAML)
-        _write(paths["flags"], FLAGS_YAML)
         _write(paths["lookups"], LOOKUPS_YAML)
-        _write(paths["journal"], JOURNAL_LINE)
-        _write(paths["tasks"] / "T-001-smoke" / "task.md", TASK_MD)
 
         saved = {
-            "elo.JOURNAL_PATH": elo.JOURNAL_PATH,
             "elo.MODELS_PATH": elo.MODELS_PATH,
-            "elo.ANSWER_FLAGS_PATH": elo.ANSWER_FLAGS_PATH,
-            "elo.SETTINGS_PATH": elo.SETTINGS_PATH,
-            "elo.TASKS_DIR": elo.TASKS_DIR,
             "elo.INDEX_PATH": elo.INDEX_PATH,
             "lookups.LOOKUPS_PATH": lookups.LOOKUPS_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
             "server.MODELS_PATH": server.MODELS_PATH,
-            "server.TASKS_DIR": server.TASKS_DIR,
         }
-        elo.JOURNAL_PATH = paths["journal"]
         elo.MODELS_PATH = paths["models"]
-        elo.ANSWER_FLAGS_PATH = paths["flags"]
-        elo.SETTINGS_PATH = paths["settings"]
-        elo.TASKS_DIR = paths["tasks"]
         elo.INDEX_PATH = paths["index"]
         lookups.LOOKUPS_PATH = paths["lookups"]
         server.INDEX_PATH = paths["index"]
         server.MODELS_PATH = paths["models"]
-        server.TASKS_DIR = paths["tasks"]
         data_cache.clear()
         try:
             yield paths
         finally:
             data_cache.clear()
-            elo.JOURNAL_PATH = saved["elo.JOURNAL_PATH"]
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
-            elo.ANSWER_FLAGS_PATH = saved["elo.ANSWER_FLAGS_PATH"]
-            elo.SETTINGS_PATH = saved["elo.SETTINGS_PATH"]
-            elo.TASKS_DIR = saved["elo.TASKS_DIR"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
             lookups.LOOKUPS_PATH = saved["lookups.LOOKUPS_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
             server.MODELS_PATH = saved["server.MODELS_PATH"]
-            server.TASKS_DIR = saved["server.TASKS_DIR"]
 
 
 @contextmanager
@@ -266,7 +214,8 @@ def test_read_only_inert_controls():
         model_html = client.get("/model/alpha").get_data(as_text=True)
         assert 'href="/edit/alpha"' in model_html
         settings = client.get("/settings").get_data(as_text=True)
-        assert 'href="/add"' in settings and 'href="/add_task"' in settings
+        assert 'href="/add"' in settings and 'href="/add_task"' not in settings
+        assert 'id="tasks"' not in settings, "плашки тасков в настройках нет"
 
         # Слепок: POST-форм и write-адресов нет, контролы — в disabled fieldset
         with _read_only():
@@ -292,8 +241,8 @@ def test_read_only_inert_controls():
 
 def test_read_only_no_cache_write():
     with _temp_storage() as paths:
-        # Заведомо устаревший кэш: дайджест не совпадает с журналом
-        _write(paths["index"], json.dumps({"matchups_digest": "stale"}))
+        # Заведомо устаревший кэш: внешний дайджест не совпадает
+        _write(paths["index"], json.dumps({"external_digest": "stale"}))
         stale_text = paths["index"].read_text(encoding="utf-8")
 
         server.app.config["TESTING"] = True
@@ -306,7 +255,7 @@ def test_read_only_no_cache_write():
                 "read-only перезаписал устаревший index.json"
             )
             idx = server.ensure_index()
-            assert idx.get("matchups_digest") != "stale", (
+            assert idx.get("external_digest") != "stale", (
                 "устаревший индекс не пересчитан в памяти"
             )
 

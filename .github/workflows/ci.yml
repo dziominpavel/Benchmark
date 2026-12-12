@@ -33,8 +33,7 @@ jobs:
 
       - name: Юнит-тесты
         run: |
-          for t in test_elo test_data_cache test_export test_analytics \
-                   test_trends test_migrate_journal test_pairing; do
+          for t in test_external test_data_cache test_export; do
             echo "=== $t ==="
             uv run python "tools/$t.py"
           done
@@ -44,7 +43,7 @@ jobs:
           BENCH_PERF_FACTOR: "2"
         run: uv run python tools/test_perf.py
 
-      - name: Целостность ELO-кэша
+      - name: Актуальность индекса
         run: uv run python tools/elo.py --check
 
       - name: Версия и changelog

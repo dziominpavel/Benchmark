@@ -4,24 +4,23 @@
 модели показывают итоговый балл (Personal Index) и его категории из
 `data/external/aa_snapshot.json`; синхронизация — еженедельный workflow.
 Ручной контур V1 (прогоны A/B, судьи, вердикты, ELO-страницы, вкладки
-«История» и «Аналитика») удалён из приложения; журнал вердиктов и
-ELO-генератор индекса (`tools/elo.py`) остаются в репозитории как архивная
-инфраструктура, данные V1 — под git-тегом `elo-v1-final`.
+«История» и «Аналитика») удалён из приложения; генератор индекса
+(`tools/elo.py`) работает без журнала вердиктов, остающегося на диске
+архивом, который код не читает; данные V1 — под git-тегом `elo-v1-final`.
 
 UI-тексты и документация — на русском, код и идентификаторы — на английском.
 
 ## Проверка самого Benchmark (не прогон участника)
 
-- `uv run python tools/test_elo.py` — тесты ELO, регистрации и выбора задач.
-- `uv run python tools/test_pairing.py` — герметичные тесты рекомендаций:
-  источники подменяются в памяти, рабочие `data/models.yaml` и `data/index.json`
-  не меняются. Запускать целиком безопасно.
-- `uv run python tools/test_data_cache.py`, `test_export.py`, `test_analytics.py`,
-  `test_trends.py`, `test_migrate_journal.py` — остальные юнит-тесты.
+- `uv run python tools/test_external.py` — тесты внешнего контура AA:
+  расчёт итогового балла, снапшот, история, заморозка, дайджест.
+- `uv run python tools/test_data_cache.py`, `test_export.py` — юнит-тесты
+  консоли, мемо-слоя и зеркала на tmp-фикстурах; рабочие `data/models.yaml`
+  и `data/index.json` не меняются. Запускать целиком безопасно.
 - `uv run python tools/test_perf.py` — нагрузочные бюджеты. По умолчанию
   множитель 1.5 (поправка на холодный старт Windows); строгий замер —
   `BENCH_PERF_FACTOR=1`.
-- `uv run python tools/elo.py --check` — проверка индекса и журнала без записи.
+- `uv run python tools/elo.py --check` — проверка актуальности индекса без записи.
 - `uv run python scripts/check-version.py` — сверка версии и changelog.
 - `openspec validate --all` — валидация спек и изменений.
 
