@@ -437,8 +437,7 @@ h2 { font-size: var(--fs-lg); font-weight: 700; }
 
 .content-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  grid-template-areas: "rating sidebar";
+  grid-template-columns: minmax(0, 1fr);
   row-gap: var(--sp-4);
   column-gap: var(--sp-6);
   align-items: stretch;
@@ -679,6 +678,8 @@ tbody tr:hover { background: var(--surface-2); }
 }
 
 .confidence { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+.personal-cell { font-weight: 700; font-size: var(--fs-lg); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.personal-col { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
 .wld { font-weight: 600; }
 .w { color: var(--pos-text); }

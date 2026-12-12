@@ -474,10 +474,10 @@ def test_routes_smoke():
         assert '<link rel="icon" href="/static/icon.png">' in home_html, (
             "нет favicon живой консоли"
         )
-        assert "Прогресс прогона — 100% · все пары закрыты" in home_html, (
-            "плашка не свернулась в строку при 100%"
-        )
-        assert "scrollIntoView" in home_html, "«Прогнать» потеряла прокрутку к форме"
+        assert "progress-card" not in home_html, "плашки прогресса на главной быть не должно"
+        assert "Записать результат" not in home_html, "форма вердикта убрана с главной"
+        assert "Рекомендуемые модели к прогону" not in home_html, "sidebar рекомендаций убран"
+        assert "Итоговый балл" in home_html, "нет колонки «Итоговый балл»"
 
         # Пустая очередь при полном покрытии объясняет рематч
         settings_html = client.get("/settings").get_data(as_text=True)
@@ -815,13 +815,11 @@ def test_verdict_context_and_actions():
         events = elo.load_matchups()
         assert events[-1]["date"] == "2026-01-03"
 
-        # Success-строка: поле даты, «Отменить» с формой и «Записать ещё»
+        # Success-строка на главной: формы вердикта на главной больше нет
         html = client.get(loc).get_data(as_text=True)
-        assert 'value="2026-01-03"' in html
-        assert "Отменить" in html and "Записать ещё" in html
-        assert 'action="/verdict/void"' in html
-        assert 'value="T-001/002"' in html
-        assert "function writeMore" in html
+        assert 'id="verdictForm"' not in html
+        assert "Записать результат" not in html
+        assert "Отменить" not in html
 
         # Ничья: в поле A остаётся прежняя A
         resp = client.post("/verdict", data={
@@ -839,37 +837,19 @@ def test_pair_hints_island():
         client = server.app.test_client()
 
         html = client.get("/").get_data(as_text=True)
-        assert 'id="pair-hints"' in html
-        m = re.search(
-            r'<script type="application/json" id="pair-hints">(.*?)</script>',
-            html, re.S,
-        )
-        assert m, "JSON-остров подсказки не найден"
-        payload = json.loads(m.group(1))
-        assert payload["alpha|beta"] == {"g": 1, "x": 1, "y": 0}
+        assert 'id="pair-hints"' not in html, "остров подсказки удалён вместе с sidebar"
+        assert "Поменять A ↔ B" not in html
+        assert "function swapModels" not in html
+        assert "function updatePairHint" not in html
+        assert 'id="pairHint"' not in html
 
-        # Элементы и функции подсказки/обмена в форме
-        assert 'id="pairHint"' in html
-        assert "Поменять A ↔ B" in html
-        assert "function swapModels" in html
-        assert "function updatePairHint" in html
-        assert "function updateOutcomeLabels" in html
-        assert "function optionName" in html
-        # Фокус при загрузке — на поле A (в волне 3 — на input комбобокса)
-        assert "const modelAEl = document.getElementById('modelA');" in html
-        assert "target.focus()" in html
-        assert "не встречались" in html
-
-        # Невалидные параметры игнорируются: дата — сегодня, таск — current
-        from datetime import date as date_cls
-        today = date_cls.today().isoformat()
+        # Параметры формы вердикта в URL игнорируются: формы на главной нет
         html2 = client.get(
             "/?model_a=nope&model_b=beta&task=nope&date=2026-99-99"
         ).get_data(as_text=True)
-        assert f'value="{today}"' in html2
+        assert 'id="verdictForm"' not in html2
         assert '<option value="nope" selected' not in html2
-        assert re.search(r'<option value="beta" data-harness="[^"]*" selected>', html2)
-        assert '<option value="T-001" selected>' in html2
+        assert 'value="beta" data-harness' not in html2
     print("wave2 pair hints island: OK")
 
 
@@ -881,23 +861,23 @@ def test_wave2_integration_scenario():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
 
-        # 1. Запись вердикта с датой: success-строка несёт форму отмены
+        # 1. Запись вердикта с датой: matchup_id возвращается в редиректе
         resp = client.post("/verdict", data={
             "model_a": "alpha", "model_b": "beta", "winner": "a",
             "task": "T-001", "date": "2026-02-05",
         })
         assert resp.status_code == 302
         alert = client.get(resp.headers["Location"]).get_data(as_text=True)
-        assert "Записано" in alert and "Записать ещё" in alert
-        form = re.search(
-            r'action="/verdict/void"[^>]*>.*?name="matchup_id" value="([^"]+)"'
-            r'.*?name="next" value="([^"]+)"',
-            alert, re.S,
-        )
-        assert form, "success-строка без формы отмены"
-        matchup_id = form.group(1)
-        next_path = form.group(2).replace("&amp;", "&")
+        assert "Записано" in alert
+        assert "Записать ещё" not in alert, "формы записи на главной больше нет"
+        from urllib.parse import parse_qs, urlencode, urlparse
+        parsed = urlparse(resp.headers["Location"])
+        params = parse_qs(parsed.query)
+        matchup_id = params["matchup_id"][0]
         assert matchup_id == "T-001/001"
+        next_params = {k: v[0] for k, v in params.items()
+                       if k not in ("success", "matchup_id")}
+        next_path = parsed.path + "?" + urlencode(next_params)
 
         # 2. Отмена тем же маршрутом, что отправит браузер
         resp = client.post("/verdict/void", data={
@@ -911,7 +891,7 @@ def test_wave2_integration_scenario():
         assert "date=2026-02-05" in loc, loc
         back = client.get(loc).get_data(as_text=True)
         assert "Вердикт T-001/001 аннулирован" in back
-        assert "Записать ещё" in back
+        assert "Записать ещё" not in back
         assert 'action="/verdict/void"' not in back, "повторная отмена предлагается снова"
 
         # 3. Лента истории с фильтром показывает аннулированную запись
@@ -1308,7 +1288,7 @@ def test_tables_scope_col():
 
 
 def test_rec_alternatives():
-    """Карточка рекомендации: top-3 варианта, «Другая пара», ссылки имён."""
+    """Карточки рекомендаций на главной больше нет (change v2-personal-main)."""
     with _temp_storage() as paths:
         ids = ["m01", "m02", "m03", "m04"]
         models_yaml = ["models:"]
@@ -1332,22 +1312,17 @@ def test_rec_alternatives():
         client = server.app.test_client()
         html = client.get("/").get_data(as_text=True)
 
-        assert html.count('class="rec-item rec-variant"') == 3, "не три варианта карточки"
-        assert html.count('rec-variant" hidden') == 2, "альтернативы не скрыты"
-        assert "Другая пара" in html and 'onclick="cycleRecommendation()"' in html
-        assert "showRec" not in html and "nextRec" not in html, "протёк запрещённый ID"
-        assert '<a href="/model/m01" class="edit-link">' in html, "имена моделей — не ссылки"
-        css_path = Path(__file__).resolve().parent / "static" / "css" / "console.css"
-        css = css_path.read_text(encoding="utf-8")
-        assert ".rec-item[hidden]" in css, "нет CSS-правила скрытия вариантов"
+        assert html.count('class="rec-item rec-variant"') == 0, "карточки рекомендаций удалены"
+        assert "Другая пара" not in html
+        assert 'onclick="cycleRecommendation()"' not in html
+        assert "Рекомендуемые модели к прогону" not in html
 
-    # Одна рекомендация — кнопки «Другая пара» нет
     with _temp_storage():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
         html = client.get("/").get_data(as_text=True)
-        assert html.count('class="rec-item rec-variant"') == 1
-        assert "Другая пара" not in html, "кнопка при одной рекомендации не нужна"
+        assert html.count('class="rec-item rec-variant"') == 0
+        assert "Другая пара" not in html
         assert 'onclick="cycleRecommendation()"' not in html
     print("2.2 rec alternatives: OK")
 
@@ -1400,48 +1375,47 @@ def test_summary_line():
             'Моделей: <a href="/settings#models" data-live-count-value>2</a> из 3'
             in seg
         ), seg
-        assert 'Вердиктов: <a href="/history">1</a>' in seg, seg
-        assert "рематчей" not in seg, "рематчи при нуле не должны показываться"
-        assert 'Пары: <a href="/settings#recommendation-queue">1/1</a>' in seg, seg
-        assert 'Таски: <a href="/settings#tasks">1 из 1</a>' in seg, seg
+        assert 'Вердиктов:' not in seg, seg
+        assert "рематчей" not in seg, "рематчи в сводке не показываются"
+        assert 'Пары:' not in seg, seg
+        assert 'Таски:' not in seg, seg
         assert "Обновлено:" in seg
         assert "Прогресс" not in seg, "слово «Прогресс» в сводке запрещено"
 
         settings_html = client.get("/settings").get_data(as_text=True)
         settings_seg = segment(settings_html)
         assert 'Моделей: <a href="#models">2 из 3</a>' in settings_seg, settings_seg
-        assert 'Вердиктов: <a href="/history">1</a>' in settings_seg
+        assert 'Вердиктов:' not in settings_seg
         assert "рематчей" not in settings_seg
         assert settings_html.index("settings-nav") < settings_html.index("stats stats-summary"), (
             "сводка должна идти после анкор-навигации"
         )
 
-        # 2 вердикта одной пары → 1 рематч; часть «(рематчей: 1)» появляется
+        # 2 вердикта одной пары: сегмент рематчей в сводке не появляется никогда
         _write(paths["journal"], _history_journal(2))
         data_cache.clear()
         html2 = client.get("/").get_data(as_text=True)
-        assert "(рематчей: 1)" in segment(html2), "рематч не показан на главной"
+        assert "(рематчей: 1)" not in segment(html2), "рематч не должен показываться на главной"
         settings2 = client.get("/settings").get_data(as_text=True)
-        assert "(рематчей: 1)" in segment(settings2), "рематч не показан в настройках"
+        assert "(рематчей: 1)" not in segment(settings2), "рематч не должен показываться в настройках"
     print("3.2 summary line: OK")
 
 
 def test_progress_card_states():
-    """Плашка прогресса: компактная строка при 100%, бар при частичном."""
+    """Плашки прогресса на главной больше нет (change v2-personal-main)."""
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
 
         html = client.get("/").get_data(as_text=True)
-        assert "Прогресс прогона — 100% · все пары закрыты" in html
-        assert "progress-track" not in html, "при 100% бар не нужен"
+        assert "progress-card" not in html, "плашка прогресса удалена с главной"
+        assert "Прогресс прогона" not in html
 
         _write(paths["journal"], "")
         data_cache.clear()
         html2 = client.get("/").get_data(as_text=True)
-        assert "progress-track" in html2, "при частичном покрытии нужен бар"
-        assert "осталось 1" in html2
-        assert "все пары закрыты" not in html2
+        assert "progress-card" not in html2
+        assert "progress-track" not in html2
     print("3.3 progress card states: OK")
 
 
@@ -1461,22 +1435,19 @@ def test_progress_card_counts_unanswered_models():
         client = server.app.test_client()
 
         html = client.get("/").get_data(as_text=True)
-        assert "закрыто 1 из 3" in html, html
-        assert "осталось 2" in html
-        assert "готовы к прогону 0" in html
-        assert "Пары: <a href=\"/settings#recommendation-queue\">1/3</a> (готовы: 0)" in html
-        assert "все пары закрыты" not in html
+        assert "progress-card" not in html, "плашки покрытия на главной нет"
+        assert "Прогресс прогона" not in html
+        assert "Пары:" not in html
 
-        # Флаг открывает READY-ячейки, но DONE не меняется.
+        # Флаг ответа больше не виден на главной (очередь живёт в настройках до шага 4).
         _write(
             paths["flags"],
             FLAGS_YAML + "    gamma: true\n",
         )
         data_cache.clear()
         html2 = client.get("/").get_data(as_text=True)
-        assert "закрыто 1 из 3" in html2
-        assert "осталось 2" in html2
-        assert "готовы к прогону" not in html2, "READY совпадает с остатком"
+        assert "progress-card" not in html2
+        assert "готовы к прогону" not in html2
     print("3.4 progress card counts unanswered models: OK")
 
 
@@ -1941,30 +1912,29 @@ def test_wave3_rating_search_sort():
         assert "aria-sort" not in html
         assert len(_rating_rows(html)) == 3
 
-        # Сортировка по ELO: asc, aria-sort и стрелка только у активной колонки
+        # Прежде сортировка по ELO больше не поддерживается: деградация в порядок по умолчанию
         html = client.get("/?sort=elo&dir=asc").get_data(as_text=True)
         rows = _rating_rows(html)
-        assert "model/beta" in rows[0], "elo asc: первой должна идти beta"
-        assert "model/alpha" in rows[2], "elo asc: alpha (максимум) — последняя"
-        assert html.count('aria-sort="ascending"') == 1
-        assert 'aria-sort="descending"' not in html
-        assert '<span class="rank-num">1</span>' in rows[2], "места не пересчитаны"
-        # Повторный клик по активной колонке — переворот направления
-        assert 'href="/?sort=elo&amp;dir=desc"' in html
-        # Колонка «Тренд» сортируемая
-        assert 'href="/?sort=trend&amp;dir=desc"' in html
+        assert "model/alpha" in rows[0], "sort=elo деградирует в порядок по умолчанию"
+        assert "aria-sort" not in html
+        assert 'href="/?sort=elo' not in html, "колонки ELO больше нет"
+        assert 'href="/?sort=trend' not in html, "колонки «Тренд» больше нет"
+        # Сортировка по «Итоговый балл»: aria-sort и стрелка только у активной колонки
+        html = client.get("/?sort=personal&dir=desc").get_data(as_text=True)
+        assert html.count('aria-sort="descending"') == 1
+        assert 'href="/?sort=personal&amp;dir=asc"' in html
+        assert '<span class="rank-num">—</span>' in _rating_rows(html)[0], "у неоценённых нет места"
 
         # Ссылки сортировки сохраняют поиск и чипы
         html = client.get("/?q=alpha&developers=Dev&sort=name&dir=asc").get_data(as_text=True)
         assert 'href="/?q=alpha&amp;developers=Dev&amp;sort=name&amp;dir=desc"' in html
-        assert 'href="/?q=alpha&amp;developers=Dev&amp;sort=elo&amp;dir=desc"' in html
+        assert 'href="/?q=alpha&amp;developers=Dev&amp;sort=personal&amp;dir=desc"' in html
 
         # По умолчанию — по месту, без aria-sort и стрелок; комбобокс подключён
         html = client.get("/").get_data(as_text=True)
         assert "aria-sort" not in html
         assert "sort-arrow" not in html
-        assert 'src="/static/js/combobox.js"' in html
-        assert "data-combobox" in html
+        assert 'id="verdictForm"' not in html, "формы вердикта на главной нет"
     print("wave3 rating search and sort: OK")
 
 
@@ -2001,108 +1971,34 @@ def test_archive_section_search():
 
 
 def test_rating_momentum_indicator():
-    """Главная: стрелка — заметное движение рейтинга за 10 личных игр."""
+    """Тренда на главной больше нет; sort=trend деградирует в порядок по умолчанию."""
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
 
-        # Рост alpha (z > 1.5) и падение beta (z < -1.5): обе стрелки без цифр
         _write(paths["journal"], _history_journal(16, "baaaaaaaaaaaaaaa"))
         data_cache.clear()
         html = client.get("/").get_data(as_text=True)
-        alpha_row = _row_of(html, "alpha")
-        beta_row = _row_of(html, "beta")
-        assert '<span class="trend-arrow">↑</span>' in alpha_row
-        assert "trend history-delta-up" in alpha_row
-        assert "За 10 игр рейтинг +78" in alpha_row, "тултип с ΔELO"
-        assert '<span class="trend-arrow">↓</span>' in beta_row
-        assert "trend history-delta-down" in beta_row
-        assert "За 10 игр рейтинг -78" in beta_row
-        assert "trend-num" not in html, "цифры у стрелки нет"
-        assert '<span class="rank-num">1</span>' in alpha_row, "место не изменилось"
+        assert "trend-arrow" not in html
+        assert "trend-cell" not in html
+        assert 'data-sort-col="trend"' not in html
+        assert "тренд ↑/↓ за 10 игр" not in html
 
-        # Легенда и подпись сортировки
-        assert "тренд ↑/↓ за 10 игр" in html
-        assert "за 5 личных" not in html
-        assert 'title="Сортировать по движению рейтинга"' in html
-
-        # Движение в пределах шума — стрелок нет
-        _write(paths["journal"], _history_journal(16, "abababababababab"))
-        data_cache.clear()
-        assert "trend-arrow" not in client.get("/").get_data(as_text=True)
-
-        # 15 личных игр — ниже минимума
-        _write(paths["journal"], _history_journal(15, "bbbbbaaaaaaaaaa"))
-        data_cache.clear()
-        assert "trend-arrow" not in client.get("/").get_data(as_text=True)
-
-        # Новичок в реестре не меняет чужие стрелки (та же дата журнала)
-        _write(paths["journal"], _history_journal(16, "baaaaaaaaaaaaaaa"))
-        data_cache.clear()
-        before = _trend_of(client.get("/").get_data(as_text=True), "alpha")
-        assert '<span class="trend-arrow">↑</span>' in before
-
-        _write(paths["models"], MODELS_YAML + """\
-  - id: delta
-    name: Delta
-    developer: Dev
-    provider: Prov
-    harness: Harness
-    added: 2026-01-01
-    status: active
-""")
-        models_with_delta = paths["models"].read_text(encoding="utf-8")
-        _write(
-            paths["journal"],
-            _history_journal(16, "baaaaaaaaaaaaaaa")
-            + _replay_journal([("delta", "gamma", "a", "2026-01-02")] * 16),
-        )
-        data_cache.clear()
-        with_newcomer = client.get("/").get_data(as_text=True)
-        assert _trend_of(with_newcomer, "alpha") == before, (
-            "матчи новичка не должны менять индикатор alpha"
-        )
-        assert '<span class="trend-arrow">↑</span>' in _trend_of(with_newcomer, "delta")
-
-        # Свежесть: alpha играла 30 дней назад от последней даты журнала
-        _write(paths["models"], models_with_delta.replace(
-            "status: archived", "status: active",
-        ))
-        _write(
-            paths["journal"],
-            _history_journal(16, "baaaaaaaaaaaaaaa")
-            + _replay_journal(
-                [("delta", "gamma", "a", "2026-02-01")] * 16,
-                start_seq=17,
-            ),
-        )
-        data_cache.clear()
-        cooled = client.get("/").get_data(as_text=True)
-        assert "trend-arrow" not in _row_of(cooled, "alpha"), "30 дней — формы нет"
-        # Свежие 16 игр дают delta индикатор — дело в дате, а не в счётчике
-        assert '<span class="trend-arrow">↑</span>' in _row_of(cooled, "delta")
-        assert '<span class="trend-arrow">↓</span>' in _row_of(cooled, "gamma")
-
-        # Сортировка по тренду: строки без значения уходят в конец в обоих
-        # направлениях
-        def positions(html: str) -> dict[str, int]:
-            rows = _rating_rows(html)
+        def positions(page_html: str) -> dict[str, int]:
+            rows = _rating_rows(page_html)
             return {
                 mid: next(
-                    (i for i, row in enumerate(rows) if f'/model/{mid}"' in row),
+                    (idx for idx, row in enumerate(rows) if f'/model/{mid}"' in row),
                     -1,
                 )
-                for mid in ("alpha", "beta", "gamma", "delta")
+                for mid in ("alpha", "beta", "gamma")
             }
 
+        default_pos = positions(html)
         desc_pos = positions(client.get("/?sort=trend&dir=desc").get_data(as_text=True))
         asc_pos = positions(client.get("/?sort=trend&dir=asc").get_data(as_text=True))
-        assert desc_pos["delta"] == 0, "максимальный Δ10 — первым"
-        assert asc_pos["gamma"] == 0, "минимальный Δ10 — первым"
-        assert desc_pos["alpha"] > desc_pos["delta"]
-        assert desc_pos["beta"] > desc_pos["delta"]
-        assert asc_pos["alpha"] > asc_pos["gamma"], "без значения — в конце"
-        assert asc_pos["beta"] > asc_pos["gamma"], "без значения — в конце"
+        assert desc_pos == default_pos, "sort=trend деградирует в порядок по умолчанию"
+        assert asc_pos == default_pos
     print("rating momentum indicator: OK")
 
 
@@ -2137,8 +2033,8 @@ def test_live_search_main_contract():
         assert "Ничего не найдено по запросу «zzz»." in html
 
         # Ссылки сортировки сохраняют запрос
-        html = client.get("/?q=alpha&sort=elo&dir=asc").get_data(as_text=True)
-        assert 'href="/?q=alpha&amp;sort=elo&amp;dir=desc"' in html
+        html = client.get("/?q=alpha&sort=personal&dir=asc").get_data(as_text=True)
+        assert 'href="/?q=alpha&amp;sort=personal&amp;dir=desc"' in html
 
         # Экспорт ссылки сохраняют запрос
         html = client.get("/?q=alpha").get_data(as_text=True)
@@ -2276,16 +2172,15 @@ def test_wave3_export_routes():
         })
 
         idx = json.loads(paths["index"].read_text(encoding="utf-8"))
-        elo_alpha = idx["models"]["alpha"]["elo"]
-        elo_beta = idx["models"]["beta"]["elo"]
+        assert idx["models"], "фикстура без моделей"
         today = date.today().isoformat()
 
         # Ссылки экспорта на странице — с текущими параметрами
-        html = client.get("/?q=alpha&sort=elo&dir=asc").get_data(as_text=True)
-        assert 'href="/export/rating.csv?q=alpha&amp;sort=elo&amp;dir=asc"' in html
-        assert 'href="/export/rating.json?q=alpha&amp;sort=elo&amp;dir=asc"' in html
+        html = client.get("/?q=alpha&sort=name&dir=asc").get_data(as_text=True)
+        assert 'href="/export/rating.csv?q=alpha&amp;sort=name&amp;dir=asc"' in html
+        assert 'href="/export/rating.json?q=alpha&amp;sort=name&amp;dir=asc"' in html
 
-        resp = client.get("/export/rating.csv?sort=elo&dir=asc")
+        resp = client.get("/export/rating.csv?sort=personal&dir=asc")
         assert resp.status_code == 200
         assert resp.headers["Content-Disposition"] == (
             f'attachment; filename="rating-{today}.csv"'
@@ -2294,17 +2189,25 @@ def test_wave3_export_routes():
         assert text.startswith("\ufeff"), "CSV без BOM"
         lines = text.lstrip("\ufeff").rstrip("\r\n").split("\r\n")
         assert lines[0].startswith(
-            "Место;id;Имя;Разработчик;Провайдер;Харнесс;ELO;±;Игры;Победы;Поражения;Ничьи;Винрейт, %"
+            "Место;id;Имя;Разработчик;Провайдер;Харнесс;Итоговый балл;"
+            "Программирование;Деловые задачи;Знания и точность;Заморожена"
         )
-        assert lines[1].startswith(f"2;beta;Beta;Dev;Prov;Harness;{elo_beta};")
-        assert lines[2].startswith(f"1;alpha;Alpha;Dev;Prov;Harness;{elo_alpha};")
+        assert "ELO" not in lines[0] and "Винрейт" not in lines[0]
+        for line in lines[1:]:
+            assert line.count(";") == 10, line
+        assert any(";beta;Beta;" in line for line in lines[1:])
 
-        resp = client.get("/export/rating.json?sort=elo&dir=asc&q=beta")
+        resp = client.get("/export/rating.json?sort=personal&dir=asc&q=beta")
         payload = resp.get_json()
         assert payload["count"] == 1 and payload["rows"][0]["id"] == "beta"
-        assert payload["sort"] == "elo" and payload["dir"] == "asc"
+        assert payload["sort"] == "personal" and payload["dir"] == "asc"
         assert payload["filters"]["q"] == "beta"
         assert payload["generated_at"]
+        assert payload["external"]["personal_index_version"] == "p1"
+        assert set(payload["rows"][0]) == {
+            "place", "id", "name", "developer", "provider", "harness",
+            "personal", "coding", "knowledge", "general", "frozen",
+        }
 
         # История: аннулированная запись с причиной, фильтры страницы
         resp = client.get("/export/history.csv?include_voided=1")
@@ -2487,9 +2390,7 @@ def test_wave4_task_links():
             "ячейка таска в очереди рекомендаций не ссылается на страницу"
         )
         main = client.get("/").get_data(as_text=True)
-        assert 'class="rec-task">таск: <a href="/task/T-001"' in main, (
-            "таск в карточке рекомендации не ссылается на страницу"
-        )
+        assert 'class="rec-task"' not in main, "карточки рекомендации на главной нет"
     print("wave4 task links: OK")
 
 
@@ -3010,168 +2911,28 @@ def _replay_journal(
 
 
 def test_wave4_profile():
-    """Волна 4: профиль — место/тренд, последний матч, покрытие, метаданные, H2H."""
+    """Профиль V2: только внешний рейтинг и метаданные; ELO-разделов нет."""
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
 
-        # 5.1: место в активном пуле, тренд, «Последний матч»
         html = client.get("/model/alpha").get_data(as_text=True)
-        assert 'class="profile-rank">Место 1 из 2</span>' in html
-        assert 'class="trend-arrow"' not in html, "1 игра — стрелки нет"
-        assert "мало игр для тренда" in html, "пояснение вместо стрелки"
-        assert 'id="profile-last-match"' in html
-        assert '<a href="/model/beta" class="edit-link">Beta</a>' in html
-        assert "Победа" in html
-        assert 'class="history-delta-up">+20</span>' in html
-        assert 'href="/history?v=1#v-1"' in html
-        assert "Матчей нет" not in html
+        assert "detail-elo" not in html
+        assert "Динамика ELO" not in html
+        assert "Личные встречи" not in html
+        assert "Последний матч" not in html
+        assert "Покрытие задач" not in html
+        assert "trend-arrow" not in html
 
-        # 5.3: дата истории — постоянная ссылка, кнопка «Показать в истории»
-        assert 'title="Постоянная ссылка на вердикт №1"' in html
-        assert "2026-01-02 10:00:00" in html
-        assert 'href="/history?model=alpha"' in html
-        assert "Показать в истории" in html
-
-        # 5.3: по умолчанию H2H — по числу встреч по убыванию, aria-sort и ссылки
-        assert 'aria-sort="descending"' in html
-        assert 'href="/model/alpha?h2h_sort=winrate&amp;h2h_dir=desc"' in html
-
-        # Архивная модель: места нет, матчей и встреч нет
-        gamma = client.get("/model/gamma").get_data(as_text=True)
-        assert "Вне активного рейтинга" in gamma
-        assert 'class="profile-rank"' not in gamma
-        assert "Матчей нет" in gamma
-        assert "Пока нет встреч" in gamma
-
-        # 5.2: покрытие — активный T-001 с одним матчем и ссылкой
-        assert 'href="/task/T-001" class="edit-link">T-001</a> — 1' in html
         # 5.2: метаданные частичные — добавлена и статус, без версии и релиза
         assert 'id="model-meta"' in html
         assert "<dt>Добавлена</dt><dd>2026-01-01</dd>" in html
         assert "<dt>Статус</dt><dd>активна</dd>" in html
         assert "<dt>Версия</dt>" not in html and "<dt>Релиз</dt>" not in html
 
-        # 5.2: второй активный таск без матчей — прочерк
-        _write(
-            paths["settings"],
-            "current_task: T-001\ntasks:\n  T-001: active\n  T-002: active\n",
-        )
-        data_cache.clear()
-        two = client.get("/model/alpha").get_data(as_text=True)
-        assert 'href="/task/T-002" class="edit-link">T-002</a> — —' in two
-
-        # 5.2: нет активных тасков — блок скрыт
-        _write(
-            paths["settings"],
-            "current_task: T-002\ntasks:\n  T-001: inactive\n  T-002: inactive\n",
-        )
-        data_cache.clear()
-        hidden = client.get("/model/alpha").get_data(as_text=True)
-        assert 'id="task-coverage"' not in hidden
-
-        # 5.1: 16 игр (проигрыш, затем пятнадцать побед) — стрелка «↑» без цифры
-        _write(paths["journal"], _history_journal(16, "baaaaaaaaaaaaaaa"))
-        data_cache.clear()
-        arrow = client.get("/model/alpha").get_data(as_text=True)
-        assert "Место 1 из 2" in arrow
-        assert '<span class="trend-arrow">↑</span>' in arrow
-        assert "trend-num" not in arrow, "цифры у стрелки нет"
-        assert "За 10 игр рейтинг +" in arrow, "тултип с ΔELO"
-        assert 'href="/history?v=16#v-16"' in arrow, "последний матч — seq 16"
-
-        # 5.1: 16 игр с движением в пределах шума — стрелки нет
-        _write(paths["journal"], _history_journal(16, "abababababababab"))
-        data_cache.clear()
-        flat = client.get("/model/alpha").get_data(as_text=True)
-        assert 'class="profile-rank">Место' in flat and "из 2" in flat
-        assert 'class="trend-arrow"' not in flat, "движение в пределах шума"
-
-        # 5.1: 15 игр — ниже порога минимума, стрелки нет
-        _write(paths["journal"], _history_journal(15, "bbbbbaaaaaaaaaa"))
-        data_cache.clear()
-        short = client.get("/model/alpha").get_data(as_text=True)
-        assert 'class="trend-arrow"' not in short
-        assert "мало игр для тренда" in short
-
-        # 5.1: чужие прогоны не гасят стрелку — alpha играла 30 дней назад
-        _write(paths["journal"], _history_journal(16, "baaaaaaaaaaaaaaa"))
-        data_cache.clear()
-        stale = client.get("/model/alpha").get_data(as_text=True)
-        assert '<span class="trend-arrow">↑</span>' in stale
-
-        _write(paths["models"], MODELS_YAML + """\
-  - id: delta
-    name: Delta
-    developer: Dev
-    provider: Prov
-    harness: Harness
-    added: 2026-01-01
-    status: archived
-""")
-        _write(
-            paths["journal"],
-            _history_journal(16, "baaaaaaaaaaaaaaa")
-            + _replay_journal(
-                [("gamma", "delta", "a", "2026-02-01"),
-                 ("delta", "gamma", "a", "2026-02-01")]
-            ),
-        )
-        data_cache.clear()
-        cooled = client.get("/model/alpha").get_data(as_text=True)
-        assert 'class="trend-arrow"' not in cooled, "30 дней — формы нет"
-        assert "нет личных игр в последних 14 днях" in cooled
-
-        _write(paths["models"], MODELS_YAML)
-        # 5.3: поиск и сортировка «Личных встреч»
-        _write(paths["journal"], _profile_journal())
-        data_cache.clear()
-
-        def h2h_of(page_html: str) -> str:
-            return page_html.split('id="h2h"', 1)[1].split('id="history"', 1)[0]
-
-        base = client.get("/model/alpha").get_data(as_text=True)
-        base_h2h = h2h_of(base)
-        assert 'aria-sort="descending"' in base_h2h
-        assert base_h2h.index(">Beta</a>") < base_h2h.index(">Gamma</a>"), "имя при равенстве"
-
-        asc = client.get("/model/alpha?h2h_sort=winrate&h2h_dir=asc").get_data(as_text=True)
-        asc_h2h = h2h_of(asc)
-        assert 'aria-sort="ascending"' in asc_h2h
-        assert 'aria-sort="descending"' not in asc_h2h
-        assert asc_h2h.index(">Gamma</a>") < asc_h2h.index(">Beta</a>"), "0.0% выше 100.0%"
-
-        desc = client.get("/model/alpha?h2h_sort=winrate").get_data(as_text=True)
-        desc_h2h = h2h_of(desc)
-        assert 'aria-sort="descending"' in desc_h2h
-        assert 'href="/model/alpha?h2h_sort=winrate&amp;h2h_dir=asc"' in desc_h2h
-        assert desc_h2h.index(">Beta</a>") < desc_h2h.index(">Gamma</a>")
-
-        found = client.get("/model/alpha?h2h_q=BETA").get_data(as_text=True)
-        found_h2h = h2h_of(found)
-        assert ">Beta</a>" in found_h2h
-        assert ">Gamma</a>" not in _h2h_visible(found_h2h), "Gamma скрыта"
-        assert ">Gamma</a>" in found_h2h, "Gamma осталась в DOM пула"
-        assert re.search(r'<tr\b[^>]*\bhidden\b[^>]*>.*?>Gamma</a>', found_h2h, re.S)
-        assert 'value="BETA"' in found, "строка поиска сохраняется"
-        assert 'name="h2h_sort" value="games"' in found, "сортировка сохраняется"
-        assert 'data-live-search="local"' in found
-        assert 'data-live-param="h2h_q"' in found
-        assert "data-live-input" in found
-        assert "data-live-link" in found_h2h, "ссылки сортировки синхронизируются"
-        assert "data-live-reset" in found_h2h
-        # Ссылки сортировки сохраняют текущий запрос.
-        assert "h2h_q=BETA" in found_h2h
-
-        none = client.get("/model/alpha?h2h_q=zzz").get_data(as_text=True)
-        assert "Никого не найдено" in none
-        assert ">Beta</a>" not in _h2h_visible(h2h_of(none))
-        assert "data-live-table hidden" in h2h_of(none)
-        assert 'data-live-empty' in h2h_of(none)
-        assert 'data-live-empty hidden' not in h2h_of(none)
-
-        dirty = client.get("/model/alpha?h2h_sort=bogus&h2h_dir=up").get_data(as_text=True)
-        assert 'aria-sort="descending"' in h2h_of(dirty), "мусорные параметры → дефолт"
+        # Архивная модель рендерится без ELO-места
+        gamma = client.get("/model/gamma").get_data(as_text=True)
+        assert "detail-elo" not in gamma
 
         # 5.2: полные метаданные — все пять полей
         _write(paths["models"], (
@@ -3192,7 +2953,7 @@ def test_wave4_profile():
         assert "<dt>Статус</dt><dd>активна</dd>" in full
         assert "<dt>Заметки</dt><dd>Тестовая заметка</dd>" in full
 
-        # 5.2: пустые метаданные — блока нет
+        # 5.2: пустые метаданные — блока нет, страница рендерится
         _write(paths["models"], (
             "models:\n"
             "  - id: alpha\n"
@@ -3206,7 +2967,7 @@ def test_wave4_profile():
         data_cache.clear()
         bare = client.get("/model/alpha").get_data(as_text=True)
         assert 'id="model-meta"' not in bare
-        assert "Место" in bare, "страница рендерится"
+        assert "Alpha" in bare, "страница рендерится"
     print("wave4 profile: OK")
 
 
@@ -3238,10 +2999,7 @@ def test_wave5_chart_links():
         assert 'class="chart-line-hit"' in html and 'href="/model/beta"' in html
 
         model = client.get("/model/alpha").get_data(as_text=True)
-        assert 'class="chart-dot-link"' in model and 'class="chart-dot-hit"' in model
-        assert model.count('href="/history?v=1#v-1"') >= 2, (
-            "точка графика не ведёт к записи вердикта"
-        )
+        assert 'class="chart-dot-link"' not in model, "графика ELO на профиле больше нет"
 
         saved = bool(server.app.config.get("READ_ONLY"))
         server.app.config["READ_ONLY"] = True
@@ -3250,7 +3008,7 @@ def test_wave5_chart_links():
             assert 'class="dist-link"' in ro, "бары «Рейтинга» без ссылок"
             assert 'class="chart-line-hit"' in ro, "линии A2 без ссылок"
             ro_model = client.get("/model/alpha").get_data(as_text=True)
-            assert 'class="chart-dot-link"' in ro_model, "точки графика без ссылок"
+            assert 'class="chart-dot-link"' not in ro_model, "точек графика на профиле нет"
         finally:
             server.app.config["READ_ONLY"] = saved
     print("wave5 chart links: OK")

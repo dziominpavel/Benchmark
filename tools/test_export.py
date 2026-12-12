@@ -261,8 +261,7 @@ def test_read_only_inert_controls():
 
         # Обычный режим: контролы записи на месте (условия их не отключили)
         home = client.get("/").get_data(as_text=True)
-        assert 'method="POST"' in home and 'action="/verdict"' in home
-        assert "usePair(" in home, "пропал скрипт формы вердикта"
+        assert 'id="verdictForm"' not in home, "формы вердикта на главной больше нет"
         assert "this.form.submit()" in home, "фильтры обычной консоли потеряли автоприменение"
         model_html = client.get("/model/alpha").get_data(as_text=True)
         assert 'href="/edit/alpha"' in model_html
@@ -284,10 +283,8 @@ def test_read_only_inert_controls():
                         'action="/task/'):
                 assert ref not in page, f"{name}: остался write-адрес {ref}"
 
-        assert "<fieldset disabled" in home and "<fieldset disabled" in settings
-        assert "Прогнать" in home and "disabled>Прогнать</button>" in home
-        assert 'onclick="usePair(' not in home, "кнопка запуска осталась активной"
-        assert "function validate" not in home, "скрипт записи отрендерен в read-only"
+        assert "<fieldset disabled" in settings, "контролы настроек не обезврежены"
+        assert 'id="verdictForm"' not in home, "формы вердикта нет и в слепке"
         assert 'aria-disabled="true"' in model_html, "«Изменить» не обезврежена"
         assert 'title="Запись доступна только администратору."' in model_html
         assert 'title="Запись доступна только администратору."' in settings
@@ -427,9 +424,9 @@ def test_export_links_and_markers():
             assert 'name="only_voided"' in history
             for marker in ("data-combobox", "combobox.js"):
                 assert marker not in history, f"слепок истории: live-only {marker}"
-            assert 'name="h2h_q"' in model, "слепок модели: пропал поиск соперника"
-            assert "data-h2h-empty" in model
-            assert "sort-link" in model and "aria-sort" in model
+            assert 'name="h2h_q"' not in model, "слепок модели: поиска соперника больше нет"
+            assert "data-h2h-empty" not in model
+            assert "sort-link" not in model and "aria-sort" not in model
             assert 'class="badge-task" href="../task/T-001/"' in history
             assert "matchup-chip" in history and "/history?v=" not in history
 
@@ -443,7 +440,7 @@ def test_export_links_and_markers():
                                "data-live-reset", "data-live-link"):
                     assert marker not in page, f"слепок {name}: live-only {marker}"
             assert "data-search=" in html
-            assert "data-search=" in model
+            assert "data-search=" not in model, "data-search модели был только у строк H2H"
             assert "data-a=" in history, "слепок истории: строки без пары для поиска"
 
             # Клиентский слой ищет те же поля локально, без сервера
@@ -491,7 +488,7 @@ def test_export_queue_pages():
             assert 'id="mirror-models"' in page2, "страница очереди без острова реестра"
             assert 'href="../task/T-001/"' in page1, "ячейка таска очереди без ссылки"
             index = (root / "index.html").read_text(encoding="utf-8")
-            assert 'href="task/T-001/"' in index, "таск карточки рекомендации без ссылки"
+            assert 'href="task/T-001/"' not in index, "карточки рекомендации на главной нет"
     print("2.2 queue pages: OK")
 
 
@@ -551,9 +548,9 @@ def test_export_mirror_layer():
             assert _island_of(settings, "mirror-models") == island
             assert set(_island_of(stats, "mirror-stats-data")) == {"alpha", "beta", "gamma"}
 
-            # 3.1: номера рангов выделены в span под клиентскую перенумерацию
-            assert '<span class="rank-num">1</span>' in index
-            assert '<span class="rank-num">2</span>' in index
+            # 3.1: номера рангов выделены в span под клиентскую перенумерацию;
+            # без данных AA места нет — прочерк
+            assert '<span class="rank-num">—</span>' in index
 
             # 3.1: шаблон архива главной несёт строку gamma (и только её)
             assert '<template id="mirror-archived-rows">' in index
@@ -641,8 +638,8 @@ def test_export_history_voided():
                 "чекбокс аннулированных пришёл отмеченным — фильтр не скрыт по умолчанию"
             )
             assert "function swapModels" not in home
-            assert 'name="date"' in home
-            assert "Поменять A ↔ B" in home
+            assert 'name="date"' not in home, "поля даты вердикта на главной нет"
+            assert "Поменять A ↔ B" not in home
 
             # Клиентский слой зеркала знает про аннулированные строки и фильтр
             script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
@@ -791,7 +788,7 @@ def test_export_history_threshold_warning():
 
 
 def test_export_profile():
-    """Волна 4: слепок профиля — место, последний матч, покрытие, без H2H-контролов."""
+    """Слепок профиля V2: метаданные есть, ELO-разделов и H2H-контролов нет."""
     with _temp_storage():
         with tempfile.TemporaryDirectory(prefix="bench_mirror_profile_") as out:
             with _read_only():
@@ -799,28 +796,16 @@ def test_export_profile():
             page = (Path(out) / "model" / "alpha" / "index.html").read_text(
                 encoding="utf-8")
 
-            # 5.1: место/тренд и «Последний матч» со ссылкой на вердикт
-            assert 'class="profile-rank">Место 1 из 2</span>' in page
-            assert "мало игр для тренда" in page
-            assert 'id="profile-last-match"' in page
-            assert 'href="../../history/?v=1#v-1"' in page
-
-            # Волна 5: точки графика динамики ведут к записям вердиктов
-            assert 'class="chart-dot-link"' in page, "точки графика слепка без ссылок"
-
-            # 5.3: кнопка «Показать в истории» ведёт на экспортированную историю
-            assert 'href="../../history/?model=alpha"' in page
-            assert "Показать в истории" in page
-
-            # 5.2: покрытие по таскам ведёт на экспортированные страницы задач
-            assert 'href="../../task/T-001/"' in page
-
-            # 5.3: поиск H2H и сортировка — read-only, они остаются в слепке
-            assert "h2h-controls" in page
-            assert 'name="h2h_q"' in page
-            assert 'method="GET"' in page
-            assert "sort-link" in page
-            assert "aria-sort" in page
+            assert 'class="profile-rank"' not in page
+            assert "мало игр для тренда" not in page
+            assert 'id="profile-last-match"' not in page
+            assert 'class="chart-dot-link"' not in page, "графика ELO в слепке нет"
+            assert "Показать в истории" not in page
+            assert "h2h-controls" not in page
+            assert 'name="h2h_q"' not in page
+            assert "sort-link" not in page
+            assert "aria-sort" not in page
+            assert 'id="model-meta"' in page, "метаданные в слепке профиля сохраняются"
     print("wave4 export profile: OK")
 
 

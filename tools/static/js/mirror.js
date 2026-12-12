@@ -64,6 +64,13 @@
     return info && typeof info.e === "number" ? info.e : DEFAULT_ELO;
   }
 
+  // Итоговый балл из острова моделей (x.p); null — нет данных AA.
+  function modelPersonal(mid) {
+    const info = MODELS[mid];
+    const value = info && info.x ? info.x.p : null;
+    return typeof value === "number" ? value : null;
+  }
+
   function isArchived(mid) {
     return Boolean(MODELS[mid]) && MODELS[mid].s === "archived";
   }
@@ -75,11 +82,17 @@
     return isArchived(mid);
   }
 
-  // Полный ранг реестра: сортировка консоли (-elo, id).
+  // Полный ранг реестра: оценённые по «Итоговый балл» (убывание, id),
+  // затем неоценённые по id.
   const ALL_RANKS = (() => {
-    const ids = MODEL_IDS.slice().sort(
-      (a, b) => modelElo(b) - modelElo(a) || (a < b ? -1 : a > b ? 1 : 0)
-    );
+    const ids = MODEL_IDS.slice().sort((a, b) => {
+      const pa = modelPersonal(a);
+      const pb = modelPersonal(b);
+      if (pa === null || pb === null) {
+        return pa === pb ? (a < b ? -1 : a > b ? 1 : 0) : pa === null ? 1 : -1;
+      }
+      return pb - pa || (a < b ? -1 : a > b ? 1 : 0);
+    });
     const ranks = new Map();
     ids.forEach((mid, index) => ranks.set(mid, index + 1));
     return ranks;
@@ -202,8 +215,7 @@
   }
 
   const SORT_DEFAULTS = {
-    rank: "asc", name: "asc", elo: "desc", games: "desc",
-    winrate: "desc", trend: "desc",
+    rank: "asc", name: "asc",
     personal: "desc", coding: "desc", knowledge: "desc", general: "desc",
   };
 
@@ -539,15 +551,7 @@
       if (!mid) return;
       const store = isArchived(mid) ? archived : actives;
       if (!store.has(mid)) store.set(mid, row.outerHTML);
-      if (!meta.has(mid)) {
-        const trend = row.dataset.trend;
-        meta.set(mid, {
-          elo: Number(row.dataset.elo) || modelElo(mid),
-          games: Number(row.dataset.games) || 0,
-          wins: Number(row.dataset.wins) || 0,
-          trend: trend === undefined || trend === "" ? null : Number(trend),
-        });
-      }
+      if (!meta.has(mid)) meta.set(mid, {});
     };
     [...body.rows].forEach(addRow);
     templateRows("mirror-archived-rows").forEach(addRow);
@@ -592,8 +596,12 @@
     const rankCache = new Map();
     function ranksFor(mode) {
       if (!rankCache.has(mode)) {
-        const pool = MODEL_IDS.filter((mid) => statusMatches(mode, mid));
-        pool.sort((a, b) => modelElo(b) - modelElo(a) || (a < b ? -1 : a > b ? 1 : 0));
+        const pool = MODEL_IDS.filter(
+          (mid) => statusMatches(mode, mid) && modelPersonal(mid) !== null
+        );
+        pool.sort(
+          (a, b) => modelPersonal(b) - modelPersonal(a) || (a < b ? -1 : a > b ? 1 : 0)
+        );
         const map = new Map();
         pool.forEach((mid, index) => map.set(mid, index + 1));
         rankCache.set(mode, map);
@@ -602,28 +610,30 @@
     }
 
     function sortValue(mid, sort, ranks) {
-      const info = meta.get(mid) || {};
       if (sort === "rank") return ranks.get(mid) || null;
       if (sort === "name") return modelName(mid).toLowerCase();
-      if (sort === "elo") return info.elo === undefined ? modelElo(mid) : info.elo;
-      if (sort === "games") return info.games || 0;
-      if (sort === "winrate") {
-        return info.games ? (info.wins || 0) / info.games : null;
-      }
-      if (sort === "trend") {
-        return info.trend === null || Number.isNaN(info.trend) ? null : info.trend;
-      }
       const extKey = EXT_KEYS[sort];
       if (extKey !== undefined) {
-        const value = info.x ? info.x[extKey] : null;
-        return value === undefined ? null : value;
+        const island = MODELS[mid] || {};
+        const value = island.x ? island.x[extKey] : null;
+        return typeof value === "number" ? value : null;
       }
       return null;
     }
 
     function orderIds(ids, st, ranks) {
       if (!st.sort) {
-        return ids.slice().sort((a, b) => (ranks.get(a) || 0) - (ranks.get(b) || 0));
+        return ids.slice().sort((a, b) => {
+          const ra = ranks.get(a);
+          const rb = ranks.get(b);
+          if (ra === undefined || rb === undefined) {
+            if (ra !== rb) return ra === undefined ? 1 : -1;
+            const na = modelName(a).toLowerCase();
+            const nb = modelName(b).toLowerCase();
+            return na < nb ? -1 : na > nb ? 1 : 0;
+          }
+          return ra - rb;
+        });
       }
       const withValue = [];
       const without = [];
@@ -771,36 +781,47 @@
         .map((row) => {
           const mid = modelIdFromLink(row);
           const info = MODELS[mid] || {};
-          const cells = row.cells;
-          const cell = (index) => (cells[index] ? cells[index].textContent.trim() : "");
+          const ext = info.x || {};
+          const numOrNull = (value) => (typeof value === "number" ? value : null);
           return {
-            place: ranks.get(mid) || "",
+            place: ranks.get(mid) || null,
             id: mid,
             name: modelName(mid),
             developer: info.d || "",
             provider: info.p || "",
             harness: info.h || "",
-            elo: Number(row.dataset.elo) || modelElo(mid),
-            confidence: row.dataset.confidence || cell(8),
-            games: Number(row.dataset.games) || 0,
-            wins: Number(row.dataset.wins) || 0,
-            losses: Number(row.dataset.losses) || 0,
-            draws: Number(row.dataset.draws) || 0,
-            winrate: row.dataset.winrate || cell(13),
+            personal: numOrNull(ext.p),
+            coding: numOrNull(ext.c),
+            knowledge: numOrNull(ext.k),
+            general: numOrNull(ext.g),
+            frozen: Boolean(ext.f),
           };
         });
       const today = isoToday();
       if (format === "csv") {
         const header = ["Место", "id", "Имя", "Разработчик", "Провайдер",
-                        "Харнесс", "ELO", "±", "Игры", "Победы", "Поражения",
-                        "Ничьи", "Винрейт, %"];
+                        "Харнесс", "Итоговый балл", "Программирование",
+                        "Деловые задачи", "Знания и точность", "Заморожена"];
         downloadFile(
           "rating-" + today + ".csv",
           "text/csv;charset=utf-8",
-          csvText(header, rows.map((row) => Object.values(row)))
+          csvText(header, rows.map((row) => [
+            row.place === null ? "" : row.place,
+            row.id, row.name, row.developer, row.provider, row.harness,
+            row.personal === null ? "" : row.personal,
+            row.coding === null ? "" : row.coding,
+            row.knowledge === null ? "" : row.knowledge,
+            row.general === null ? "" : row.general,
+            row.frozen ? "да" : "",
+          ]))
         );
         return;
       }
+      const hintText = (card.querySelector(".hint") || {}).textContent || "";
+      const versionMatch = hintText.match(
+        /Итоговый балл (\S+) \(AA Index v([^\s)]+)\)/
+      );
+      const dateMatch = hintText.match(/снимок (\d{4}-\d{2}-\d{2})/);
       const payload = {
         generated_at: isoNow(),
         filters: {
@@ -812,6 +833,11 @@
         },
         sort: st.sort || "rank",
         dir: st.dir || "asc",
+        external: {
+          fetched_at: dateMatch ? dateMatch[1] : null,
+          personal_index_version: versionMatch ? versionMatch[1] : null,
+          aa_index_version: versionMatch ? versionMatch[2] : null,
+        },
         count: rows.length,
         rows: rows,
       };
