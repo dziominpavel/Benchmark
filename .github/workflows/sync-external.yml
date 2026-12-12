@@ -1,6 +1,6 @@
 name: sync-external
 
-# Ежедневная синхронизация снапшота Artificial Analysis (capability
+# Еженедельная синхронизация снапшота Artificial Analysis (capability
 # external-rating, change benchmark-v2-personal-index). Провайдер фазы 1 —
 # публичные страницы моделей AA, ключ не нужен; секрет/доступы не используются.
 # Коммит — только если данные источника изменились (sync_aa.py
@@ -10,7 +10,7 @@ name: sync-external
 
 on:
   schedule:
-    - cron: "17 5 * * *"
+    - cron: "42 5 * * 1"
   workflow_dispatch:
 
 permissions:
