@@ -94,11 +94,11 @@ _На схеме ниже префикс `data/` опущен: `tasks/` = `data/
    Путь 1 (skill): @benchmark-judge T-001
      → читает task.md + оба ответа, оценивает 5 критериев (/50)
      → объявляет победителя <a|b|draw>
-   Путь 2 (вручную): чат с LLM по docs/judge-prompt.md
+   Путь 2 (вручную): чат с LLM по docs/judge-prompt.md (удалён в V2, фаза 2 шаг 4)
      → судья отвечает в чате → координатор переносит итог в веб-форму
 
 ④ ЗАПИСЬ ВЕРДИКТА
-    Единая точка записи — elo.record_verdict():
+    Единая точка записи — elo.record_verdict() (CLI и веб-форма удалены в V2, фаза 2 шаг 4):
     - skill путь:   python tools/record_verdict.py --task T-001 \
                     --model-a <id> --model-b <id> --winner b
     - веб-UI:       localhost:5000 → форма → POST /verdict

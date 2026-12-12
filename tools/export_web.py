@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import posixpath
 import re
 import shutil
@@ -42,11 +41,8 @@ import server  # noqa: E402  (импорт как библиотека: серв
 
 # ─── Пороги предупреждений (data не режется: только предупреждение) ──
 
-HISTORY_WARN_RECORDS = 2000          # порог клиентского листания истории
-QUEUE_WARN_PAGES = 500               # страниц очереди
 SIZE_WARN_BYTES = 200 * 1024 * 1024  # объём слепка
 
-HISTORY_PAGE_SIZE = 20               # размер страницы истории консоли
 
 # Подписи «Разработчик · Провайдер · Харнесс» в слепке: предрендерятся (это данные), а
 # показ ведёт клиентский слой зеркала — по параметру `captions` в адресе.
@@ -79,12 +75,6 @@ _ROOT_URL_IN_ASSET_RE = re.compile(
     re.X,
 )
 
-# Строка истории: внутри .history-item нет вложенных div (только span/ссылки);
-# после class допускаются атрибуты (якорь id="v-<seq>" для постоянных ссылок).
-_HISTORY_ROW_RE = re.compile(r'<div class="history-item[^"]*"[^>]*>.*?</div>', re.S)
-
-# Строка таблицы «Силы оппозиции»: первая ячейка — модель.
-_OPPOSITION_ROW_RE = re.compile(r'<tr>\s*<td><a href="/model/[^"]*">.*?</tr>', re.S)
 
 # ─── Разметка клиентского слоя зеркала ──────────────────────────────
 
@@ -95,10 +85,6 @@ _TABLE_WRAP_RE = re.compile(r'<div class="table-wrap">.*?</table>\s*</div>', re.
 _RATING_ROW_RE = re.compile(r'<tr class="[^"]*"[^>]*>\s*<td class="rank">.*?</tr>', re.S)
 _ARCHIVED_RATING_ROW_RE = re.compile(
     r'<tr class="archived[^"]*"[^>]*>\s*<td class="rank">.*?</tr>', re.S)
-# Строка матрицы ответов (первая ячейка — модель) и её архивная разновидность
-_FLAGS_ROW_RE = re.compile(r'<tr class="[^"]*">\s*<td class="model-cell">.*?</tr>', re.S)
-_ARCHIVED_FLAGS_ROW_RE = re.compile(
-    r'<tr class="archived[^"]*">\s*<td class="model-cell">.*?</tr>', re.S)
 # Навигационный onchange фильтров: его роль в слепке исполняет mirror.js
 _FORM_SUBMIT_RE = re.compile(r'\s+onchange="this\.form\.submit\(\)"')
 
@@ -113,29 +99,15 @@ class ExportError(Exception):
 # ─── Карта вывода ───────────────────────────────────────────────────
 
 
-def build_url_map(model_ids: list[str], queue_pages: int,
-                  task_ids: list[str] | None = None) -> dict:
-    """Карта «URL консоли → файл вывода».
-
-    pages — обычные страницы (точный путь URL → файл; query сохраняется
-    как есть), queue_files — страницы очереди по номеру queue_page.
-    task_ids — страницы задач (ключи раздела tasks из index.json).
-    """
+def build_url_map(model_ids: list[str]) -> dict:
+    """Карта «URL консоли → файл вывода» (точные пути; query сохраняется)."""
     pages = {
         "/": "index.html",
-        "/history": "history/index.html",
-        "/stats": "stats/index.html",
         "/settings": "settings/index.html",
     }
     for mid in model_ids:
         pages[f"/model/{mid}"] = f"model/{mid}/index.html"
-    for tid in task_ids or ():
-        pages[f"/task/{tid}"] = f"task/{tid}/index.html"
-    queue_files = {1: "settings/index.html"}
-    for k in range(2, queue_pages + 1):
-        queue_files[k] = f"settings/queue-{k:03d}/index.html"
-    return {"pages": pages, "queue_files": queue_files}
-
+    return {"pages": pages}
 
 def _rel_target(cur_file: str, target: str, as_dir: bool) -> str:
     """Относительный путь к цели из каталога текущего файла (posix).
@@ -186,13 +158,9 @@ def _strip_captions(query: str) -> str:
 def _rewrite_links(html: str, out_file: str, urls: dict) -> str:
     """`href|src|action="/…"` → относительные адреса вывода.
 
-    `?queue_page=K` на «Настройках» ведёт на предгенерированный файл
-    очереди (остальные параметры сохраняются), прочие query остаются
-    на месте: их применяет клиентский слой зеркала.
+    Query остаётся на месте: его применяет клиентский слой зеркала.
     """
     pages: dict = urls["pages"]
-    queue_files: dict = urls["queue_files"]
-    max_queue = max(queue_files)
 
     def replace(match: re.Match) -> str:
         attr, value = match.group("attr"), match.group("value")
@@ -203,23 +171,6 @@ def _rewrite_links(html: str, out_file: str, urls: dict) -> str:
         path, sep, query = value.partition("?")
         query = "?" + query if sep else ""
         query = _strip_captions(query)
-        if path == "/settings" and query:
-            keep: list[str] = []
-            page_no: int | None = None
-            for part in query[1:].split("&amp;"):
-                if part.startswith("queue_page="):
-                    try:
-                        page_no = int(part.split("=", 1)[1])
-                    except ValueError:
-                        page_no = 1
-                else:
-                    keep.append(part)
-            if page_no is not None:
-                page_no = min(max(page_no, 1), max_queue)
-                target = queue_files[page_no]
-                tail = ("?" + "&amp;".join(keep)) if keep else ""
-                rel = _rel_target(out_file, target, as_dir=True)
-                return f'{attr}="{rel}{tail}{fragment}"'
         if path in pages:
             rel = _rel_target(out_file, pages[path], as_dir=True)
         elif path.startswith("/static/"):
@@ -244,180 +195,12 @@ def _fetch(client, url: str) -> str:
     return response.get_data(as_text=True)
 
 
-def _build_history(client, index_data: dict) -> str:
-    """«История»: строки всех страниц консоли в один документ.
-
-    Лента запрашивается с `include_voided=1` (аннулированные помечены
-    классом `history-item-voided` и по умолчанию прячутся mirror.js).
-    Клиентская пагинация зеркала (20 записей на страницу) работает по
-    полному составу DOM, поэтому строки собираются со всех страниц
-    консоли в порядке вывода, а к строке добавляются данные участников
-    (data-a/data-b) — их использует mirror.js для фильтров.
-    """
-    base = _fetch(client, f"/history?include_voided=1&{CAPTIONS_QUERY}")
-    # Слепок открывается с выключенным фильтром: аннулированные скрыты по
-    # умолчанию (mirror.js), поэтому снимаем серверную отметку чекбокса.
-    base = base.replace(
-        'name="include_voided" value="1" checked',
-        'name="include_voided" value="1"',
-    )
-    records = server.merge_history_feed(
-        index_data.get("elo_history", []),
-        index_data.get("voided_history", []),
-    )
-    pages = max(1, math.ceil(len(records) / HISTORY_PAGE_SIZE))
-    rows: list[str] = []
-    for k in range(1, pages + 1):
-        html = base if k == 1 else _fetch(
-            client, f"/history?include_voided=1&{CAPTIONS_QUERY}&page={k}")
-        found = _HISTORY_ROW_RE.findall(html)
-        expected = max(0, min(HISTORY_PAGE_SIZE, len(records) - (k - 1) * HISTORY_PAGE_SIZE))
-        if len(found) != expected:
-            raise ExportError(
-                f"/history?page={k}: извлечено {len(found)} строк вместо {expected} — "
-                "разметка истории изменилась, требуется правка экспорта"
-            )
-        for j, row in enumerate(found):
-            rec = records[(k - 1) * HISTORY_PAGE_SIZE + j]
-            a = str(rec.get("model_a_id") or rec.get("model_a") or "")
-            b = str(rec.get("model_b_id") or rec.get("model_b") or "")
-            rows.append(
-                row.replace(
-                    '<div class="history-item',
-                    f'<div data-a="{a}" data-b="{b}" class="history-item',
-                    1,
-                )
-            )
-    if not rows:
-        return base
-    matches = list(_HISTORY_ROW_RE.finditer(base))
-    return base[:matches[0].start()] + "\n".join(rows) + base[matches[-1].end():]
-
-
-def _opposition_table_span(html: str) -> tuple[int, int] | None:
-    """Границы таблицы «Силы оппозиции» в HTML (None — таблицы нет)."""
-    marker = html.find('id="opposition"')
-    if marker < 0:
-        return None
-    start = html.find("<table", marker)
-    end = html.find("</table>", start)
-    if start < 0 or end < 0:
-        return None
-    return start, end
-
-
-def _build_stats(client, index_data: dict) -> str:
-    """«Аналитика»: таблица «Силы оппозиции» — строки всех страниц.
-
-    Карточка «Рейтинг» в слепке перестраивается клиентом из острова
-    реестра (mirror.js), поэтому в статику попадает только первая
-    страница. Таблицу «Силы оппозиции» клиент перестроить не может
-    (нужна история матчей), поэтому её строки собираются со всех
-    страниц консоли в один документ — как строки истории.
-    """
-    base = _fetch(client, f"/stats?{CAPTIONS_QUERY}")
-    span = _opposition_table_span(base)
-    if span is None:
-        return base
-    active = sum(
-        1 for info in index_data.get("models", {}).values()
-        if info.get("status", "active") != "archived"
-    )
-    pages = max(1, math.ceil(active / server.RATING_PAGE_SIZE))
-    rows: list[str] = []
-    for k in range(1, pages + 1):
-        html = base if k == 1 else _fetch(client, f"/stats?{CAPTIONS_QUERY}&opp_page={k}")
-        found = _OPPOSITION_ROW_RE.findall(html)
-        expected = max(
-            0, min(server.RATING_PAGE_SIZE, active - (k - 1) * server.RATING_PAGE_SIZE),
-        )
-        if len(found) != expected:
-            raise ExportError(
-                f"/stats?opp_page={k}: извлечено {len(found)} строк вместо {expected} — "
-                "разметка «Силы оппозиции» изменилась, требуется правка экспорта"
-            )
-        rows.extend(found)
-    if not rows:
-        return base
-    start, end = span
-    table = base[start:end]
-    body_open = table.find("<tbody>")
-    body_close = table.rfind("</tbody>")
-    if body_open < 0 or body_close < 0:
-        raise ExportError("в таблице «Силы оппозиции» нет <tbody>")
-    merged = (
-        table[:body_open + len("<tbody>")] + "\n"
-        + "\n".join(rows) + "\n"
-        + table[body_close:]
-    )
-    return base[:start] + merged + base[end:]
-
-
-# ─── Данные клиентского слоя зеркала ────────────────────────────────
-
-
-def _model_status_counts(index_data: dict) -> tuple[int, int]:
-    """(активных, архивных) моделей в срезе реестра index.json."""
-    models = index_data.get("models", {})
-    archived = sum(
-        1 for info in models.values() if info.get("status", "active") == "archived"
-    )
-    return len(models) - archived, archived
-
-
-def build_models_island(index_data: dict, island_id: str) -> str:
-    """JSON-остров состава реестра для клиентского слоя зеркала.
-
-    Компактные ключи: n — имя, c — подпись, e — Elo, g — игры, s — статус,
-    d — разработчик, p — провайдер, h — харнесс, x — внешний рейтинг
-    объектом {p: personal, c: coding, k: knowledge, g: general, f: frozen 1/0}
-    (null — нет данных AA, порядок ключей задаёт EXTERNAL_SORT_KEYS).
-    `</` экранируется, чтобы JSON не оборвал script-блок.
-    """
-    external_models = (index_data.get("external") or {}).get("models", {})
-    payload = {}
-    for mid, info in sorted(index_data.get("models", {}).items()):
-        ext = external_models.get(mid) or {}
-        ext_cats = ext.get("categories") or {}
-        payload[mid] = {
-            "n": str(info.get("name", mid)),
-            "c": server.format_model_caption(info),
-            "e": info.get("elo", server.DEFAULT_ELO),
-            "g": info.get("games", 0),
-            "s": info.get("status", "active"),
-            "d": str(info.get("developer") or "").strip(),
-            "p": str(info.get("provider") or "").strip(),
-            "h": str(info.get("harness") or "").strip(),
-            "x": {
-                "p": ext.get("personal"),
-                "c": ext_cats.get("coding"),
-                "k": ext_cats.get("knowledge"),
-                "g": ext_cats.get("general"),
-                "f": 1 if ext.get("frozen") else 0,
-            },
-        }
-    data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return (
-        f'<script type="application/json" id="{island_id}">'
-        + data.replace("</", "<\\/")
-        + "</script>"
-    )
-
-
 def _inject_before_body(html: str, fragment: str) -> str:
     """Вставка инертного фрагмента (script/template) перед закрытием body."""
     pos = html.rfind("</body>")
     if pos == -1:
         raise ExportError("в разметке страницы не найден </body>")
     return html[:pos] + fragment + "\n" + html[pos:]
-
-
-def _flags_table_wrap(html: str) -> str | None:
-    """Срез обёртки таблицы матрицы ответов (по классу flags-table)."""
-    for match in _TABLE_WRAP_RE.finditer(html):
-        if 'class="flags-table"' in match.group(0):
-            return match.group(0)
-    return None
 
 
 class MirrorData:
@@ -434,10 +217,8 @@ class MirrorData:
         self.client = client
         self.index_data = index_data
         self.models_island = build_models_island(index_data, "mirror-models")
-        self.stats_island = build_models_island(index_data, "mirror-stats-data")
         self.active, self.archived = _model_status_counts(index_data)
         self._index_fragment: str | None = None
-        self._settings_fragment: str | None = None
 
     @staticmethod
     def _fragment(archived_rows: list[str], full_table: str | None) -> str:
@@ -494,46 +275,54 @@ class MirrorData:
             )
         return self._fragment(rows, None if base_has_table else all_wrap.group(0))
 
-    def validate_settings_base(self, html: str) -> None:
-        """Сверяет базовый рендер «Настроек»: строк матрицы по числу активных."""
-        wrap = _flags_table_wrap(html)
-        if wrap:
-            rows = _FLAGS_ROW_RE.findall(wrap)
-            if len(rows) != self.active:
-                raise ExportError(
-                    f"/settings: строк матрицы {len(rows)} вместо {self.active} — "
-                    "разметка настроек изменилась, требуется правка экспорта"
-                )
-        elif self.active and 'name="answer_filter"' in html:
-            raise ExportError(
-                f"/settings: нет таблицы матрицы при {self.active} активных моделях"
-            )
 
-    def settings_fragment(self, base_html: str) -> str:
-        if self._settings_fragment is None:
-            self._settings_fragment = self._build_settings_fragment(base_html)
-        return self._settings_fragment
+def _model_status_counts(index_data: dict) -> tuple[int, int]:
+    """(активных, архивных) моделей в срезе реестра index.json."""
+    models = index_data.get("models", {})
+    archived = sum(
+        1 for info in models.values() if info.get("status", "active") == "archived"
+    )
+    return len(models) - archived, archived
 
-    def _build_settings_fragment(self, base_html: str) -> str:
-        if not self.index_data.get("models"):
-            return ""  # пустой реестр: матрицы нет ни в одном режиме
-        if 'name="answer_filter"' not in base_html:
-            return ""  # нет активных тасков — матрицы нет и в консоли
-        base_has_table = _flags_table_wrap(base_html) is not None
-        if not self.archived and base_has_table:
-            return ""
-        all_wrap = _flags_table_wrap(
-            _fetch(self.client, f"/settings?answer_filter=all&{CAPTIONS_QUERY}")
-        )
-        if all_wrap is None:
-            raise ExportError("/settings?answer_filter=all: не найдена таблица матрицы")
-        rows = _ARCHIVED_FLAGS_ROW_RE.findall(all_wrap)
-        if len(rows) != self.archived:
-            raise ExportError(
-                f"/settings?answer_filter=all: строк архива {len(rows)} вместо "
-                f"{self.archived} — разметка настроек изменилась"
-            )
-        return self._fragment(rows, None if base_has_table else all_wrap)
+
+def build_models_island(index_data: dict, island_id: str) -> str:
+    """JSON-остров состава реестра для клиентского слоя зеркала.
+
+    Компактные ключи: n — имя, c — подпись, e — Elo, g — игры, s — статус,
+    d — разработчик, p — провайдер, h — харнесс, x — внешний рейтинг
+    объектом {p: personal, c: coding, k: knowledge, g: general, f: frozen 1/0}
+    (null — нет данных AA, порядок ключей задаёт EXTERNAL_SORT_KEYS).
+    `</` экранируется, чтобы JSON не оборвал script-блок.
+    """
+    external_models = (index_data.get("external") or {}).get("models", {})
+    payload = {}
+    for mid, info in sorted(index_data.get("models", {}).items()):
+        ext = external_models.get(mid) or {}
+        ext_cats = ext.get("categories") or {}
+        payload[mid] = {
+            "n": str(info.get("name", mid)),
+            "c": server.format_model_caption(info),
+            "e": info.get("elo", server.DEFAULT_ELO),
+            "g": info.get("games", 0),
+            "s": info.get("status", "active"),
+            "d": str(info.get("developer") or "").strip(),
+            "p": str(info.get("provider") or "").strip(),
+            "h": str(info.get("harness") or "").strip(),
+            "x": {
+                "p": ext.get("personal"),
+                "c": ext_cats.get("coding"),
+                "k": ext_cats.get("knowledge"),
+                "g": ext_cats.get("general"),
+                "f": 1 if ext.get("frozen") else 0,
+            },
+        }
+    data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return (
+        f'<script type="application/json" id="{island_id}">'
+        + data.replace("</", "<\\/")
+        + "</script>"
+    )
+
 
 
 # ─── Целостность вывода ─────────────────────────────────────────────
@@ -672,11 +461,7 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
 
     index_data = server.ensure_index()
     model_ids = sorted(index_data.get("models", {}))
-    task_ids = sorted(index_data.get("tasks", {}))
-    coverage = server.memo_coverage()
-    queue_open = coverage.get("total", 0) - coverage.get("filled", 0)
-    queue_pages = max(1, math.ceil(queue_open / server.QUEUE_PAGE_SIZE))
-    urls = build_url_map(model_ids, queue_pages, task_ids)
+    urls = build_url_map(model_ids)
 
     shutil.copytree(TOOLS_DIR / "static", out_root / "static")
     shutil.copyfile(TOOLS_DIR / "static" / "icon.png", out_root / "icon.png")
@@ -700,24 +485,11 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
     _write("index.html", index_html,
            island=mirror.models_island, fragment=mirror.index_fragment(index_html))
 
-    _write("history/index.html", _build_history(client, index_data),
-           island=mirror.models_island)
-    _write("stats/index.html", _build_stats(client, index_data),
-           island=mirror.stats_island)
-
     settings_html = _fetch(client, f"/settings?{CAPTIONS_QUERY}")
-    mirror.validate_settings_base(settings_html)
-    settings_fragment = mirror.settings_fragment(settings_html)
     _write("settings/index.html", settings_html,
-           island=mirror.models_island, fragment=settings_fragment)
-    for k in range(2, queue_pages + 1):
-        _write(urls["queue_files"][k],
-               _fetch(client, f"/settings?{CAPTIONS_QUERY}&queue_page={k}"),
-               island=mirror.models_island, fragment=settings_fragment)
+           island=mirror.models_island)
     for mid in model_ids:
         _write(f"model/{mid}/index.html", _fetch(client, f"/model/{mid}"))
-    for tid in task_ids:
-        _write(f"task/{tid}/index.html", _fetch(client, f"/task/{tid}"))
 
     errors = check_output(out_root, args.catalog_depth)
     if errors:
@@ -726,18 +498,7 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
         print(f"Проверка вывода не пройдена: нарушений {len(errors)}", file=sys.stderr)
         return 1
 
-    history_count = len(index_data.get("elo_history", []))
     total_size = sum(f.stat().st_size for f in out_root.rglob("*") if f.is_file())
-    if history_count > HISTORY_WARN_RECORDS:
-        _warn(
-            f"история: {history_count} записей — больше порога клиентского листания "
-            f"({HISTORY_WARN_RECORDS}); страница собирается полностью"
-        )
-    if queue_pages > QUEUE_WARN_PAGES:
-        _warn(
-            f"очередь: {queue_pages} страниц — больше предела ({QUEUE_WARN_PAGES}); "
-            "страницы собираются полностью"
-        )
     if total_size > SIZE_WARN_BYTES:
         _warn(
             f"объём слепка: {total_size / (1024 * 1024):.0f} МБ — больше предела "
@@ -746,8 +507,7 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
 
     print(f"Слепок собран: {out_root}")
     print(
-        f"  страниц: {len(written)} (моделей: {len(model_ids)}, "
-        f"страниц очереди: {queue_pages})"
+        f"  страниц: {len(written)} (моделей: {len(model_ids)})"
     )
     print(f"  объём: {total_size / (1024 * 1024):.1f} МБ")
     return 0

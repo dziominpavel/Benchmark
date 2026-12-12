@@ -9,7 +9,7 @@ test_perf.py — бюджетные замеры консоли на целев�
   * главная и переключение фильтров — ≤0.5 с в типовом состоянии покрытия
     (отмечены 100 моделей) и ≤1 с в предельном (отмечены все 1000);
   * повторные запросы без изменения данных — в тех же бюджетах;
-  * `/settings`, `/history`, `/stats` — ≤1 с;
+  * `/settings` — ≤1 с;
   * запись вердикта через веб-UI с пересчётом `data/index.json` — ≤1 с;
   * `elo.run_check()` (журнал + индекс) — ≤0.5 с.
 
@@ -56,7 +56,7 @@ TASKS = ["T-001", "T-002", "T-003"]
 
 BUDGET_TYPICAL = 0.5      # главная/фильтры, типовое покрытие
 BUDGET_PEAK_MAIN = 1.0    # главная, предельное покрытие
-BUDGET_PAGE = 1.0         # /settings, /history, /stats, запись вердикта
+BUDGET_PAGE = 1.0         # /settings, запись вердикта
 BUDGET_CHECK = 0.5        # elo.run_check()
 
 
@@ -330,39 +330,23 @@ def test_perf_budgets() -> None:
         resp, dt = _timed(lambda: client.get("/settings"))
         html = resp.get_data(as_text=True)
         assert resp.status_code == 200, f"GET /settings → {resp.status_code}"
-        assert "готовы к прогону" in html and "queue_page=2" in html, "очередь /settings не построена"
-        _check("/settings, холодная (очередь, стр. 1)", dt, BUDGET_PAGE)
+        assert "Очередь рекомендаций" not in html, "очередь /settings не удалена"
+        _check("/settings, холодная", dt, BUDGET_PAGE)
 
-        resp, dt = _timed(lambda: client.get("/settings?queue_page=2"))
-        assert resp.status_code == 200
-        _check("/settings (очередь, стр. 2)", dt, BUDGET_PAGE)
-
-        # C. Запись вердикта через веб-UI вместе с пересчётом index.json.
-        resp, dt = _timed(lambda: client.post("/verdict", data={
-            "model_a": ids[0], "model_b": ids[1],
-            "winner": "a", "task": "T-001",
-        }))
-        assert resp.status_code == 302, f"POST /verdict → {resp.status_code}"
+        # C. Запись вердикта напрямую в elo (веб-роут удалён в V2, фаза 2 шаг 4)
+        # вместе с пересчётом index.json.
+        _, dt = _timed(lambda: elo.record_verdict(
+            task="T-001", model_a=ids[0], model_b=ids[1], winner="a",
+        ))
         assert len(elo.load_matchups()) == N_EVENTS + 1, "вердикт не записан в журнал"
-        _check("POST /verdict (запись + пересчёт index.json)", dt, BUDGET_PAGE)
+        _check("elo.record_verdict (запись + пересчёт index.json)", dt, BUDGET_PAGE)
 
-        # D. Страницы после изменения данных (мемо пересобирается).
-        resp, dt = _timed(lambda: client.get("/history"))
-        assert resp.status_code == 200
-        assert f"Всего записей: {N_EVENTS + 1}" in resp.get_data(as_text=True), (
-            "история не видит новую запись"
-        )
-        _check("/history (10 001 запись)", dt, BUDGET_PAGE)
+        # D. Страницы истории удалены (V2 фаза 2, шаг 4): быстрые 404.
+        assert client.get("/history").status_code == 404
+        assert client.get("/history/results?pair=perf-0001").status_code == 404
 
-        # Фрагмент живого поиска истории: рендер первой страницы без оболочки.
-        resp, dt = _timed(lambda: client.get("/history/results?pair=perf-0001"))
-        assert resp.status_code == 200, f"GET /history/results → {resp.status_code}"
-        assert "no-store" in resp.headers.get("Cache-Control", "")
-        _check("/history/results (фрагмент живой поиска)", dt, BUDGET_PAGE)
-
-        resp, dt = _timed(lambda: client.get("/stats"))
-        assert resp.status_code == 200, f"GET /stats → {resp.status_code}"
-        _check("/stats", dt, BUDGET_PAGE)
+        # Страница «Аналитика» удалена (V2 фаза 2, шаг 3): быстрый 404.
+        assert client.get("/stats").status_code == 404
 
         # E. Проверка целостности журнала и индекса (--check).
         t0 = time.perf_counter()

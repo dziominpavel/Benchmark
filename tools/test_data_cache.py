@@ -450,8 +450,6 @@ def test_routes_smoke():
 
         get_routes = [
             "/",
-            "/history",
-            "/stats",
             "/settings",
             "/add",
             "/model/alpha",
@@ -478,12 +476,17 @@ def test_routes_smoke():
         assert "Записать результат" not in home_html, "форма вердикта убрана с главной"
         assert "Рекомендуемые модели к прогону" not in home_html, "sidebar рекомендаций убран"
         assert "Итоговый балл" in home_html, "нет колонки «Итоговый балл»"
+        assert client.get("/stats").status_code == 404, "страница аналитики удалена"
+        assert client.get("/history").status_code == 404, "страница истории удалена"
+        assert client.get("/history/results").status_code == 404
+        assert client.get("/task/T-001").status_code == 404
+        assert client.get("/stats/models/resolve").status_code == 404
+        assert 'href="/stats"' not in home_html, "ссылки на аналитику в шапке нет"
 
-        # Пустая очередь при полном покрытии объясняет рематч
+        # Очередь рекомендаций удалена (V2 фаза 2, шаг 4)
         settings_html = client.get("/settings").get_data(as_text=True)
-        assert "готовы к прогону: 0" in settings_html
-        assert "рематчей: 1" in settings_html
-        assert "Открытых пар нет. Ниже — матч для доп. точности (рематч)." in settings_html
+        assert "Очередь рекомендаций" not in settings_html
+        assert "Наличие ответов" not in settings_html
 
         # Подтверждение удаления значения справочника — на форме
         assert 'onsubmit="return confirmDelete(this)"' in settings_html
@@ -497,38 +500,10 @@ def test_routes_smoke():
         assert 'data-name="Alpha"' in edit_html
         assert "function confirmModelStatus" in edit_html
 
-        # Запись вердикта через форму: событие T-001/002 в журнале
-        resp = client.post("/verdict", data={
-            "model_a": "alpha", "model_b": "beta",
-            "winner": "b", "task": "T-001",
-        })
-        assert resp.status_code == 302, f"POST /verdict → {resp.status_code}"
-        events = elo.load_matchups()
-        assert any(e.get("matchup") == "T-001/002" for e in events), (
-            "событие T-001/002 не записано в журнал"
-        )
+        # Запись вердиктов удалена (V2 фаза 2, шаг 4): роутов нет
+        assert client.post("/verdict", data={}).status_code == 404
+        assert client.post("/verdict/void", data={}).status_code == 404
 
-        # Сообщение об успехе после редиректа озвучивается (role=status)
-        ok_html = client.post("/verdict", data={
-            "model_a": "alpha", "model_b": "beta",
-            "winner": "a", "task": "T-001",
-        }, follow_redirects=True).get_data(as_text=True)
-        assert 'class="alert alert-success" role="status"' in ok_html, (
-            "у сообщения об успехе нет role=status"
-        )
-
-        # Ошибка формы — role=alert (состояние журнала не меняется)
-        err_html = client.post(
-            "/verdict", data={}, follow_redirects=True,
-        ).get_data(as_text=True)
-        assert 'class="alert alert-error" role="alert"' in err_html, (
-            "у сообщения об ошибке нет role=alert"
-        )
-
-        # После записи главная перерисовывается на новом состоянии
-        resp = client.get("/")
-        assert resp.status_code == 200
-        assert paths["index"].exists()
     print("2.4 routes smoke: OK")
 
 
@@ -554,7 +529,7 @@ def test_version_badge():
     with _temp_storage():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
-        for url in ("/", "/history", "/settings", "/model/alpha", "/add"):
+        for url in ("/", "/settings", "/model/alpha", "/add"):
             html = client.get(url).get_data(as_text=True)
             assert version_mark in html, f"{url}: в подвале нет версии {version}"
             assert build_mark in html, f"{url}: в подвале нет сборки {build}"
@@ -669,167 +644,6 @@ def test_merge_history_feed_unit():
     print("wave2 merge history feed: OK")
 
 
-def test_void_route():
-    """POST /verdict/void: успех, пустая причина, чужой id, повтор, защита next."""
-    with _temp_storage() as _paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # Пустая причина: ошибка без изменения журнала
-        resp = client.post("/verdict/void", data={
-            "matchup_id": "T-001/001", "reason": "   ", "next": "/history",
-        })
-        assert resp.status_code == 302
-        assert "error=" in resp.headers["Location"]
-        assert len(elo.load_matchups()) == 1
-
-        # Неизвестный вердикт: ошибка без изменения журнала
-        resp = client.post("/verdict/void", data={
-            "matchup_id": "T-001/999", "reason": "нет такого", "next": "/history",
-        })
-        assert "error=" in resp.headers["Location"]
-        assert len(elo.load_matchups()) == 1
-
-        # Успех: tombstone в журнале; внешний next игнорируется
-        resp = client.post("/verdict/void", data={
-            "matchup_id": "T-001/001", "reason": "ошибка записи",
-            "next": "//evil.example/x",
-        })
-        assert resp.status_code == 302
-        loc = resp.headers["Location"]
-        assert loc.startswith("/history?") and "evil" not in loc, loc
-        assert "success=" in loc
-        events = elo.load_matchups()
-        assert len(events) == 2
-        assert events[1]["void_of"] == "T-001/001"
-        assert events[1]["reason"] == "ошибка записи"
-
-        # Повторное аннулирование отклонено без нового события
-        resp = client.post("/verdict/void", data={
-            "matchup_id": "T-001/001", "reason": "ещё раз", "next": "/history",
-        })
-        assert "error=" in resp.headers["Location"]
-        assert len(elo.load_matchups()) == 2
-
-        # Аннулирование tombstone-события отклонено
-        resp = client.post("/verdict/void", data={
-            "matchup_id": "T-001/002", "reason": "удалить аудит", "next": "/history",
-        })
-        assert "error=" in resp.headers["Location"]
-        assert len(elo.load_matchups()) == 2
-
-        # Локальный next с фильтром сохраняется
-        client.post("/verdict", data={
-            "model_a": "alpha", "model_b": "beta", "winner": "b",
-            "task": "T-001", "date": "2026-01-03",
-        })
-        resp = client.post("/verdict/void", data={
-            "matchup_id": "T-001/003", "reason": "дубль матча",
-            "next": "/history?model=alpha",
-        })
-        loc = resp.headers["Location"]
-        assert loc.startswith("/history?model=alpha&"), loc
-        assert "success=" in loc
-    print("wave2 void route: OK")
-
-
-def test_history_voided_feed():
-    """История: include_voided, счётчик, перечёркнутая строка и форма аннулирования."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # Второй вердикт, чтобы после аннулирования осталась применённая запись
-        client.post("/verdict", data={
-            "model_a": "alpha", "model_b": "beta", "winner": "a",
-            "task": "T-001", "date": "2026-01-03",
-        })
-        client.post("/verdict/void", data={
-            "matchup_id": "T-001/001", "reason": "ошибка протокола",
-            "next": "/history",
-        })
-
-        # По умолчанию аннулированных в ленте нет, чекбокс выключен
-        html = client.get("/history").get_data(as_text=True)
-        assert "history-item-voided" not in html
-        assert "Показывать аннулированные" in html
-        assert 'name="include_voided" value="1" checked' not in html
-
-        # С фильтром: строка видна, перечёркнута, с причиной и датой; счётчик
-        html = client.get("/history?include_voided=1").get_data(as_text=True)
-        assert "history-item-voided" in html
-        assert "аннулировано" in html and "ошибка протокола" in html
-        assert "Всего записей: 2 · аннулированных: 1" in html
-        assert 'name="include_voided" value="1" checked' in html
-
-        rows = re.findall(r'<div class="history-item[^"]*"[^>]*>.*?</div>', html, re.S)
-        assert len(rows) == 2, [r[:90] for r in rows]
-        # плоская разметка: во вложенных div-ах нет (экспорт зеркала)
-        assert rows[0].count("<div") == 1 and rows[1].count("<div") == 1
-        # применённая строка: маркер и форма аннулирования
-        assert "history-item-voided" not in rows[0]
-        assert 'action="/verdict/void"' in rows[0]
-        assert 'value="T-001/002"' in rows[0]
-        # аннулированная строка: маркер есть, формы нет
-        assert "history-item-voided" in rows[1]
-        assert 'action="/verdict/void"' not in rows[1]
-        assert "ошибка протокола" in rows[1]
-
-        # Пагинация сохраняет include_voided
-        _write(paths["journal"], _history_journal(30))
-        data_cache.clear()
-        client.post("/verdict/void", data={
-            "matchup_id": "T-001/001", "reason": "дубль", "next": "/history",
-        })
-        html = client.get("/history?include_voided=1").get_data(as_text=True)
-        assert (
-            "include_voided=1&amp;page=2" in html
-            or "page=2&amp;include_voided=1" in html
-        ), "ссылка пагинации не сохраняет include_voided"
-    print("wave2 history voided feed: OK")
-
-
-def test_verdict_context_and_actions():
-    """Форма: дата, контекст после записи, success-строка с «Отменить»."""
-    with _temp_storage() as _paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # Невалидная дата: ошибка без события
-        resp = client.post("/verdict", data={
-            "model_a": "alpha", "model_b": "beta", "winner": "a",
-            "task": "T-001", "date": "2026-13-40",
-        })
-        assert resp.status_code == 302 and "error=" in resp.headers["Location"]
-        assert len(elo.load_matchups()) == 1
-
-        # Запись с датой: событие несёт дату, редирект — контекст и matchup_id
-        resp = client.post("/verdict", data={
-            "model_a": "alpha", "model_b": "beta", "winner": "b",
-            "task": "T-001", "date": "2026-01-03",
-        })
-        loc = resp.headers["Location"]
-        assert "model_a=beta" in loc, loc
-        assert "task=T-001" in loc and "date=2026-01-03" in loc, loc
-        assert "matchup_id=T-001" in loc, loc
-        events = elo.load_matchups()
-        assert events[-1]["date"] == "2026-01-03"
-
-        # Success-строка на главной: формы вердикта на главной больше нет
-        html = client.get(loc).get_data(as_text=True)
-        assert 'id="verdictForm"' not in html
-        assert "Записать результат" not in html
-        assert "Отменить" not in html
-
-        # Ничья: в поле A остаётся прежняя A
-        resp = client.post("/verdict", data={
-            "model_a": "beta", "model_b": "alpha", "winner": "draw",
-            "task": "T-001", "date": "2026-01-04",
-        })
-        assert "model_a=beta" in resp.headers["Location"]
-    print("wave2 verdict context and actions: OK")
-
-
 def test_pair_hints_island():
     """Подсказка личных встреч: JSON-остров, обмен сторон, именованные кнопки."""
     with _temp_storage() as _paths:
@@ -851,75 +665,6 @@ def test_pair_hints_island():
         assert '<option value="nope" selected' not in html2
         assert 'value="beta" data-harness' not in html2
     print("wave2 pair hints island: OK")
-
-
-def test_wave2_integration_scenario():
-    """Волна 2 end-to-end: запись с датой → отмена из success → лента → индекс."""
-    with _temp_storage() as paths:
-        _write(paths["journal"], "")
-        data_cache.clear()
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # 1. Запись вердикта с датой: matchup_id возвращается в редиректе
-        resp = client.post("/verdict", data={
-            "model_a": "alpha", "model_b": "beta", "winner": "a",
-            "task": "T-001", "date": "2026-02-05",
-        })
-        assert resp.status_code == 302
-        alert = client.get(resp.headers["Location"]).get_data(as_text=True)
-        assert "Записано" in alert
-        assert "Записать ещё" not in alert, "формы записи на главной больше нет"
-        from urllib.parse import parse_qs, urlencode, urlparse
-        parsed = urlparse(resp.headers["Location"])
-        params = parse_qs(parsed.query)
-        matchup_id = params["matchup_id"][0]
-        assert matchup_id == "T-001/001"
-        next_params = {k: v[0] for k, v in params.items()
-                       if k not in ("success", "matchup_id")}
-        next_path = parsed.path + "?" + urlencode(next_params)
-
-        # 2. Отмена тем же маршрутом, что отправит браузер
-        resp = client.post("/verdict/void", data={
-            "matchup_id": matchup_id, "reason": "дубль после отмены",
-            "next": next_path,
-        })
-        assert resp.status_code == 302
-        loc = resp.headers["Location"]
-        assert "success=" in loc and "matchup_id=" not in loc
-        assert "model_a=alpha" in loc and "task=T-001" in loc, loc
-        assert "date=2026-02-05" in loc, loc
-        back = client.get(loc).get_data(as_text=True)
-        assert "Вердикт T-001/001 аннулирован" in back
-        assert "Записать ещё" not in back
-        assert 'action="/verdict/void"' not in back, "повторная отмена предлагается снова"
-
-        # 3. Лента истории с фильтром показывает аннулированную запись
-        html = client.get("/history?include_voided=1&model=alpha").get_data(as_text=True)
-        assert "history-item-voided" in html
-        assert "аннулировано" in html and "дубль после отмены" in html
-        assert "Всего записей: 1 · аннулированных: 1" in html
-
-        # 4. Журнал и индекс согласованы: порядок seq, tombstone, счётчики
-        events = elo.load_matchups()
-        assert [e.get("matchup") for e in events] == ["T-001/001", "T-001/002"]
-        assert [e.get("seq") for e in events] == [1, 2]
-        assert events[1]["void_of"] == "T-001/001"
-        assert events[1]["reason"] == "дубль после отмены"
-
-        idx = server.ensure_index()
-        summary = idx["matchups_summary"]
-        assert summary["total"] == 2 and summary["voided"] == 1
-        assert summary["applied"] == 0 and summary["tombstone"] == 1
-        assert idx["elo_history"] == []
-        vh = idx["voided_history"]
-        assert len(vh) == 1, vh
-        assert vh[0]["matchup"] == "T-001/001" and vh[0]["seq"] == 1
-        assert vh[0]["date"] == "2026-02-05"
-        assert vh[0]["elo_a"] == {"before": 1200, "after": 1220, "delta": 20}
-        assert vh[0]["void"]["matchup"] == "T-001/002"
-        assert vh[0]["void"]["reason"] == "дубль после отмены"
-    print("wave2 integration scenario: OK")
 
 
 def test_pagination_items_window():
@@ -982,127 +727,6 @@ def _history_journal(
             },
         }, ensure_ascii=False))
     return "\n".join(lines) + "\n"
-
-
-def test_history_pagination_widget():
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # Одностраничная история — виджета нет
-        html = client.get("/history").get_data(as_text=True)
-        assert 'class="pagination"' not in html, "виджет при одной странице"
-
-        # 540 событий → 27 страниц по 20 записей
-        _write(paths["journal"], _history_journal(540))
-        data_cache.clear()
-
-        def href(n: int) -> str:
-            return f'href="/history?page={n}"'
-
-        html1 = client.get("/history").get_data(as_text=True)
-        assert href(2) in html1 and href(3) in html1 and href(27) in html1
-        assert href(4) not in html1 and href(26) not in html1
-        assert html1.count('class="ellipsis"') == 1
-        assert '<span class="current" aria-current="page">1</span>' in html1
-        assert html1.count("page-arrow disabled") == 1, "на первой странице «←» неактивна"
-        assert 'rel="next"' in html1 and 'rel="prev"' not in html1
-
-        html14 = client.get("/history?page=14").get_data(as_text=True)
-        for n in (1, 12, 13, 15, 16, 27):
-            assert href(n) in html14, f"нет ссылки на страницу {n}"
-        for n in (2, 11, 17, 26):
-            assert href(n) not in html14, f"лишняя ссылка на страницу {n}"
-        assert html14.count('class="ellipsis"') == 2
-        assert '<span class="current" aria-current="page">14</span>' in html14
-        assert 'href="/history?page=13" rel="prev"' in html14
-
-        html27 = client.get("/history?page=27").get_data(as_text=True)
-        assert href(26) in html27 and href(25) in html27 and href(1) in html27
-        assert 'href="/history?page=28"' not in html27
-        assert html27.count('class="ellipsis"') == 1
-        assert html27.count("page-arrow disabled") == 1, "на последней странице «→» неактивна"
-
-        # Ссылки виджета сохраняют фильтр модели
-        htmlf = client.get("/history?model=alpha").get_data(as_text=True)
-        assert (
-            'href="/history?page=2&amp;model=alpha"' in htmlf
-            or 'href="/history?model=alpha&amp;page=2"' in htmlf
-        ), "ссылка пагинации не сохраняет model"
-    print("2.7 history pagination widget: OK")
-
-
-def test_settings_queue_pagination():
-    ids = [f"m{i:02d}" for i in range(15)]
-    with _temp_storage() as paths:
-        models_yaml = ["models:"]
-        for mid in ids:
-            models_yaml += [
-                f"  - id: {mid}",
-                f"    name: Model {mid}",
-                "    agent: Agent",
-                "    provider: Prov",
-                "    added: 2026-01-01",
-                "    status: active",
-            ]
-        flags_yaml = ["answer_flags:", "  T-001:"]
-        flags_yaml += [f"    {mid}: true" for mid in ids]
-        _write(paths["models"], "\n".join(models_yaml) + "\n")
-        _write(paths["flags"], "\n".join(flags_yaml) + "\n")
-        _write(paths["journal"], "")
-        data_cache.clear()
-
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # 105 открытых ячеек (C(15,2), вердиктов нет) → 2 страницы: 100 + 5
-        resp = client.get("/settings")
-        html = resp.get_data(as_text=True)
-        assert resp.status_code == 200
-        assert "готовы к прогону: 105" in html, "счётчик должен показывать все открытые ячейки"
-        assert "Очередь рекомендаций (" not in html, "суффикс (N) остался в заголовке"
-        assert "Обоснование</th>" in html, "нет колонки «Обоснование» в очереди"
-        assert "queue_page=2" in html, "нет перехода на следующую страницу"
-        assert "queue_page=3" not in html, "лишняя третья страница"
-        assert 'class="rank">100</td>' in html
-        assert 'class="rank">101</td>' not in html
-        assert '<span class="current" aria-current="page">1</span>' in html
-        assert "queue_page=1" not in html, "текущая страница не должна быть ссылкой"
-        assert html.count("page-arrow disabled") == 1, "на первой странице «←» неактивна"
-        assert "← Назад</a>" not in html and "Вперёд →</a>" not in html
-
-        resp = client.get("/settings?queue_page=2")
-        html2 = resp.get_data(as_text=True)
-        assert 'class="rank">101</td>' in html2
-        assert 'class="rank">105</td>' in html2
-        assert 'class="rank">106</td>' not in html2
-        assert "queue_page=1" in html2, "нет перехода назад"
-        assert "queue_page=3" not in html2, "после последней страницы ссылки нет"
-        assert '<span class="current" aria-current="page">2</span>' in html2
-        assert html2.count("page-arrow disabled") == 1, "на последней странице «→» неактивна"
-
-        # Номер вне диапазона → последняя страница; невалидный → первая
-        html99 = client.get("/settings?queue_page=99").get_data(as_text=True)
-        assert 'class="rank">105</td>' in html99, "99 не приведён к последней странице"
-        html_abc = client.get("/settings?queue_page=abc").get_data(as_text=True)
-        assert 'class="rank">1</td>' in html_abc, "невалидный номер → первая страница"
-
-        # Первая строка первой страницы — топ-1 рекомендации
-        idx = server.ensure_index()
-        top1 = server.get_recommendations(idx, top_n=1)
-        assert top1 and not top1[0].get("is_rematch")
-        first = top1[0]
-        row = (
-            f'<a href="/model/{first["model_a"]}" class="edit-link">'
-            f'{first["name_a"]}</a> vs '
-            f'<a href="/model/{first["model_b"]}" class="edit-link">'
-            f'{first["name_b"]}</a>'
-        )
-        assert row in html, "первая строка очереди не совпадает с топ-1"
-        assert f'<td class="queue-reason">{server.format_reason(first)}</td>' in html, (
-            "обоснование первой строки очереди не совпадает с format_reason"
-        )
-    print("2.6 settings queue pagination: OK")
 
 
 def _wcag_contrast(fg: tuple[float, float, float], bg: tuple[float, float, float]) -> float:
@@ -1606,16 +1230,6 @@ def test_facet_chip_availability():
         html = client.get("/?q=alpha").get_data(as_text=True)
         assert "hidden" in _chip_label(html, "developers", "Old")
 
-        # Страничные фильтры участвуют: выбранная модель на /history и
-        # харнесс на /stats сужают набор чипов.
-        html = client.get("/history?model=delta").get_data(as_text=True)
-        assert "hidden" not in _chip_label(html, "developers", "Old")
-        assert "hidden" in _chip_label(html, "developers", "Dev")
-
-        html = client.get("/stats?harnesses=Codex").get_data(as_text=True)
-        assert "hidden" in _chip_label(html, "providers", "Cursor")
-        assert "hidden" not in _chip_label(html, "providers", "Prov")
-
         html = client.get("/settings?harnesses=Codex").get_data(as_text=True)
         assert "hidden" in _chip_label(html, "providers", "Cursor")
 
@@ -1628,201 +1242,6 @@ def test_facet_chip_availability():
         assert 'value="inactive" checked' in html
 
         print("facet chip availability: OK")
-
-
-def test_wave3_history_filters():
-    """Волна 3: поисковые фильтры истории — таск, даты, исход, пара, комбинации."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-        _write(paths["journal"], _wave3_journal())
-        data_cache.clear()
-        client.post("/verdict/void", data={
-            "matchup_id": "T-002/001", "reason": "дубль матча", "next": "/history",
-        })
-
-        html = client.get("/history?include_voided=1").get_data(as_text=True)
-        assert len(_history_rows(html)) == 3
-        assert "Всего записей: 3 · аннулированных: 1" in html
-
-        # Таск: T-002 — применённая и аннулированная записи
-        for value in ("T-002", "T-002/002"):
-            html = client.get(
-                f"/history?task={value}&include_voided=1"
-            ).get_data(as_text=True)
-            assert len(_history_rows(html)) == 2
-            assert "T-002/002" in html and "T-002/001" in html
-            assert "T-001/001" not in html, "запись другого таска не отфильтрована"
-        assert "Всего записей: 3 · аннулированных: 1 · найдено: 2" in html
-
-        # Даты: только запись 2026-01-10 (она аннулирована)
-        html = client.get("/history?from=2026-01-05&to=2026-01-15").get_data(as_text=True)
-        assert _history_rows(html) == []
-        assert "По выбранным условиям записей не найдено." in html
-        html = client.get(
-            "/history?from=2026-01-05&to=2026-01-15&include_voided=1"
-        ).get_data(as_text=True)
-        rows = _history_rows(html)
-        assert len(rows) == 1 and "T-002/001" in rows[0]
-        assert " · найдено: 1" in html
-
-        # Исход
-        html = client.get("/history?outcome=draw").get_data(as_text=True)
-        rows = _history_rows(html)
-        assert len(rows) == 1 and "T-002/002" in rows[0]
-        assert 'name="outcome" value="draw" checked' in html
-
-        # Пара: подстрока по id и именам (регистр не важен)
-        for value in ("alph", "BETA"):
-            html = client.get(
-                f"/history?pair={value}&include_voided=1"
-            ).get_data(as_text=True)
-            assert len(_history_rows(html)) == 3
-        html = client.get("/history?pair=gamma").get_data(as_text=True)
-        assert _history_rows(html) == []
-
-        # Точная пара idA:idB: порядок не важен, чужая пара — пусто
-        html = client.get(
-            "/history?pair=beta:alpha&include_voided=1"
-        ).get_data(as_text=True)
-        assert len(_history_rows(html)) == 3
-        html = client.get(
-            "/history?pair=alpha:gamma&include_voided=1"
-        ).get_data(as_text=True)
-        assert _history_rows(html) == []
-
-        # Комбинация фильтров
-        html = client.get(
-            "/history?task=T-002&outcome=b&include_voided=1"
-        ).get_data(as_text=True)
-        rows = _history_rows(html)
-        assert len(rows) == 1 and "T-002/001" in rows[0]
-
-        # Невалидные значения игнорируются
-        html = client.get("/history?from=2026-99-99&outcome=zzz").get_data(as_text=True)
-        assert len(_history_rows(html)) == 2
-        assert " · найдено:" not in html
-        assert " · аннулированных:" not in html
-
-        # Чип «Только аннулированные»
-        html = client.get("/history?only_voided=1").get_data(as_text=True)
-        rows = _history_rows(html)
-        assert len(rows) == 1 and "history-item-voided" in rows[0]
-        assert "Всего записей: 3 · аннулированных: 1" in html
-        assert 'name="only_voided" value="1" checked' in html
-        assert "filter-reset" in html
-    print("wave3 history filters: OK")
-
-
-def test_wave3_history_row_anchor():
-    """Волна 3: самодостаточная строка истории и постоянные ссылки `?v=`."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-        _write(paths["journal"], _wave3_journal())
-        data_cache.clear()
-        client.post("/verdict/void", data={
-            "matchup_id": "T-002/001", "reason": "дубль матча", "next": "/history",
-        })
-
-        # Подписи включены явно: разделитель «·» выводится вместе с подписью
-        # модели, а её видимость — состояние настройки отображения.
-        html = client.get("/history?include_voided=1&captions=show").get_data(as_text=True)
-        rows = _history_rows(html)
-        assert len(rows) == 3
-        applied = [r for r in rows if 'id="v-3"' in r][0]
-        assert 'class="badge-task"' in applied
-        assert 'href="/task/T-002"' in applied
-        assert 'href="/model/alpha"' in applied and 'href="/model/beta"' in applied
-        assert "history-divider" in applied
-        assert 'class="outcome outcome-draw"' in applied
-        assert 'aria-label="Ничья: Alpha vs Beta"' in applied
-        assert 'class="matchup-chip"' in applied
-        assert 'href="/history?v=3#v-3"' in applied
-        assert "void-form-open" in applied
-
-        voided = [r for r in rows if 'id="v-2"' in r][0]
-        assert "history-item-voided" in voided
-        assert "аннулировано" in voided and "дубль матча" in voided
-        assert "history-void-note" in voided and "void-form-open" not in voided
-
-        # `?v=` по записи в текущем составе: редирект на якорь, фильтры целы
-        resp = client.get("/history?v=1")
-        assert resp.status_code == 302
-        assert resp.headers["Location"] == "/history#v-1"
-        resp = client.get("/history?include_voided=1&v=2")
-        assert resp.status_code == 302
-        assert resp.headers["Location"] == "/history?include_voided=1#v-2"
-        # Аннулированная запись вне текущего состава: полная лента + include_voided
-        resp = client.get("/history?v=2")
-        assert resp.status_code == 302
-        assert resp.headers["Location"] == "/history?include_voided=1#v-2"
-        # Ссылка на запись со второй страницы несёт page
-        resp = client.get("/history?model=alpha&v=3")
-        assert resp.status_code == 302
-        assert resp.headers["Location"] == "/history?model=alpha#v-3"
-
-        # Неизвестный seq: предупреждение, список не изменён
-        html = client.get("/history?v=999").get_data(as_text=True)
-        assert "Вердикт v=999 не найден — список записей не изменён." in html
-        assert len(_history_rows(html)) == 2
-
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-        _write(paths["journal"], _history_journal(25))
-        data_cache.clear()
-        resp = client.get("/history?v=1")
-        assert resp.status_code == 302
-        assert resp.headers["Location"] == "/history?page=2#v-1"
-    print("wave3 history row and anchor: OK")
-
-
-def test_wave3_history_controls():
-    """Волна 3: контролы поиска истории, пресеты дат, «страница №» и «в конец»."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/history").get_data(as_text=True)
-        assert 'name="task"' in html and 'name="from"' in html and 'name="to"' in html
-        assert 'name="pair"' in html
-        assert 'name="outcome" value="a"' in html and 'name="outcome" value="b"' in html
-        assert 'name="outcome" value="draw"' in html
-        assert 'name="only_voided"' in html
-        assert ">7 дней<" in html and ">30 дней<" in html and ">всё<" in html
-        # Одна страница — ни поля, ни «в конец»
-        assert 'class="page-jump"' not in html
-        assert "в конец" not in html
-
-        # 30 записей → 2 страницы: поле перехода и «в конец» с фильтрами
-        _write(paths["journal"], _history_journal(30))
-        data_cache.clear()
-        html = client.get("/history?task=T-001&include_voided=1").get_data(as_text=True)
-        assert len(_history_rows(html)) == 20
-        assert 'class="page-jump"' in html
-        jump = html.split('class="page-jump"', 1)[1].split("</form>", 1)[0]
-        assert 'name="task" value="T-001"' in jump
-        assert 'name="include_voided" value="1"' in jump
-        assert 'name="page"' in jump and 'max="2"' in jump
-        assert 'href="/history?page=2&amp;include_voided=1&amp;task=T-001"' in html
-        assert "в конец" in html
-
-        # Пресеты дат сохраняют прочие фильтры; активный — по from/to
-        html = client.get("/history?model=alpha").get_data(as_text=True)
-        assert '<a class="filter-preset is-active" href="/history?model=alpha" data-history-preset="all">всё</a>' in html
-        week_ago = (date.today() - timedelta(days=7)).isoformat()
-        today = date.today().isoformat()
-        assert (
-            f'href="/history?model=alpha&amp;from={week_ago}&amp;to={today}"' in html
-        )
-        html = client.get(f"/history?from={week_ago}&to={today}").get_data(as_text=True)
-        assert (
-            f'<a class="filter-preset is-active" '
-            f'href="/history?from={week_ago}&amp;to={today}" '
-            f'data-history-preset="7">7 дней</a>' in html
-        )
-    print("wave3 history controls: OK")
 
 
 def test_wave3_rating_search_sort():
@@ -2057,109 +1476,6 @@ def test_live_search_main_contract():
     print("live-search main contract: OK")
 
 
-def test_live_search_history_fragment():
-    """Живой поиск истории: фрагмент /history/results (параметры, счётчики, no-store)."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-        _write(paths["journal"], _wave3_journal())
-        data_cache.clear()
-        client.post("/verdict/void", data={
-            "matchup_id": "T-002/001", "reason": "дубль матча", "next": "/history",
-        })
-
-        # Фрагмент: только результаты, без shell; заголовок no-store
-        resp = client.get("/history/results")
-        assert resp.status_code == 200
-        assert "no-store" in resp.headers.get("Cache-Control", "")
-        frag = resp.get_data(as_text=True)
-        assert "<html" not in frag and "<head" not in frag
-        assert "data-live-results" in frag
-        assert 'data-history-title="История — 2 записи — ELO Benchmark"' in frag
-        assert "Всего записей: 2" in frag
-
-        # Полная страница и фрагмент дают одинаковые строки и счётчики
-        page = client.get("/history").get_data(as_text=True)
-        assert len(_history_rows(page)) == len(_history_rows(frag)) == 2
-        assert "Всего записей: 2" in frag and "Всего записей: 2" in page
-
-        # Фильтр по паре: только совпавшие записи, счётчик и заголовок
-        frag = client.get("/history/results?pair=alpha").get_data(as_text=True)
-        assert len(_history_rows(frag)) == 2
-        assert "· найдено: 2" in frag
-        assert 'data-history-title="История — 2 записи — ELO Benchmark"' in frag
-
-        frag = client.get("/history/results?pair=zzz").get_data(as_text=True)
-        assert _history_rows(frag) == []
-        assert "По выбранным условиям записей не найдено." in frag
-        assert 'data-history-title="История — 0 записей — ELO Benchmark"' in frag
-
-        # Аннулированные и таск — фильтры фрагмента те же, что у страницы
-        frag = client.get("/history/results?include_voided=1").get_data(as_text=True)
-        assert len(_history_rows(frag)) == 3
-        assert "аннулированных: 1" in frag
-        frag = client.get("/history/results?task=T-002&include_voided=1").get_data(as_text=True)
-        assert len(_history_rows(frag)) == 2
-        assert "· найдено: 2" in frag
-
-        # Настройки отображения (view/chips) сохраняются в фильтре
-        frag = client.get("/history/results?view=highlight").get_data(as_text=True)
-        assert "подсвечено:" in frag
-        frag = client.get("/history/results?chips=elo").get_data(as_text=True)
-        assert len(_history_rows(frag)) == 2
-
-        # Страница игнорируется: фрагмент всегда первой страницы
-        resp = client.get("/history/results?page=3")
-        assert resp.status_code == 200
-        frag = resp.get_data(as_text=True)
-        assert 'name="page" value="1"' not in frag
-
-        # Ссылки экспорта фрагмента несут текущий фильтр
-        frag = client.get("/history/results?pair=alpha").get_data(as_text=True)
-        assert "pair=alpha" in frag
-
-        # Live-разметка страницы: атрибуты remote-режима и сохранённый onchange
-        page = client.get("/history").get_data(as_text=True)
-        assert 'data-live-search="remote"' in page
-        assert 'data-live-endpoint="/history/results"' in page
-        assert "data-live-input" in page
-        assert 'name="pair"' in page
-        assert "this.form.submit()" in page, "серверный onchange для no-JS убран"
-
-        # Read-only: поиск по паре — read-only фильтр, live-разметки нет
-        saved = bool(server.app.config.get("READ_ONLY"))
-        server.app.config["READ_ONLY"] = True
-        try:
-            page = client.get("/history").get_data(as_text=True)
-            assert 'name="pair"' in page and "filter-pair" in page
-            assert "data-live-input" not in page
-            assert "data-live-search" not in page
-        finally:
-            server.app.config["READ_ONLY"] = saved
-    print("live-search history fragment: OK")
-
-
-def test_live_search_history_pagination():
-    """Живой поиск истории: смена запроса сбрасывает страницу (page=2 → 1)."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-        _write(paths["journal"], _history_journal(30))
-        data_cache.clear()
-
-        page = client.get("/history?page=2").get_data(as_text=True)
-        assert len(_history_rows(page)) == 10
-        assert 'class="current" aria-current="page">2<' in page
-
-        # Фрагмент с фильтром всегда отдаёт первую страницу
-        frag = client.get("/history/results?pair=alpha&page=2").get_data(as_text=True)
-        assert len(_history_rows(frag)) == 20
-        assert 'class="current" aria-current="page">1<' in frag
-        # Ссылка «в конец» и переходы ведут на полную страницу, не на фрагмент
-        assert "page=2&amp;" in frag
-    print("live-search history pagination: OK")
-
-
 def test_wave3_export_routes():
     """Волна 3: экспорт выборки рейтинга и истории (CSV/JSON)."""
     with _temp_storage() as paths:
@@ -2167,10 +1483,8 @@ def test_wave3_export_routes():
         client = server.app.test_client()
         _write(paths["journal"], _wave3_journal())
         data_cache.clear()
-        client.post("/verdict/void", data={
-            "matchup_id": "T-002/001", "reason": "дубль матча", "next": "/history",
-        })
 
+        client.get("/")  # индекс генерируется при первом запросе главной
         idx = json.loads(paths["index"].read_text(encoding="utf-8"))
         assert idx["models"], "фикстура без моделей"
         today = date.today().isoformat()
@@ -2209,29 +1523,13 @@ def test_wave3_export_routes():
             "personal", "coding", "knowledge", "general", "frozen",
         }
 
-        # История: аннулированная запись с причиной, фильтры страницы
-        resp = client.get("/export/history.csv?include_voided=1")
-        assert resp.headers["Content-Disposition"] == (
-            f'attachment; filename="history-{today}.csv"'
-        )
-        body = resp.get_data(as_text=True).lstrip("\ufeff")
-        lines = body.rstrip("\r\n").split("\r\n")
-        assert lines[0].startswith("seq;matchup;task;date;recorded_at;model_a_id;")
-        assert len(lines) == 4, "в выборке истории не 3 записи"
-        assert "T-002/001" in body and "дубль матча" in body and ";1;" in body
-
-        resp = client.get("/export/history.json?task=T-002&outcome=draw")
-        payload = resp.get_json()
-        assert payload["filters"]["task"] == "T-002"
-        assert payload["filters"]["outcome"] == "draw"
-        assert payload["count"] == 1
-        assert payload["rows"][0]["matchup"] == "T-002/002"
-        assert payload["rows"][0]["task"] == "T-002"
+        # Экспорт истории удалён (V2 фаза 2, шаг 4)
+        assert client.get("/export/history.csv").status_code == 404
+        assert client.get("/export/history.json").status_code == 404
 
         # Экспорт — только чтение: журнал не меняется
         journal_before = paths["journal"].read_bytes()
         client.get("/export/rating.csv")
-        client.get("/export/history.json")
         assert paths["journal"].read_bytes() == journal_before
     print("wave3 export routes: OK")
 
@@ -2255,659 +1553,9 @@ def test_wave3_read_only_degrade():
             assert "data-combobox" not in html
             assert "combobox.js" not in html
 
-            html = client.get("/history").get_data(as_text=True)
-            assert 'name="task"' in html
-            assert 'name="from"' in html and 'name="to"' in html
-            assert 'name="outcome"' in html
-            assert 'name="pair"' in html and "filter-pair" in html
-            assert 'name="only_voided"' in html
-            assert 'data-export="history"' in html
-            assert "/export/history" not in html
-            assert "data-combobox" not in html
         finally:
             server.app.config["READ_ONLY"] = saved
     print("wave3 read-only degrade: OK")
-
-
-def test_wave4_task_page():
-    """Волна 4: страница задачи — шапка, прогресс, 404 и task.md."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/task/T-001").get_data(as_text=True)
-        assert "Smoke" in html and "Benchmark" in html
-        assert "активна" in html and "текущая" in html
-        assert 'href="/?task=T-001"' in html, "нет действия «Записать вердикт»"
-        assert 'href="/history?task=T-001"' in html, "нет действия «История таска»"
-        assert 'href="/task/T-001/md"' in html, "нет ссылки task.md"
-        assert "baseline:" not in html, "пустой baseline не рендерится"
-
-        # Прогресс: 1 вердикт, 1 из 1 пара, 2 модели, 0 аннулированных
-        assert '<div class="stat-value">1</div><div class="stat-label">Вердиктов</div>' in html
-        assert '<div class="stat-value">1 из 1</div><div class="stat-label">Пар закрыто</div>' in html
-        assert '<div class="stat-value">2</div><div class="stat-label">Моделей</div>' in html
-        assert '<div class="stat-value">0</div><div class="stat-label">Аннулировано</div>' in html
-
-        # Строка вердикта: без бейджа таска, чип matchup, live-форма аннулирования
-        assert "T-001/001" in html and "Alpha" in html and "Beta" in html
-        assert 'class="badge-task"' not in html, "на странице задачи бейдж не нужен"
-        assert "void-form-open" in html
-
-        # Неизвестная таска — 404 (страница и task.md)
-        assert client.get("/task/T-999").status_code == 404
-        assert client.get("/task/T-999/md").status_code == 404
-
-        # task.md — text/plain с телом задачи
-        md = client.get("/task/T-001/md")
-        assert md.status_code == 200
-        assert md.headers["Content-Type"].startswith("text/plain")
-        assert "Тело smoke-задачи." in md.get_data(as_text=True)
-
-        # Неактивная таска: плашка «неактивна», без «текущая»
-        _write(paths["settings"], "current_task: ''\ntasks:\n  T-001: inactive\n")
-        data_cache.clear()
-        html2 = client.get("/task/T-001").get_data(as_text=True)
-        assert "неактивна" in html2 and "текущая" not in html2
-    print("wave4 task page: OK")
-
-
-def test_wave4_task_verdicts_pagination():
-    """Волна 4: список вердиктов таска — порядок, пустое состояние, пагинация."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-        _write(paths["journal"], _history_journal(540))
-        data_cache.clear()
-
-        html = client.get("/task/T-001").get_data(as_text=True)
-        rows = _history_rows(html)
-        assert len(rows) == 20, "страница списка — 20 записей"
-        assert 'id="v-540"' in rows[0], "порядок по seq по убыванию"
-        assert 'id="v-521"' in rows[-1]
-        assert 'href="/task/T-001?page=2"' in html, "нет ссылки на страницу 2"
-        assert 'href="/task/T-001?page=27"' in html, "нет ссылки на последнюю страницу"
-        assert 'class="page-jump"' in html, "нет поля «Страница»"
-
-        html14 = client.get("/task/T-001?page=14").get_data(as_text=True)
-        assert '<span class="current" aria-current="page">14</span>' in html14
-        assert 'href="/task/T-001?page=13" rel="prev"' in html14
-
-        last = client.get("/task/T-001?page=27").get_data(as_text=True)
-        assert len(_history_rows(last)) == 20
-        assert 'id="v-1"' in last
-
-        # Номер вне диапазона приводится к границам
-        assert 'id="v-1"' in client.get("/task/T-001?page=99").get_data(as_text=True)
-        assert 'id="v-540"' in client.get("/task/T-001?page=abc").get_data(as_text=True)
-
-        # Аннулированные — перечёркнуты с причиной; формы возврата на страницу таска
-        _write(paths["journal"], _wave3_journal())
-        _write(paths["flags"], FLAGS_YAML + "  T-002:\n    alpha: true\n    beta: true\n")
-        data_cache.clear()
-        resp = client.post("/verdict/void", data={
-            "matchup_id": "T-002/001", "reason": "дубль матча",
-            "next": "/task/T-002",
-        })
-        assert resp.status_code == 302
-        assert resp.headers["Location"].startswith("/task/T-002"), "возврат на страницу таска"
-        html2 = client.get("/task/T-002").get_data(as_text=True)
-        rows2 = _history_rows(html2)
-        assert len(rows2) == 2
-        voided = [r for r in rows2 if "history-item-voided" in r][0]
-        assert "дубль матча" in voided and "void-form-open" not in voided
-        assert '<div class="stat-value">1</div><div class="stat-label">Вердиктов</div>' in html2
-        assert '<div class="stat-value">1 из 1</div><div class="stat-label">Пар закрыто</div>' in html2
-        assert '<div class="stat-value">1</div><div class="stat-label">Аннулировано</div>' in html2
-
-        # Пустое состояние: таск известен, вердиктов нет
-        _write(paths["journal"], "")
-        data_cache.clear()
-        html3 = client.get("/task/T-001").get_data(as_text=True)
-        assert "У таска пока нет вердиктов" in html3
-        assert '<div class="stat-value">0 из 1</div><div class="stat-label">Пар закрыто</div>' in html3
-        assert "history-pagination" not in html3, "виджет пагинации при пустом списке"
-    print("wave4 task verdicts pagination: OK")
-
-
-def test_wave4_task_links():
-    """Волна 4: переходы на страницу задачи из настроек, истории, очереди, карточки."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # С вердиктом: бейдж строки истории и ID в списке тасков
-        settings = client.get("/settings").get_data(as_text=True)
-        assert '<a href="/task/T-001" class="edit-link">T-001</a>' in settings
-        history = client.get("/history").get_data(as_text=True)
-        assert '<a class="badge-task" href="/task/T-001" title=' in history
-
-        # Без вердиктов: открытые ячейки → очередь и карточка рекомендации
-        _write(paths["journal"], "")
-        data_cache.clear()
-        settings2 = client.get("/settings").get_data(as_text=True)
-        assert '<td><a href="/task/T-001" class="edit-link">T-001</a></td>' in settings2, (
-            "ячейка таска в очереди рекомендаций не ссылается на страницу"
-        )
-        main = client.get("/").get_data(as_text=True)
-        assert 'class="rec-task"' not in main, "карточки рекомендации на главной нет"
-    print("wave4 task links: OK")
-
-
-# -*- coding: utf-8 -*-
-"""Новые серверные сценарии «Аналитики» (волна 6) для test_data_cache.py."""
-
-def test_wave6_stats_rating():
-    """Волна 6: /stats — карточка «Рейтинг»: состав, строка, сводка, фильтры."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/stats").get_data(as_text=True)
-
-        # Состав дашборда: пять карточек в заданном порядке
-        order = [
-            "<h2>Рейтинг</h2>",
-            "<h2>Динамика ELO</h2>",
-            "<h2>Разработчики, провайдеры и харнессы</h2>",
-            "<h2>Взлёты и падения</h2>",
-            "<h2>Сила оппозиции</h2>",
-        ]
-        positions = [html.index(name) for name in order]
-        assert positions == sorted(positions), "порядок карточек аналитики"
-        for gone in ("Активность по дням", "Матрица пар", "Исходы",
-                     "Интервалы рейтинга", "Распределение Elo"):
-            assert gone not in html, f"удалённый блок на странице: {gone}"
-
-        # Строка рейтинга: место, имя, ELO, интервал и бар; ссылки на профили
-        assert 'aria-label="Рейтинг: 2 моделей' in html
-        assert 'href="/model/alpha"' in html and 'href="/model/beta"' in html
-        assert 'href="/model/gamma"' not in html, "архивная модель попала в «Рейтинг»"
-        assert "dist-pt" in html, "нет градиентного бара"
-        assert "±400" in html, "интервал не показан"
-        assert "interval-group-label" not in html, "надпись группы над строками не убрана"
-        assert "Группа неразличимых мест" in html, "у полосы группы нет подсказки"
-
-        # Легенда объясняет пометку «≈» и показывается, только если есть группы
-        assert 'id="rating-legend"' in html, "нет легенды карточки «Рейтинг»"
-        assert "id=\"rating-legend\" hidden" not in html, "легенда скрыта, а группы есть"
-
-        # Сводка: размер пула и число различимых мест
-        assert "моделей: 2" in html
-        assert "мест определено: 0" in html, "интервалы перекрываются — мест нет"
-
-        # Фильтры страницы действуют на карточку
-        html_all = client.get("/stats?filter=all").get_data(as_text=True)
-        assert "моделей: 3" in html_all
-        assert 'href="/model/gamma"' in html_all
-        assert "мест определено: 3" in html_all, "модель без игр — место определено"
-        assert "id=\"rating-legend\" hidden" in html_all, (
-            "легенда показана, а групп в пуле нет"
-        )
-
-        # Пустой пул под фильтром — пустое состояние карточки
-        empty = client.get("/stats?providers=none").get_data(as_text=True)
-        assert "Под выбранный фильтр не попала ни одна модель" in empty
-        assert "моделей: 0" in empty
-
-        # Режим «Подсвечивать»: пул не сужается, отобранные строки выделены
-        hl = client.get("/stats?view=highlight").get_data(as_text=True)
-        assert "моделей: 3" in hl, "в подсветке пул не сужается"
-        assert "подсвечено: 2" in hl, "отобраны активные модели"
-        assert 'class="dist-pt filter-hit"' in hl
-        assert 'class="dist-pt filter-miss"' in hl, "архивная модель приглушена"
-        miss = client.get("/stats?view=highlight&providers=none").get_data(
-            as_text=True
-        )
-        assert "подсвечено: 0" in miss
-        assert 'class="dist-pt filter-miss"' in miss
-    print("wave6 stats rating: OK")
-
-
-def test_wave6_stats_pagination():
-    """Волна 6: постраничность «Рейтинга» и «Силы оппозиции»."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # Одна страница — навигации нет
-        html = client.get("/stats").get_data(as_text=True)
-        assert "rank_page" not in html and "opp_page" not in html
-
-        ids = [f"m{i:03d}" for i in range(120)]
-        models_yaml = ["models:"]
-        for mid in ids:
-            models_yaml += [
-                f"  - id: {mid}",
-                f"    name: Model {mid}",
-                "    agent: Agent",
-                "    provider: Prov",
-                "    added: 2026-01-01",
-                "    status: active",
-            ]
-        _write(paths["models"], "\n".join(models_yaml) + "\n")
-        _write(paths["journal"], "")
-        data_cache.clear()
-
-        page1 = client.get("/stats").get_data(as_text=True)
-        assert page1.count('class="interval-rank') == 50, "страница рейтинга — 50 строк"
-        assert "rank_page=2" in page1 and "rank_page=3" in page1
-        assert "opp_page=2" in page1, "нет навигации «Силы оппозиции»"
-        first = re.search(r'class="interval-rank[^"]*">(\d+)<', page1)
-        assert first and first.group(1) == "1", "место первой строки"
-
-        # Место считается по всему пулу, а не в пределах страницы
-        page2 = client.get("/stats?rank_page=2").get_data(as_text=True)
-        second = re.search(r'class="interval-rank[^"]*">(\d+)<', page2)
-        assert second and second.group(1) == "51", "место — во всём пуле"
-        assert page2.count('class="interval-rank') == 50
-
-        # Номер страницы за пределами диапазона — последняя существующая
-        last = client.get("/stats?rank_page=99").get_data(as_text=True)
-        third = re.search(r'class="interval-rank[^"]*">(\d+)<', last)
-        assert third and third.group(1) == "101", "последняя страница рейтинга"
-
-        # Страница одного блока не меняет страницу другого
-        both = client.get("/stats?rank_page=2&opp_page=2").get_data(as_text=True)
-        assert re.search(r'class="interval-rank[^"]*">(\d+)<', both).group(1) == "51"
-        opp_rows = both.split('id="opposition"', 1)[1]
-        assert opp_rows.count("<tr>") == 51, "таблица оппозиции — 50 строк + заголовок"
-
-        # Страницы в URL: перезагрузка показывает ту же страницу
-        again = client.get("/stats?rank_page=2").get_data(as_text=True)
-        assert re.search(r'class="interval-rank[^"]*">(\d+)<', again).group(1) == "51"
-    print("wave6 stats pagination: OK")
-
-
-def test_wave6_stats_lines_picker():
-    """Волна 6: выбор линий — одно поле и чипы, без контрола на модель."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/stats").get_data(as_text=True)
-        assert html.count('name="lines"') == 1, "одно текстовое поле выбора линий"
-        assert 'type="checkbox" name="lines"' not in html, "чекбокс на модель"
-        assert 'data-lines-input' in html
-        assert 'data-lines-chips' in html
-        assert 'data-lines-search' not in html, "отдельное поле поиска по реестру"
-        assert 'class="lines-chip"' in html, "нет чипов выбранных моделей"
-        assert 'name="lines" value="Alpha, Beta"' in html, (
-            "поле не заполнено выбором именами"
-        )
-        assert 'data-lines-applied="alpha,beta"' in html, "применённый выбор не передан"
-
-        # Пресеты и период на месте
-        assert 'name="period" value="90" checked' in html
-        assert "lines-presets" in html and "/stats?lines=" in html
-        assert 'aria-label="Динамика ELO: линий 2, матчей 1, дней 1"' in html
-        assert "Матчи выбранных моделей по дням" in html
-        assert "в порядке записи" not in html
-        assert "02.01.2026" in html
-
-        # Выбор из URL — тот же результат, что и чипы
-        one = client.get("/stats?lines=beta").get_data(as_text=True)
-        assert 'name="lines" value="Beta"' in one
-        assert 'aria-label="Динамика ELO: линий 1, матчей 1, дней 1"' in one
-        legend_one = one.split('class="line-legend"', 1)[1].split("</div>", 1)[0]
-        assert legend_one.count('class="line-legend-item') == 1
-        assert "Beta" in legend_one and "Alpha" not in legend_one
-
-        # Период из URL: 30/90/all; невалидное значение — 90
-        for value in ("30", "all"):
-            page = client.get(f"/stats?period={value}").get_data(as_text=True)
-            assert f'name="period" value="{value}" checked' in page
-        bad = client.get("/stats?period=zzz").get_data(as_text=True)
-        assert 'name="period" value="90" checked' in bad
-
-        # Лимит линий: 12 перечисленных id — 10 линий, первые по порядку
-        ids = [f"m{i:02d}" for i in range(12)]
-        models_yaml = ["models:"]
-        for mid in ids:
-            models_yaml += [
-                f"  - id: {mid}",
-                f"    name: Model {mid}",
-                "    agent: Agent",
-                "    provider: Prov",
-                "    added: 2026-01-01",
-                "    status: active",
-            ]
-        _write(paths["models"], "\n".join(models_yaml) + "\n")
-        _write(paths["journal"], "")
-        data_cache.clear()
-
-        twelve = client.get("/stats").get_data(as_text=True)
-        assert twelve.count('class="line-legend-item') == 5, "дефолт — топ-5"
-        all12 = client.get(
-            "/stats?lines=" + ",".join(ids), follow_redirects=True,
-        ).get_data(as_text=True)
-        assert all12.count('class="line-legend-item') == 10, "кап 10 линий"
-        assert "Нет матчей выбранных моделей в периоде" in all12
-        assert "не вошло (предел 10 моделей)" in all12, "не сказано, кто не вошёл"
-
-        # Пусто: все модели архивные — блоки показывают заглушки
-        _write(paths["models"], (
-            "models:\n  - id: gamma\n    name: Gamma\n    developer: Dev\n"
-            "    provider: Prov\n    harness: Harness\n"
-            "    added: 2026-01-01\n    status: archived\n"
-        ))
-        data_cache.clear()
-        empty = client.get("/stats").get_data(as_text=True)
-        assert "Нет активных моделей" in empty
-        assert "Нет матчей выбранных моделей в периоде" in empty
-        assert "line-legend" not in empty, "легенда без выбранных линий"
-    print("wave6 stats lines picker: OK")
-
-
-def test_stats_elo_calendar_axis():
-    """A2: календарная ось, дневная агрегация и стабильное окно."""
-    second = (
-        '{"version": 1, "seq": 2, "task": "T-001", "matchup": "T-001/002", '
-        '"model_a": "alpha", "model_b": "beta", "model_a_id": "alpha", '
-        '"model_b_id": "beta", "winner": "b", "date": "2026-01-04", '
-        '"recorded_at": "2026-01-04T10:00:00+03:00", "elo": {}}\n'
-    )
-    third = (
-        '{"version": 1, "seq": 3, "task": "T-001", "matchup": "T-001/003", '
-        '"model_a": "alpha", "model_b": "beta", "model_a_id": "alpha", '
-        '"model_b_id": "beta", "winner": "a", "date": "2026-01-04", '
-        '"recorded_at": "2026-01-04T11:00:00+03:00", "elo": {}}\n'
-    )
-    with _temp_storage() as paths:
-        _write(paths["journal"], JOURNAL_LINE + second + third)
-        data_cache.clear()
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        page = client.get("/stats?lines=alpha&period=all").get_data(as_text=True)
-        axis = re.findall(
-            r'<text x="[^"]+" y="252" text-anchor="[^"]+" '
-            r'class="chart-tick">([^<]+)</text>',
-            page,
-        )
-        assert axis == ["02.01.2026", "03.01.2026", "04.01.2026"], (
-            "ось должна быть календарной, с промежуточной датой"
-        )
-        first_line = re.search(
-            r'<polyline points="([^"]+)" class="chart-line-multi"', page,
-        )
-        assert first_line and len(first_line.group(1).split()) == 2, (
-            "два матча 04.01 должны дать одну дневную точку"
-        )
-        assert "Alpha: 3 матча, 2 дня, последний матч 04.01.2026" in page, (
-            "подсказка линии не показывает матчи, дни и дату"
-        )
-
-        # Окно не зависит от выбранной линии; period=30 короче истории.
-        for url in (
-            "/stats?lines=beta&period=all",
-            "/stats?lines=alpha&period=30",
-        ):
-            other = client.get(url).get_data(as_text=True)
-            other_axis = re.findall(
-                r'<text x="[^"]+" y="252" text-anchor="[^"]+" '
-                r'class="chart-tick">([^<]+)</text>',
-                other,
-            )
-            assert other_axis == axis, f"окно сдвинулось: {url}"
-    print("A2 stats calendar axis: OK")
-
-
-def test_stats_lines_unresolved_empty_state():
-    """Параметр `lines`, который не разбирается, — пустое состояние без подмены."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # Несуществующая модель: топ-5 не подставляется
-        html = client.get("/stats?lines=nosuchmodel").get_data(as_text=True)
-        assert "Не выбрано ни одной модели" in html, "нет пустого состояния разбора"
-        assert 'class="line-legend"' not in html, "легенда без выбранных линий"
-        assert "не найдено: «nosuchmodel»" in html, "нет предупреждения о промахе"
-        assert 'name="lines" value="nosuchmodel"' in html, "текст ввода потерян"
-
-        # Пустой параметр — тоже пустое состояние, не дефолт
-        empty = client.get("/stats?lines=").get_data(as_text=True)
-        assert "Не выбрано ни одной модели" in empty
-        assert 'class="line-legend"' not in empty
-
-        # Без параметра — дефолт топ-5 активных
-        default = client.get("/stats").get_data(as_text=True)
-        assert default.count('class="line-legend-item') == 2, "дефолт не топ-5"
-        assert "Нет матчей выбранных моделей в периоде" not in default
-    print("stats lines unresolved empty state: OK")
-
-
-def test_stats_lines_picker_rewrite():
-    """Выбор моделей: одно поле, чипы разбора, предупреждения, без поиска по реестру."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # Имя модели в списке — модель выбрана, поле показывает имя
-        html = client.get(
-            "/stats?lines=Beta", follow_redirects=True,
-        ).get_data(as_text=True)
-        assert 'name="lines" value="Beta"' in html, "поле показывает не имя"
-        assert 'data-lines-id="beta"' in html, "нет чипа выбранной модели"
-        assert 'data-lines-applied="beta"' in html, "применённый выбор не передан"
-        assert "неоднозначно" not in html and "не найдено" not in html
-
-        # Неоднозначный токен — предупреждение с кандидатами, модель не выбрана
-        amb = client.get("/stats?lines=a", follow_redirects=True).get_data(
-            as_text=True)
-        assert "неоднозначно: «a»" in amb, "нет предупреждения о неоднозначности"
-        assert "подходит 3 модели" in amb, "не назван счётчик кандидатов"
-        assert 'class="line-legend"' not in amb, "неоднозначный токен выбрал модель"
-        assert 'class="lines-chip lines-chip-problem"' in amb, "нет чипа проблемы"
-
-        # Ненайденный токен — предупреждение, текст ввода сохранён
-        miss = client.get("/stats?lines=zzz", follow_redirects=True).get_data(
-            as_text=True)
-        assert "не найдено: «zzz»" in miss
-        assert 'name="lines" value="zzz"' in miss
-    print("stats lines picker rewrite: OK")
-
-
-def test_stats_lines_canonical_url():
-    """Все токены разобрались — адрес канонический (id); с промахом — текст остаётся."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # Имя в адресе → редирект на id
-        resp = client.get("/stats?lines=Beta")
-        assert resp.status_code == 302, "нет канонизации адреса"
-        assert "lines=beta" in resp.headers["Location"], resp.headers["Location"]
-
-        # Прочие параметры страницы сохраняются
-        keep = client.get("/stats?lines=Beta&period=30&filter=all")
-        assert "period=30" in keep.headers["Location"]
-        assert "filter=all" in keep.headers["Location"]
-
-        # Канонический адрес редиректа не вызывает
-        stable = client.get("/stats?lines=beta")
-        assert stable.status_code == 200, "редирект зациклился"
-
-        # Неразобранный токен — редиректа нет, текст пользователя не теряется
-        raw = client.get("/stats?lines=zzz")
-        assert raw.status_code == 200, "редирект снёс бы текст пользователя"
-        assert 'name="lines" value="zzz"' in raw.get_data(as_text=True)
-    print("stats lines canonical url: OK")
-
-
-def test_stats_lines_preset_composition():
-    """Указатели «Топ-5»/«Топ-10» подписаны составом набора."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/stats").get_data(as_text=True)
-        assert "lines-preset-list" in html, "нет списка состава указателей"
-        assert 'class="lines-preset-name">Топ-5</span> Alpha · Beta' in html, (
-            "состав «Топ-5» не подписан"
-        )
-        assert 'class="lines-preset-name">Топ-10</span> Alpha · Beta' in html, (
-            "состав «Топ-10» не подписан"
-        )
-    print("stats lines preset composition: OK")
-
-
-def test_stats_models_resolve():
-    """Эндпоинт разбора: статус по каждому токену, кандидаты, чипы, предупреждения."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        resp = client.get("/stats/models/resolve?q=Beta")
-        assert resp.status_code == 200
-        data = json.loads(resp.get_data(as_text=True))
-        assert data["ids"] == ["beta"]
-        assert data["chips"][0]["kind"] == "model"
-        assert data["chips"][0]["name"] == "Beta"
-        assert data["warnings"] == []
-
-        amb = json.loads(
-            client.get("/stats/models/resolve?q=a").get_data(as_text=True)
-        )
-        assert amb["ids"] == []
-        assert amb["tokens"][0]["status"] == "ambiguous"
-        assert len(amb["tokens"][0]["candidates"]) == 3
-        assert amb["chips"][0]["kind"] == "problem"
-        assert any("неоднозначно" in w for w in amb["warnings"])
-
-        miss = json.loads(
-            client.get("/stats/models/resolve?q=zzz").get_data(as_text=True)
-        )
-        assert miss["tokens"][0]["status"] == "not-found"
-        assert miss["warnings"] == ["не найдено: «zzz»"]
-
-        # Кандидаты последнего токена — для подсказок в поле
-        cand = json.loads(
-            client.get("/stats/models/resolve?q=zzz,Al").get_data(as_text=True)
-        )
-        assert cand["tokens"][-1]["candidates"][0]["name"] == "Alpha"
-    print("stats models resolve: OK")
-
-
-def test_wave6_stats_deltas_and_opposition():
-    """Волна 6: «Взлёты и падения» без «остывших», «Сила оппозиции» прочерки."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/stats").get_data(as_text=True)
-        assert "Взлёты и падения" in html
-        assert 'class="delta-sum delta-up">+20' in html
-        assert 'class="delta-sum delta-down">-20' in html
-        assert "Остывшие" not in html, "список «остывшие» вернулся"
-        assert "остывшие" not in html, "список «остывшие» вернулся"
-
-        opp = html.split('id="opposition"', 1)[1]
-        assert '<a href="/model/alpha">Alpha</a>' in opp
-        assert "<td>1220</td>" in opp and "<td>1180</td>" in opp
-        assert "<td>1200</td>" in opp, "средний ELO соперников"
-        assert "—" not in opp
-
-        # Пустой журнал: окна пустые, оппозиция — прочерки
-        _write(paths["journal"], "")
-        data_cache.clear()
-        empty = client.get("/stats").get_data(as_text=True)
-        assert "Нет применённых матчей." in empty
-        assert "delta-empty" not in empty, "окна не показаны — карточка пуста"
-        assert "delta-sum" not in empty, "роста и падения нет"
-        opp_empty = empty.split('id="opposition"', 1)[1]
-        assert opp_empty.count("—") == 4, "модели без игр — прочерки"
-    print("wave6 stats deltas and opposition: OK")
-
-
-def _profile_journal() -> str:
-    """Три матча alpha>beta, gamma>alpha, beta>gamma со снэпшотами реплея."""
-    elo_map = {
-        "alpha": elo.DEFAULT_ELO, "beta": elo.DEFAULT_ELO,
-        "gamma": elo.DEFAULT_ELO,
-    }
-    games = {"alpha": 0, "beta": 0, "gamma": 0}
-    plan = [
-        (("alpha", "beta"), "a"),
-        (("alpha", "gamma"), "b"),
-        (("beta", "gamma"), "a"),
-    ]
-    lines: list[str] = []
-    for seq, ((a, b), winner) in enumerate(plan, start=1):
-        before_a, before_b = elo_map[a], elo_map[b]
-        s_a, s_b = (1.0, 0.0) if winner == "a" else (0.0, 1.0)
-        e_a = elo.expected_score(before_a, before_b)
-        new_a, new_b = elo.update_elo(
-            before_a, elo.k_factor(games[a]), s_a, e_a,
-            before_b, elo.k_factor(games[b]), s_b, 1.0 - e_a,
-        )
-        elo_map[a], elo_map[b] = new_a, new_b
-        games[a] += 1
-        games[b] += 1
-        lines.append(json.dumps({
-            "version": elo.VERDICT_VERSION,
-            "seq": seq,
-            "task": "T-001",
-            "matchup": f"T-001/{seq:03d}",
-            "model_a": a,
-            "model_b": b,
-            "model_a_id": a,
-            "model_b_id": b,
-            "winner": winner,
-            "date": "2026-01-02",
-            "recorded_at": f"2026-01-02T10:{seq:02d}:00+03:00",
-            "elo": {
-                a: {"before": before_a, "after": new_a, "delta": new_a - before_a},
-                b: {"before": before_b, "after": new_b, "delta": new_b - before_b},
-            },
-        }, ensure_ascii=False))
-    return "\n".join(lines) + "\n"
-
-
-def _replay_journal(
-    plan: list[tuple[str, str, str, str]], start_seq: int = 1,
-) -> str:
-    """Журнал по плану (model_a, model_b, winner, day) со снэпшотами реплея.
-
-    Модели стартуют с 1200 и нулём игр — план не должен продолжать уже
-    сыгранную историю.
-    """
-    elo_map: dict[str, int] = {}
-    games: dict[str, int] = {}
-    lines: list[str] = []
-    for seq, (a, b, winner, day) in enumerate(plan, start=start_seq):
-        before_a = elo_map.setdefault(a, elo.DEFAULT_ELO)
-        before_b = elo_map.setdefault(b, elo.DEFAULT_ELO)
-        games.setdefault(a, 0)
-        games.setdefault(b, 0)
-        s_a, s_b = (1.0, 0.0) if winner == "a" else (0.0, 1.0)
-        e_a = elo.expected_score(before_a, before_b)
-        new_a, new_b = elo.update_elo(
-            before_a, elo.k_factor(games[a]), s_a, e_a,
-            before_b, elo.k_factor(games[b]), s_b, 1.0 - e_a,
-        )
-        elo_map[a], elo_map[b] = new_a, new_b
-        games[a] += 1
-        games[b] += 1
-        lines.append(json.dumps({
-            "version": elo.VERDICT_VERSION,
-            "seq": seq,
-            "task": "T-001",
-            "matchup": f"T-001/{seq:03d}",
-            "model_a": a,
-            "model_b": b,
-            "model_a_id": a,
-            "model_b_id": b,
-            "winner": winner,
-            "date": day,
-            "recorded_at": f"{day}T10:{seq % 60:02d}:00+03:00",
-            "elo": {
-                a: {"before": before_a, "after": new_a, "delta": new_a - before_a},
-                b: {"before": before_b, "after": new_b, "delta": new_b - before_b},
-            },
-        }, ensure_ascii=False))
-    return "\n".join(lines) + "\n"
 
 
 def test_wave4_profile():
@@ -2971,32 +1619,11 @@ def test_wave4_profile():
     print("wave4 profile: OK")
 
 
-def test_wave5_history_title():
-    """Волна 5: заголовок вкладки истории несёт число записей выборки."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/history").get_data(as_text=True)
-        assert "<title>История — 1 запись — ELO Benchmark</title>" in html
-
-        one = client.get("/history?model=alpha").get_data(as_text=True)
-        assert "<title>История — 1 запись — ELO Benchmark</title>" in one
-
-        empty = client.get("/history?model=gamma").get_data(as_text=True)
-        assert "<title>История — 0 записей — ELO Benchmark</title>" in empty
-    print("wave5 history title: OK")
-
-
 def test_wave5_chart_links():
     """Волна 5: графики кликабельны — «Рейтинг»/A2 и точки профиля."""
     with _temp_storage():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
-
-        html = client.get("/stats").get_data(as_text=True)
-        assert '<a href="/model/alpha" class="dist-link">' in html
-        assert 'class="chart-line-hit"' in html and 'href="/model/beta"' in html
 
         model = client.get("/model/alpha").get_data(as_text=True)
         assert 'class="chart-dot-link"' not in model, "графика ELO на профиле больше нет"
@@ -3004,9 +1631,6 @@ def test_wave5_chart_links():
         saved = bool(server.app.config.get("READ_ONLY"))
         server.app.config["READ_ONLY"] = True
         try:
-            ro = client.get("/stats").get_data(as_text=True)
-            assert 'class="dist-link"' in ro, "бары «Рейтинга» без ссылок"
-            assert 'class="chart-line-hit"' in ro, "линии A2 без ссылок"
             ro_model = client.get("/model/alpha").get_data(as_text=True)
             assert 'class="chart-dot-link"' not in ro_model, "точек графика на профиле нет"
         finally:
@@ -3039,51 +1663,6 @@ def test_filter_settings_trigger():
         state = client.get("/?view=highlight&chips=elo").get_data(as_text=True)
         assert "Настройки фильтра — подсветка · чипы по ELO" in state
     print("filter settings trigger: OK")
-
-
-def test_history_row_grid_markup():
-    """Строка ленты: колонки сетки, стороны помечены, вложенных div нет."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/history").get_data(as_text=True)
-        rows = re.findall(r'<div class="history-item[^"]*"[^>]*>.*?</div>', html, re.S)
-        assert rows, "строки ленты не отрендерены"
-        row = rows[0]
-
-        # Стороны участников и их блоки счёта помечены data-side.
-        assert 'class="history-side" data-side="a"' in row
-        assert 'class="history-side" data-side="b"' in row
-        assert 'class="history-elo-group" data-side="a"' in row
-        assert 'class="history-elo-group" data-side="b"' in row
-
-        # Кластер метаданных: исход, дата, чип пары, действие аннулирования.
-        assert 'class="history-meta"' in row
-        i_meta = row.index('class="history-meta"')
-        assert i_meta < row.index('class="outcome')
-        assert row.index('class="outcome') < row.index('class="history-date"')
-        assert row.index('class="history-date"') < row.index('class="matchup-chip"')
-
-        # Счёт каждой стороны стоит в разметке после своего блока моделей.
-        assert row.index('class="history-side" data-side="a"') < row.index(
-            'class="history-elo-group" data-side="a"')
-        assert row.index('class="history-elo-group" data-side="a"') < row.index(
-            'class="history-elo-group" data-side="b"')
-
-        # Полное имя модели — в подсказке ссылки (название усекается).
-        assert re.search(r'class="history-model-link" href="[^"]*" title="[^"]+"', row)
-
-        # Внутри строки нет вложенных div — по ней режет регулярка экспорта.
-        assert row.count("<div") == 1, "в строке ленты появился вложенный div"
-
-        # Страница задачи: бейджа таска нет, строка помечена модификатором.
-        task_html = client.get("/task/T-001").get_data(as_text=True)
-        task_rows = re.findall(r'<div class="history-item[^"]*"[^>]*>.*?</div>', task_html, re.S)
-        assert task_rows, "вердикты таска не отрендерены"
-        assert "history-item-no-task" in task_rows[0]
-        assert "badge-task" not in task_rows[0]
-    print("history row grid markup: OK")
 
 
 def test_history_row_grid_css():
@@ -3121,40 +1700,6 @@ def test_history_row_grid_css():
     print("history row grid css: OK")
 
 
-def test_history_caption_divider():
-    """Разделитель «·» выводится только вместе с подписью модели."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        def row_of(html: str) -> str:
-            found = re.findall(r'<div class="history-item[^"]*"[^>]*>.*?</div>', html, re.S)
-            assert found, "лента не отрендерена"
-            return found[0]
-
-        # Подпись и разделитель «·» появляются и исчезают вместе —
-        # независимо от того, какое значение у параметра подписей.
-        for url in ("/history", "/history?captions=show", "/history?captions=hide",
-                    "/history?captions=lol"):
-            row = row_of(client.get(url).get_data(as_text=True))
-            assert ("model-caption" in row) == ("history-divider" in row), \
-                f"{url}: разделитель и подпись разошлись"
-
-        # По умолчанию подписи видны; скрываются только явным captions=hide.
-        shown = row_of(client.get("/history").get_data(as_text=True))
-        assert "model-caption" in shown and "history-divider" in shown
-        hidden = row_of(client.get("/history?captions=hide").get_data(as_text=True))
-        assert "model-caption" not in hidden and "history-divider" not in hidden
-
-        # Настройка не теряется при переходе на следующую страницу ленты.
-        _write(paths["journal"], _history_journal(540))
-        data_cache.clear()
-        paged = client.get("/history?captions=hide").get_data(as_text=True)
-        assert re.search(r'href="/history\?page=2[^"]*captions=hide"', paged), \
-            "пагинация сбрасывает скрытие подписей"
-    print("history caption divider: OK")
-
-
 def _caption_inputs(html: str) -> list[str]:
     """Все поля с именем `captions` (флажок панели и скрытые копии)."""
     return re.findall(r'<input[^>]*\bname="captions"[^>]*>', html)
@@ -3190,8 +1735,7 @@ def test_caption_toggle_server():
         assert "подписи скрыты" in hidden_page, "бейдж не сообщает о скрытии"
 
         # Ссылка «Сбросить» сохраняет состояние флажка.
-        history = page("/history?captions=hide")
-        assert 'href="/history?captions=hide"' in history, "«Сбросить» вернул подписи"
+        assert 'href="/?captions=hide"' in hidden_page, "«Сбросить» вернул подписи"
 
         # Hidden-поля отдельных форм страницы сохраняют состояние.
         settings = page("/settings?captions=hide")
@@ -3224,18 +1768,12 @@ def test_caption_hidden_per_page():
             ("/", "model-caption"),
             ("/add", "model-caption"),
             ("/settings", "model-caption"),
-            ("/history", "model-caption"),
-            ("/stats", "dist-caption"),
         ):
             assert marker in page(url), f"{url}: подпись не выведена по умолчанию"
             assert marker not in page(f"{url}?captions=hide"), f"{url}: подпись не скрылась"
 
-        # Страница задачи: блока «Фильтр» нет — подписи не гасятся.
-        task_page = page("/task/T-001")
-        assert "Проект: Benchmark" in task_page, "подпись проекта страницы задачи пропала"
-        assert '<span class="model-caption">T-001</span>' in task_page, \
-            "идентификатор таски не выведен"
-        assert "Dev · Prov · Harness" in task_page, "подпись модели на странице задачи пропала"
+        # Страницы задачи нет (удалена в V2, фаза 2 шаг 4).
+        assert client.get("/task/T-001").status_code == 404
 
         # Экспорт — это данные, а не вид: колонки подписи остаются.
         csv = client.get("/export/rating.csv?captions=show").get_data(as_text=True)
@@ -3260,56 +1798,29 @@ if __name__ == "__main__":
     test_routes_smoke()
     test_version_badge()
     test_merge_history_feed_unit()
-    test_void_route()
-    test_history_voided_feed()
-    test_verdict_context_and_actions()
     test_pair_hints_island()
-    test_wave2_integration_scenario()
     test_caption_contrast_tokens()
     test_tables_scope_col()
     test_pagination_items_window()
-    test_history_pagination_widget()
-    test_settings_queue_pagination()
     test_rec_alternatives()
     test_rematch_count_unit()
     test_summary_line()
     test_progress_card_states()
     test_progress_card_counts_unanswered_models()
-    test_wave3_history_filters()
     test_sort_tags_by_elo_uses_full_registry()
     test_facet_chip_availability()
-    test_wave3_history_row_anchor()
-    test_wave3_history_controls()
     test_wave3_rating_search_sort()
     test_archive_section_search()
     test_rating_momentum_indicator()
     test_live_search_main_contract()
-    test_live_search_history_fragment()
-    test_live_search_history_pagination()
     test_wave3_export_routes()
     test_wave3_read_only_degrade()
-    test_wave4_task_page()
-    test_wave4_task_verdicts_pagination()
-    test_wave4_task_links()
-    test_wave6_stats_rating()
-    test_wave6_stats_pagination()
-    test_wave6_stats_lines_picker()
-    test_stats_elo_calendar_axis()
-    test_stats_lines_unresolved_empty_state()
-    test_stats_lines_picker_rewrite()
-    test_stats_lines_canonical_url()
-    test_stats_lines_preset_composition()
-    test_stats_models_resolve()
-    test_wave6_stats_deltas_and_opposition()
     test_wave4_profile()
-    test_wave5_history_title()
     test_wave5_chart_links()
     test_filter_settings_trigger()
     test_filter_miss_opacity_tokens()
     test_main_highlight_dimming()
-    test_history_row_grid_markup()
     test_history_row_grid_css()
-    test_history_caption_divider()
     test_caption_toggle_server()
     test_caption_hidden_per_page()
     print("\nALL DATA CACHE TESTS PASSED")
