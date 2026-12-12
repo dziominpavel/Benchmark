@@ -1549,6 +1549,7 @@ def rating_selection(index_data: dict, filter_mode: str, developer_sel: set,
         ext = m["external"] or {}
         ext_cats = ext.get("categories") or {}
         m["ext_personal"] = ext.get("personal")
+        m["ext_frozen"] = bool(ext.get("frozen"))
         for key in CATEGORY_KEYS:
             m[f"ext_{key}"] = ext_cats.get(key)
 
@@ -1936,7 +1937,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                   {% if m.caption %}<div class="model-caption">{{ m.caption }}</div>{% endif %}
                 </td>
                 <td>{{ m.elo }}</td>
-                <td>{{ format_external_score(m.ext_personal) }}</td>
+                <td>{{ format_external_score(m.ext_personal) }}{% if m.ext_frozen %} <span class="hint">ушла из AA</span>{% endif %}</td>
                 <td>{{ format_external_score(m.ext_coding) }}</td>
                 <td>{{ format_external_score(m.ext_knowledge) }}</td>
                 <td>{{ format_external_score(m.ext_general) }}</td>
@@ -2301,6 +2302,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
       <div class="stat-card"><div class="stat-value">{{ format_external_score(detail.external.categories.general) }}</div><div class="stat-label">General</div></div>
     </div>
     <div class="hint">Официальный AA Index: {{ detail.external.aa_index }} · effort: {{ detail.external.effort_used }} · Personal Index {{ external_meta.personal_index_version }} (AA v{{ external_meta.aa_index_version }}) · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}</div>
+    {% if detail.external.frozen %}<div class="hint">ушла из AA · последнее значение от {{ detail.external.last_seen_at[:10] if detail.external.last_seen_at else '—' }} · AA Index v{{ detail.external.aa_index_version }}</div>{% endif %}
     <ul>
       <li>FrontierCode-AA 2.0 (вес 30): {{ format_external_score(external_evals.get('frontier_code')) }}</li>
       <li>Terminal-Bench 4.1 (вес 20): {{ format_external_score(external_evals.get('terminal_bench')) }}</li>

@@ -5,13 +5,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 from external_rating import (
+    EXPECTED_AA_INDEX_VERSION,
+    OFFICIAL_WEIGHTS_BY_AA_VERSION,
+    append_history_if_changed,
     build_external_section,
     briefcase_norm,
+    briefcase_norm_unclipped,
+    external_digest,
+    load_history_last_seen,
     parse_aa_map,
     personal_and_categories,
     validate_evaluations,
 )
 from sync_aa import build_snapshot, parse_model_page
+
+V = EXPECTED_AA_INDEX_VERSION
 
 # Живые подоценки AA (headline effort), сняты со страниц моделей.
 FABLE_EVALS = {
@@ -41,26 +49,28 @@ DEEPSEEK_EVALS = {
 
 
 def test_briefcase_norm():
-    norm = briefcase_norm(65, FABLE_EVALS)
+    norm = briefcase_norm(65, FABLE_EVALS, V)
     assert abs(norm - 65.87) < 0.05, f"Fable briefcase_norm: {norm}"
-    norm = briefcase_norm(32, DEEPSEEK_EVALS)
+    norm = briefcase_norm(32, DEEPSEEK_EVALS, V)
     assert abs(norm - 50.86) < 0.05, f"DeepSeek briefcase_norm: {norm}"
     # кламп в 0..100
     zeros = {k: 0 for k in FABLE_EVALS}
     zeros["aa_briefcase"] = 1500
-    assert briefcase_norm(100, zeros) == 100
-    assert briefcase_norm(0, FABLE_EVALS) == 0
+    assert briefcase_norm(100, zeros, V) == 100
+    assert briefcase_norm(0, FABLE_EVALS, V) == 0
+    # неклемпнутая версия уходит далеко за 100 на нулях при индексе 100
+    assert briefcase_norm_unclipped(100, zeros, V) > 100
     print("briefcase_norm: OK")
 
 
 def test_personal_and_categories():
-    personal, cats, _ = personal_and_categories(FABLE_EVALS, 65)
+    personal, cats, _ = personal_and_categories(FABLE_EVALS, 65, V)
     assert abs(personal - 56.49) < 0.05, f"Fable personal: {personal}"
     assert abs(cats["coding"] - 53.92) < 0.05, f"Fable coding: {cats}"
     assert abs(cats["knowledge"] - 61.42) < 0.05, f"Fable knowledge: {cats}"
     assert abs(cats["general"] - 53.53) < 0.05, f"Fable general: {cats}"
 
-    personal, cats, _ = personal_and_categories(DEEPSEEK_EVALS, 32)
+    personal, cats, _ = personal_and_categories(DEEPSEEK_EVALS, 32, V)
     assert abs(personal - 37.40) < 0.05, f"DeepSeek personal: {personal}"
     assert abs(cats["coding"] - 29.80) < 0.05, f"DeepSeek coding: {cats}"
     print("personal_and_categories: OK")
@@ -69,7 +79,7 @@ def test_personal_and_categories():
 def test_missing_eval_is_null():
     evals = dict(FABLE_EVALS)
     del evals["hle_diamond"]
-    personal, cats, bnorm = personal_and_categories(evals, 65)
+    personal, cats, bnorm = personal_and_categories(evals, 65, V)
     assert personal is None and bnorm is None, (personal, bnorm)
     assert all(v is None for v in cats.values()), cats
     problems = validate_evaluations(evals, 65)
@@ -118,6 +128,33 @@ def test_build_external_section():
     empty = build_external_section(["cursor-fable-x"], None, aa_map)
     assert empty["fetched_at"] is None
     assert empty["models"]["cursor-fable-x"]["personal"] is None
+    assert empty["models"]["cursor-fable-x"]["frozen"] is False
+
+    frozen_snapshot = {
+        "fetched_at": "2026-12-12T00:00:00+00:00",
+        "aa_index_version": V,
+        "models": {
+            "claude-fable-5-2": {
+                "effort_used": "max",
+                "aa_index": 65,
+                "evaluations": FABLE_EVALS,
+                "frozen": True,
+                "last_seen_at": "2026-12-11T00:00:00+00:00",
+                "aa_index_version": V,
+            }
+        },
+    }
+    frozen_section = build_external_section(["cursor-fable-x"], frozen_snapshot, aa_map)
+    frozen_model = frozen_section["models"]["cursor-fable-x"]
+    assert frozen_model["frozen"] is True
+    assert frozen_model["last_seen_at"] == "2026-12-11T00:00:00+00:00"
+    assert frozen_model["aa_index_version"] == V
+    assert abs(frozen_model["personal"] - 56.49) < 0.05
+
+    unknown_snapshot = dict(snapshot, aa_index_version="9.9")
+    unknown_section = build_external_section(["cursor-fable-x"], unknown_snapshot, aa_map)
+    assert unknown_section["aa_index_version"] == "9.9"
+    assert unknown_section["models"]["cursor-fable-x"]["personal"] is None
     print("build_external_section: OK")
 
 
@@ -165,6 +202,233 @@ def test_parse_model_page_and_snapshot_validation():
     print("parse_model_page/build_snapshot: OK")
 
 
+def test_version_pin_and_unknown_version():
+    assert V == "5.0.2"
+    assert V in OFFICIAL_WEIGHTS_BY_AA_VERSION, "pin обязан быть ключом карты весов"
+    entry = {"effort_used": "max", "aa_index": 65, "aa_index_version": "6.0.0",
+             "evaluations": dict(FABLE_EVALS)}
+    try:
+        build_snapshot({"slug-x": entry}, "2026-12-11T00:00:00+00:00")
+        raise AssertionError("build_snapshot обязан упасть на чужой версии AA")
+    except ValueError as exc:
+        assert "5.0.2" in str(exc) and "6.0.0" in str(exc), exc
+    extra = dict(FABLE_EVALS, new_benchmark=10)
+    assert any("new_benchmark" in p for p in validate_evaluations(extra, 65))
+    personal, cats, bnorm = personal_and_categories(FABLE_EVALS, 65, "9.9")
+    assert personal is None and bnorm is None
+    assert all(v is None for v in cats.values())
+    print("version_pin/unknown_version: OK")
+
+
+def test_clipping_warning_sync():
+    import contextlib
+    import io
+    import tempfile
+    import sync_aa
+
+    page = (
+        "Artificial Analysis Intelligence Index v5.0.2 includes 9 evaluations. "
+        "Model X scores 100 (max). Artificial Analysis has evaluated Model X "
+        "(Max, Default Fallback) on the following benchmarks. "
+        "AA-Briefcase v1.1 (1500) AutomationBench-AA (0%) GDP.pdf (0%) "
+        "FrontierCode-AA 2.0 (0%) Terminal-Bench 4.1 (0%) "
+        "Terminal-Bench-Science 0.1 (0%) CritPt v2 (Hard Subset) (0%) "
+        "AA-Omniscience v1.1 Accuracy (0%) "
+        "AA-Omniscience v1.1 Non-Hallucination Rate (0%) HLE-Diamond (0%)"
+    )
+    original = sync_aa.fetch_page
+    sync_aa.fetch_page = lambda slug, timeout=30.0: page
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            map_path = tmp_path / "aa_map.yaml"
+            map_path.write_text(
+                "models:\n  model-x:\n    aa_slug: slug-x\n", encoding="utf-8"
+            )
+            snap_path = tmp_path / "aa_snapshot.json"
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = sync_aa.main([
+                    "--map", str(map_path),
+                    "--snapshot", str(snap_path),
+                    "--history", str(tmp_path / "aa_history.jsonl"),
+                ])
+            assert code == 0, stderr.getvalue()
+            assert "WARNING slug-x" in stderr.getvalue(), stderr.getvalue()
+            assert snap_path.exists()
+    finally:
+        sync_aa.fetch_page = original
+    print("clipping_warning_sync: OK")
+
+
+def _page_for_score(score: int) -> str:
+    e = FABLE_EVALS
+    return (
+        "Artificial Analysis Intelligence Index v5.0.2 includes 9 evaluations. "
+        f"Model scores {score} (max). Artificial Analysis has evaluated Model "
+        "(Max, Default Fallback) on the following benchmarks. "
+        f"AA-Briefcase v1.1 ({int(e['aa_briefcase'])}) "
+        f"AutomationBench-AA ({e['automation_bench']}%) GDP.pdf ({e['gdp_pdf']}%) "
+        f"FrontierCode-AA 2.0 ({e['frontier_code']}%) "
+        f"Terminal-Bench 4.1 ({e['terminal_bench']}%) "
+        f"Terminal-Bench-Science 0.1 ({e['terminal_bench_science']}%) "
+        f"CritPt v2 (Hard Subset) ({e['critpt_hard']}%) "
+        f"AA-Omniscience v1.1 Accuracy ({e['omniscience_accuracy']}%) "
+        f"AA-Omniscience v1.1 Non-Hallucination Rate ({e['omniscience_non_hallucination']}%) "
+        f"HLE-Diamond ({e['hle_diamond']}%)"
+    )
+
+
+def test_history_and_freeze_sync():
+    import contextlib
+    import io
+    import json
+    import tempfile
+    import urllib.error
+    import sync_aa
+
+    # --- загрузчик истории: slug только в ранней строке находится
+    with tempfile.TemporaryDirectory() as tmp:
+        hist = Path(tmp) / "aa_history.jsonl"
+        m1 = {"slug-a": {"aa_index": 1}, "slug-b": {"aa_index": 2}}
+        m2 = {"slug-a": {"aa_index": 3}}
+        assert append_history_if_changed(m1, V, "2026-01-01T00:00:00+00:00", hist)
+        assert append_history_if_changed(m2, V, "2026-01-02T00:00:00+00:00", hist)
+        assert not append_history_if_changed(m2, V, "2026-01-03T00:00:00+00:00", hist)
+        last_seen = load_history_last_seen(hist)
+        assert last_seen["slug-a"]["aa_index"] == 3
+        assert last_seen["slug-b"]["aa_index"] == 2
+        assert last_seen["slug-b"]["last_seen_at"] == "2026-01-01T00:00:00+00:00"
+        # only= ограничивает набор slug
+        only_b = load_history_last_seen(hist, only={"slug-b"})
+        assert set(only_b) == {"slug-b"}
+
+    # Битые и не-object строки истории не роняют ни загрузчик, ни append;
+    # append сравнивает с последней валидной строкой — дубля не пишет.
+    with tempfile.TemporaryDirectory() as tmp:
+        hist = Path(tmp) / "aa_history.jsonl"
+        hist.write_text(
+            '{"fetched_at": "2026-01-01T00:00:00+00:00", "aa_index_version": "5.0.2", '
+            '"models": {"slug-a": {"aa_index": 1}}}\n'
+            "123\n"
+            "не json\n"
+            '{"models": [1, 2]}\n',
+            encoding="utf-8",
+        )
+        seen = load_history_last_seen(hist)
+        assert seen["slug-a"]["aa_index"] == 1, seen
+        same = {"slug-a": {"aa_index": 1}}
+        assert not append_history_if_changed(same, V, "2026-01-02T00:00:00+00:00", hist)
+
+    def http_error(code: int):
+        return urllib.error.HTTPError("https://example.invalid/x", code, "err", {}, None)
+
+    def run_sync(tmp_path, dispatch, *extra):
+        original = sync_aa.fetch_page
+
+        def fake_fetch(slug, timeout=30.0):
+            value = dispatch[slug]
+            if isinstance(value, Exception):
+                raise value
+            return value
+
+        sync_aa.fetch_page = fake_fetch
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = sync_aa.main([
+                    "--map", str(tmp_path / "aa_map.yaml"),
+                    "--snapshot", str(tmp_path / "aa_snapshot.json"),
+                    "--history", str(tmp_path / "aa_history.jsonl"),
+                    *extra,
+                ])
+            return code, out.getvalue(), err.getvalue()
+        finally:
+            sync_aa.fetch_page = original
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        (tmp_path / "aa_map.yaml").write_text(
+            "models:\n  model-a:\n    aa_slug: slug-a\n"
+            "  model-b:\n    aa_slug: slug-b\n",
+            encoding="utf-8",
+        )
+        snap_path = tmp_path / "aa_snapshot.json"
+        hist_path = tmp_path / "aa_history.jsonl"
+
+        code, _, _ = run_sync(tmp_path, {"slug-a": _page_for_score(60), "slug-b": _page_for_score(61)})
+        assert code == 0
+        snap1 = json.loads(snap_path.read_text(encoding="utf-8"))
+        assert "frozen" not in snap1["models"]["slug-b"]
+        first_fetched = snap1["fetched_at"]
+
+        code, _, _ = run_sync(tmp_path, {"slug-a": _page_for_score(62), "slug-b": http_error(404)})
+        assert code == 0
+        snap2 = json.loads(snap_path.read_text(encoding="utf-8"))
+        frozen_b = snap2["models"]["slug-b"]
+        assert frozen_b["frozen"] is True
+        assert frozen_b["last_seen_at"] == first_fetched, frozen_b
+        assert frozen_b["aa_index_version"] == V
+        assert frozen_b["evaluations"] == snap1["models"]["slug-b"]["evaluations"]
+        assert snap2["models"]["slug-a"]["aa_index"] == 62
+        assert len(hist_path.read_text(encoding="utf-8").strip().splitlines()) == 2
+
+        # повторный sync с --skip-if-unchanged: снимок и история не меняются
+        before = snap_path.read_bytes()
+        code, _, _ = run_sync(
+            tmp_path,
+            {"slug-a": _page_for_score(62), "slug-b": http_error(404)},
+            "--skip-if-unchanged",
+        )
+        assert code == 0
+        assert snap_path.read_bytes() == before
+        assert len(hist_path.read_text(encoding="utf-8").strip().splitlines()) == 2
+
+        # модель вернулась в AA — заморозка снята
+        code, _, _ = run_sync(tmp_path, {"slug-a": _page_for_score(62), "slug-b": _page_for_score(63)})
+        assert code == 0
+        snap4 = json.loads(snap_path.read_text(encoding="utf-8"))
+        assert "frozen" not in snap4["models"]["slug-b"]
+        assert snap4["models"]["slug-b"]["aa_index"] == 63
+
+        # все ушли — sync остановлен, снимок не тронут
+        before = snap_path.read_bytes()
+        code, _, err = run_sync(tmp_path, {"slug-a": http_error(404), "slug-b": http_error(410)})
+        assert code == 1 and snap_path.read_bytes() == before, err
+
+    # 404 без последнего значения и 403 — фатальны, снимка нет
+    for dispatch in ({"slug-x": http_error(404)}, {"slug-x": http_error(403)}):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "aa_map.yaml").write_text(
+                "models:\n  model-x:\n    aa_slug: slug-x\n", encoding="utf-8"
+            )
+            code, _, _ = run_sync(tmp_path, dispatch)
+            assert code == 1, dispatch
+            assert not (tmp_path / "aa_snapshot.json").exists()
+    print("history_and_freeze_sync: OK")
+
+
+def test_external_digest_crlf_canonical():
+    """Дайджест не зависит от CRLF/LF: Windows working tree vs Linux CI."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        snap_lf = tmp_path / "snap_lf.json"
+        snap_crlf = tmp_path / "snap_crlf.json"
+        map_lf = tmp_path / "map_lf.yaml"
+        map_crlf = tmp_path / "map_crlf.yaml"
+        snap_lf.write_bytes(b'{"models": {}}\n')
+        snap_crlf.write_bytes(b'{"models": {}}\r\n')
+        map_lf.write_bytes(b"models: {}\n")
+        map_crlf.write_bytes(b"models: {}\r\n")
+        assert external_digest(snap_lf, map_lf) == external_digest(snap_crlf, map_crlf)
+        snap_crlf.write_bytes(b'{"models": {"x": {}}}\r\n')
+        assert external_digest(snap_lf, map_lf) != external_digest(snap_crlf, map_crlf)
+    print("external_digest CRLF canonical: OK")
+
+
 if __name__ == "__main__":
     test_briefcase_norm()
     test_personal_and_categories()
@@ -172,4 +436,8 @@ if __name__ == "__main__":
     test_parse_aa_map()
     test_build_external_section()
     test_parse_model_page_and_snapshot_validation()
+    test_version_pin_and_unknown_version()
+    test_clipping_warning_sync()
+    test_history_and_freeze_sync()
+    test_external_digest_crlf_canonical()
     print("test_external: ALL OK")

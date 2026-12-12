@@ -4,7 +4,9 @@ name: sync-external
 # external-rating, change benchmark-v2-personal-index). Провайдер фазы 1 —
 # публичные страницы моделей AA, ключ не нужен; секрет/доступы не используются.
 # Коммит — только если данные источника изменились (sync_aa.py
-# --skip-if-unchanged сравнивает модели и версию индекса, fetched_at не в счёт).
+# --skip-if-unchanged сравнивает модели и версию индекса, fetched_at не в счёт):
+# пересобирается index.json, коммитятся снапшот, история и индекс вместе
+# (change v2-mirror-freshness — свежесть зеркала без ручной перегенерации).
 
 on:
   schedule:
@@ -28,14 +30,15 @@ jobs:
           enable-cache: true
       - name: Синхронизация снапшота AA
         run: uv run python tools/sync_aa.py --skip-if-unchanged
-      - name: Коммит снапшота при изменениях
+      - name: Генерация индекса и коммит при изменениях
         run: |
-          if git diff --quiet -- data/external/aa_snapshot.json; then
-            echo "Снапшот AA не изменился — коммит не нужен."
+          if git diff --quiet -- data/external/aa_snapshot.json data/external/aa_history.jsonl; then
+            echo "Снапшот и история AA не изменились — коммит не нужен."
             exit 0
           fi
+          uv run python tools/elo.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/external/aa_snapshot.json
-          git commit -m "chore(external): обновить снапшот AA"
+          git add data/external/aa_snapshot.json data/external/aa_history.jsonl data/index.json
+          git commit -m "chore(external): обновить снапшот AA и индекс"
           git push

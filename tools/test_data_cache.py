@@ -292,6 +292,36 @@ def test_key_changes_per_file():
     print("2.1 key changes per file: OK")
 
 
+def test_data_key_external_digest():
+    """Внешний дайджест — последний элемент ключа; [0] остаётся журнальным."""
+    import external_rating
+
+    with _temp_storage():
+        with tempfile.TemporaryDirectory() as tmp:
+            snap = Path(tmp) / "aa_snapshot.json"
+            amap = Path(tmp) / "aa_map.yaml"
+            snap.write_text('{"models": {}}', encoding="utf-8")
+            amap.write_text("models: {}\n", encoding="utf-8")
+            old_snap, old_map = external_rating.SNAPSHOT_PATH, external_rating.AA_MAP_PATH
+            try:
+                external_rating.SNAPSHOT_PATH = snap
+                external_rating.AA_MAP_PATH = amap
+                data_cache.clear()
+                key1 = data_cache.data_key()
+                assert key1[0] == elo.matchups_digest(), "первый элемент — дайджест журнала"
+                assert key1[-1] == external_rating.external_digest()
+                snap.write_text('{"models": {"x": {}}}', encoding="utf-8")
+                key2 = data_cache.data_key()
+                assert key2 != key1, "правка снапшота не изменила ключ"
+                assert key2[0] == key1[0], "журнальный элемент не должен прыгать"
+                assert key2[-1] != key1[-1]
+            finally:
+                external_rating.SNAPSHOT_PATH = old_snap
+                external_rating.AA_MAP_PATH = old_map
+                data_cache.clear()
+    print("data_key external digest: OK")
+
+
 def test_builder_runs_once():
     with _temp_storage() as paths:
         calls: list[str] = []
@@ -3464,6 +3494,7 @@ def test_caption_hidden_per_page():
 
 if __name__ == "__main__":
     test_key_changes_per_file()
+    test_data_key_external_digest()
     test_builder_runs_once()
     test_clear_resets()
     test_parallel_cached_single_build()

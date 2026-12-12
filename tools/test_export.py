@@ -45,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import data_cache
 import elo
 import export_web
+import external_rating
 import lookups
 import server
 
@@ -916,6 +917,72 @@ def test_export_filter_facets():
     print("export filter facets: OK")
 
 
+def test_export_frozen_fresh_snapshot():
+    """Замороженная модель: остров f=1 и подпись; новый снапшот без
+    перегенерации индекса подхватывается экспортом без записи файла."""
+    evals = {
+        "aa_briefcase": 1500, "automation_bench": 50, "gdp_pdf": 50,
+        "frontier_code": 50, "terminal_bench": 50, "terminal_bench_science": 50,
+        "critpt_hard": 50, "omniscience_accuracy": 50,
+        "omniscience_non_hallucination": 50, "hle_diamond": 50,
+    }
+
+    def write_snap(path: Path, frozen: bool) -> None:
+        entry = {"effort_used": "max", "aa_index": 50, "evaluations": evals}
+        if frozen:
+            entry.update({
+                "frozen": True,
+                "last_seen_at": "2026-01-01T00:00:00+00:00",
+                "aa_index_version": "5.0.2",
+            })
+        path.write_text(json.dumps({
+            "fetched_at": "2026-01-02T00:00:00+00:00",
+            "aa_index_version": "5.0.2",
+            "models": {"slug-alpha": entry},
+        }), encoding="utf-8")
+
+    with _temp_storage() as paths:
+        tmp = paths["tmp"]
+        amap = tmp / "aa_map.yaml"
+        amap.write_text("models:\n  alpha:\n    aa_slug: slug-alpha\n", encoding="utf-8")
+        snap = tmp / "aa_snapshot.json"
+        write_snap(snap, frozen=False)
+        old_snap, old_map = external_rating.SNAPSHOT_PATH, external_rating.AA_MAP_PATH
+        try:
+            external_rating.SNAPSHOT_PATH = snap
+            external_rating.AA_MAP_PATH = amap
+            data_cache.clear()
+            with tempfile.TemporaryDirectory(prefix="bench_frozen_") as out:
+                with _read_only():
+                    assert export_web.main(["--out", out]) == 0
+                index = (Path(out) / "index.html").read_text(encoding="utf-8")
+                island = _island_of(index, "mirror-models")
+                assert island["alpha"]["x"]["f"] == 0, island["alpha"]["x"]
+                assert island["alpha"]["x"]["p"] is not None
+                assert "ушла из AA" not in index
+            assert not paths["index"].exists(), "экспорт не должен писать index.json"
+
+            # Новый снапшот (замороженная запись) без перегенерации индекса
+            write_snap(snap, frozen=True)
+            with tempfile.TemporaryDirectory(prefix="bench_frozen2_") as out:
+                with _read_only():
+                    assert export_web.main(["--out", out]) == 0
+                root = Path(out)
+                index = (root / "index.html").read_text(encoding="utf-8")
+                island = _island_of(index, "mirror-models")
+                assert island["alpha"]["x"]["f"] == 1, island["alpha"]["x"]
+                assert "ушла из AA" in index
+                profile = (root / "model" / "alpha" / "index.html").read_text(encoding="utf-8")
+                assert "ушла из AA" in profile
+                assert "последнее значение от 2026-01-01" in profile
+            assert not paths["index"].exists(), "экспорт не должен писать index.json"
+        finally:
+            external_rating.SNAPSHOT_PATH = old_snap
+            external_rating.AA_MAP_PATH = old_map
+            data_cache.clear()
+    print("export frozen/fresh snapshot: OK")
+
+
 if __name__ == "__main__":
     test_read_only_two_modes()
     test_read_only_inert_controls()
@@ -932,4 +999,5 @@ if __name__ == "__main__":
     test_export_filter_facets()
     test_check_output_violations()
     test_export_history_threshold_warning()
+    test_export_frozen_fresh_snapshot()
     print("\nALL EXPORT TESTS PASSED")

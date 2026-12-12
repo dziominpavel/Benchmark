@@ -54,6 +54,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from external_rating import (  # noqa: E402
     _unquote,
     build_external_section,
+    canonical_bytes,
+    external_digest,
     load_aa_map,
     load_snapshot,
     write_json_atomic,
@@ -203,8 +205,10 @@ def _canonical_journal_bytes(raw: bytes) -> bytes:
     режиме и может оставить смешанные окончания. Дайджест не должен зависеть
     от этого: иначе index.json, пересчитанный на Windows, «устаревает» при
     checkout на Linux и CI падает на `elo.py --check`.
+    Реализация — в листовом `external_rating.canonical_bytes`
+    (обратный импорт цикличен: elo импортирует external_rating).
     """
-    return raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return canonical_bytes(raw)
 
 
 def matchups_digest() -> str:
@@ -893,6 +897,7 @@ def generate_index() -> dict:
         "version": 2,
         "updated": date.today().isoformat(),
         "matchups_digest": matchups_digest(),
+        "external_digest": external_digest(),
         "models": models_out,
         "tasks": tasks_info,
         "matchups_summary": matchups_summary,
@@ -1383,6 +1388,10 @@ def is_index_stale(idx: dict | None = None, digest: str | None = None) -> bool:
     if digest is None:
         digest = matchups_digest()
     if idx.get("matchups_digest") != digest:
+        return True
+
+    # Внешний контур: снапшот/карта изменились без перегенерации — устарел
+    if idx.get("external_digest") != external_digest():
         return True
 
     models = load_models_yaml()

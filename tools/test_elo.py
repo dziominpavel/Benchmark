@@ -482,6 +482,7 @@ def test_index_stale_registry_fields():
         "version": 2,
         "updated": "2026-01-01",
         "matchups_digest": elo_mod.matchups_digest(),
+        "external_digest": elo_mod.external_digest(),
         "models": {
             "m": {"name": "M", "developer": "Anthropic", "provider": "Cursor",
                   "harness": "Cursor", "added": "2026-01-01",
@@ -497,6 +498,16 @@ def test_index_stale_registry_fields():
             elo_mod.MODELS_PATH, elo_mod.INDEX_PATH = mp, ip
 
             mp.write_text(models_yaml, encoding="utf-8")
+            ip.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+            assert elo_mod.is_index_stale() is False
+
+            # Внешний дайджест: чужое значение и отсутствие поля — устарел
+            stale_ext = dict(cache, external_digest="bogus")
+            ip.write_text(json.dumps(stale_ext, ensure_ascii=False), encoding="utf-8")
+            assert elo_mod.is_index_stale() is True
+            missing_ext = {k: v for k, v in cache.items() if k != "external_digest"}
+            ip.write_text(json.dumps(missing_ext, ensure_ascii=False), encoding="utf-8")
+            assert elo_mod.is_index_stale() is True
             ip.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
             assert elo_mod.is_index_stale() is False
 

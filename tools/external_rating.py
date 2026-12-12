@@ -10,15 +10,22 @@ external-rating, change benchmark-v2-personal-index).
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
 PERSONAL_INDEX_VERSION = "p1"
 
+# Закреплённая версия Intelligence Index AA: sync останавливается при
+# любом отклонении (fail-closed) — владелец после ревью изменений AA
+# обновляет эту константу и карту весов ниже.
+EXPECTED_AA_INDEX_VERSION = "5.0.2"
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 EXTERNAL_DIR = BASE_DIR / "data" / "external"
 SNAPSHOT_PATH = EXTERNAL_DIR / "aa_snapshot.json"
 AA_MAP_PATH = EXTERNAL_DIR / "aa_map.yaml"
+HISTORY_PATH = EXTERNAL_DIR / "aa_history.jsonl"
 
 # Ключи снапшота: 9 оценок AA, Omniscience — две подоценки (10 ключей).
 # Percent-оценки 0..100, aa_briefcase — Elo.
@@ -36,18 +43,20 @@ EVALUATION_KEYS = (
 )
 PERCENT_KEYS = tuple(k for k in EVALUATION_KEYS if k != "aa_briefcase")
 
-# Официальные веса Intelligence Index v5 (для residual-нормировки Briefcase).
-OFFICIAL_WEIGHTS = {
-    "aa_briefcase": 0.15,
-    "automation_bench": 0.05,
-    "gdp_pdf": 0.05,
-    "frontier_code": 0.15,
-    "terminal_bench": 0.10,
-    "terminal_bench_science": 0.15,
-    "critpt_hard": 0.10,
-    "omniscience_accuracy": 0.10,
-    "omniscience_non_hallucination": 0.05,
-    "hle_diamond": 0.10,
+# Официальные веса Intelligence Index по версиям AA (для residual-нормировки Briefcase).
+OFFICIAL_WEIGHTS_BY_AA_VERSION = {
+    "5.0.2": {
+        "aa_briefcase": 0.15,
+        "automation_bench": 0.05,
+        "gdp_pdf": 0.05,
+        "frontier_code": 0.15,
+        "terminal_bench": 0.10,
+        "terminal_bench_science": 0.15,
+        "critpt_hard": 0.10,
+        "omniscience_accuracy": 0.10,
+        "omniscience_non_hallucination": 0.05,
+        "hle_diamond": 0.10,
+    },
 }
 
 # Веса Personal Index p1 (проценты, сумма 100).
@@ -74,19 +83,36 @@ def _clip(value: float, low: float = 0.0, high: float = 100.0) -> float:
     return max(low, min(high, value))
 
 
-def briefcase_norm(aa_index: float, evaluations: dict) -> float:
-    """Residual-нормировка AA-Briefcase (публикуется только как Elo)."""
+def official_weights(aa_version: str | None) -> dict | None:
+    """Официальные веса версии AA или None, если версия не в карте."""
+    if aa_version is None:
+        return None
+    return OFFICIAL_WEIGHTS_BY_AA_VERSION.get(str(aa_version))
+
+
+def briefcase_norm_unclipped(aa_index: float, evaluations: dict, aa_version: str | None) -> float:
+    """Residual-нормировка AA-Briefcase без клемпа (canary для sync)."""
+    weights = official_weights(aa_version)
+    if weights is None:
+        raise ValueError(f"неизвестная версия AA: {aa_version}")
     others = sum(
-        OFFICIAL_WEIGHTS[k] * float(evaluations[k])
+        weights[k] * float(evaluations[k])
         for k in EVALUATION_KEYS
         if k != "aa_briefcase"
     )
-    return _clip((float(aa_index) - others) / OFFICIAL_WEIGHTS["aa_briefcase"])
+    return (float(aa_index) - others) / weights["aa_briefcase"]
+
+
+def briefcase_norm(aa_index: float, evaluations: dict, aa_version: str | None) -> float:
+    """Residual-нормировка AA-Briefcase (публикуется только как Elo), клемп 0..100."""
+    return _clip(briefcase_norm_unclipped(aa_index, evaluations, aa_version))
 
 
 def validate_evaluations(evaluations: dict, aa_index) -> list[str]:
     """Проблемы вектора подоценок; пустой список = валиден."""
     problems: list[str] = []
+    for key in sorted(set(evaluations) - set(EVALUATION_KEYS)):
+        problems.append(f"неожиданная подоценка {key}")
     if aa_index is None or not (0 <= float(aa_index) <= 100):
         problems.append(f"aa_index вне 0..100: {aa_index!r}")
     for key in EVALUATION_KEYS:
@@ -106,16 +132,22 @@ def validate_evaluations(evaluations: dict, aa_index) -> list[str]:
     return problems
 
 
-def personal_and_categories(evaluations: dict, aa_index):
+def personal_and_categories(evaluations: dict, aa_index, aa_version: str | None):
     """(personal, categories, briefcase_norm) или (None, null-категории, None).
 
-    Любая отсутствующая подоценка -> null без импутации.
+    Любая отсутствующая подоценка или версия AA вне карты весов ->
+    null без импутации. Версия обязательна: веса residual берутся
+    по версии именно этой записи.
     """
     null_cats = {key: None for key in CATEGORY_KEYS}
-    if aa_index is None or any(evaluations.get(k) is None for k in EVALUATION_KEYS):
+    if (
+        aa_index is None
+        or official_weights(aa_version) is None
+        or any(evaluations.get(k) is None for k in EVALUATION_KEYS)
+    ):
         return None, null_cats, None
     ev = {k: float(evaluations[k]) for k in EVALUATION_KEYS}
-    bnorm = briefcase_norm(aa_index, ev)
+    bnorm = briefcase_norm(aa_index, ev, aa_version)
     ev["aa_briefcase"] = bnorm
     personal = sum(PERSONAL_WEIGHTS[k] * ev[k] for k in EVALUATION_KEYS) / 100.0
     categories = {
@@ -182,6 +214,133 @@ def load_snapshot(path: Path | None = None) -> dict | None:
         return None
 
 
+def canonical_bytes(raw: bytes) -> bytes:
+    """Приводит байты к канонической форме (переводы строк → LF).
+
+    Git хранит текстовые файлы с LF, но в working tree на Windows они
+    получают CRLF (`core.autocrlf=true`). Дайджест не должен зависеть
+    от этого: иначе значение, посчитанное на Windows, «устаревает» при
+    checkout на Linux (прецедент — журнал вердиктов в elo.py).
+    """
+    return raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
+def hash_file_into(hasher, path: Path, *, canonical: bool = False) -> None:
+    """Обновляет хэшер содержимым файла; отсутствующий — пустой сегмент."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        data = b""
+    hasher.update(canonical_bytes(data) if canonical else data)
+
+
+def file_sha256(path: Path, *, canonical: bool = False) -> str:
+    """sha256 содержимого файла; отсутствующий — sha256 пустых данных."""
+    h = hashlib.sha256()
+    hash_file_into(h, path, canonical=canonical)
+    return h.hexdigest()
+
+
+def record_aa_version(entry: dict, snapshot_version=None):
+    """Версия AA записи: своя (замороженная) или верхнего уровня снимка."""
+    return entry.get("aa_index_version") or snapshot_version
+
+
+def external_digest(
+    snapshot_path: Path | None = None, aa_map_path: Path | None = None
+) -> str:
+    """sha256 канонических байтов снапшота AA и таблицы соответствий.
+
+    Канонизация к LF обязательна: дайджест персистится в index.json и
+    должен совпадать между Windows (CRLF в working tree) и Linux CI.
+    Отсутствующий файл — пустой сегмент.
+    """
+    h = hashlib.sha256()
+    for path in (snapshot_path or SNAPSHOT_PATH, aa_map_path or AA_MAP_PATH):
+        hash_file_into(h, path, canonical=True)
+    return h.hexdigest()
+
+
+def _iter_history_records(path: Path):
+    """Поток валидных dict-строк истории; битые и не-object строки пропускаются."""
+    try:
+        fh = path.open("r", encoding="utf-8")
+    except OSError:
+        return
+    with fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                yield obj
+
+
+def load_history_last_seen(path: Path | None = None, only: set[str] | None = None) -> dict:
+    """Последнее fetch-значение по slug во всём файле истории.
+
+    Возвращает готовые поля записи снимка с `last_seen_at` и
+    `aa_index_version` строки. Поздние строки ушедшую модель не
+    содержат — сканируется весь файл, а не только последняя строка;
+    `only` ограничивает набор slug (sync запрашивает только ушедшие).
+    """
+    result: dict = {}
+    for obj in _iter_history_records(path or HISTORY_PATH):
+        models = obj.get("models")
+        if not isinstance(models, dict):
+            continue
+        for slug, entry in models.items():
+            if only is not None and slug not in only:
+                continue
+            if not isinstance(entry, dict):
+                continue
+            result[slug] = {
+                "effort_used": entry.get("effort_used"),
+                "aa_index": entry.get("aa_index"),
+                "evaluations": entry.get("evaluations", {}),
+                "last_seen_at": obj.get("fetched_at"),
+                "aa_index_version": obj.get("aa_index_version"),
+            }
+    return result
+
+
+def append_history_if_changed(
+    fetched_models: dict,
+    aa_index_version: str,
+    fetched_at: str,
+    path: Path | None = None,
+) -> bool:
+    """Дописывает строку истории, если fetch-часть изменилась. True — дописана.
+
+    Сравнение — с последней валидной строкой (битые/не-object строки
+    пропускаются общим парсером, дубль при битой последней строке не пишется).
+    """
+    path = path or HISTORY_PATH
+    last: dict | None = None
+    for obj in _iter_history_records(path):
+        if isinstance(obj.get("models"), dict):
+            last = obj
+    if (
+        last is not None
+        and last.get("models") == fetched_models
+        and last.get("aa_index_version") == aa_index_version
+    ):
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = {
+        "fetched_at": fetched_at,
+        "aa_index_version": aa_index_version,
+        "models": fetched_models,
+    }
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+    return True
+
+
 def write_json_atomic(path: Path, payload, *, indent=2, sort_keys=False,
                       trailing_newline=False, mkdir=False) -> None:
     """Атомарная запись JSON (tmp + replace) — единый путь для
@@ -223,6 +382,9 @@ def _null_entry() -> dict:
         "aa_index": None,
         "effort_used": None,
         "briefcase_norm": None,
+        "frozen": False,
+        "last_seen_at": None,
+        "aa_index_version": None,
     }
 
 
@@ -248,8 +410,9 @@ def build_external_section(model_ids, snapshot: dict | None, aa_map: dict) -> di
             section["models"][mid] = _null_entry()
             continue
         evaluations = entry.get("evaluations", {})
+        entry_version = record_aa_version(entry, section["aa_index_version"])
         personal, categories, bnorm = personal_and_categories(
-            evaluations, entry.get("aa_index")
+            evaluations, entry.get("aa_index"), entry_version
         )
         section["models"][mid] = {
             "personal": personal,
@@ -257,5 +420,8 @@ def build_external_section(model_ids, snapshot: dict | None, aa_map: dict) -> di
             "aa_index": entry.get("aa_index"),
             "effort_used": entry.get("effort_used"),
             "briefcase_norm": bnorm,
+            "frozen": bool(entry.get("frozen")),
+            "last_seen_at": entry.get("last_seen_at"),
+            "aa_index_version": entry_version,
         }
     return section

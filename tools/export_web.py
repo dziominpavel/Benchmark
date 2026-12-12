@@ -370,7 +370,7 @@ def build_models_island(index_data: dict, island_id: str) -> str:
 
     Компактные ключи: n — имя, c — подпись, e — Elo, g — игры, s — статус,
     d — разработчик, p — провайдер, h — харнесс, x — внешний рейтинг
-    объектом {p: personal, c: coding, k: knowledge, g: general}
+    объектом {p: personal, c: coding, k: knowledge, g: general, f: frozen 1/0}
     (null — нет данных AA, порядок ключей задаёт EXTERNAL_SORT_KEYS).
     `</` экранируется, чтобы JSON не оборвал script-блок.
     """
@@ -393,6 +393,7 @@ def build_models_island(index_data: dict, island_id: str) -> str:
                 "c": ext_cats.get("coding"),
                 "k": ext_cats.get("knowledge"),
                 "g": ext_cats.get("general"),
+                "f": 1 if ext.get("frozen") else 0,
             },
         }
     data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
