@@ -1,5 +1,5 @@
-/* filter-panel.js — закрытие поповера «Настройки фильтра» (change
- * filter-settings-trigger).
+/* filter-panel.js — закрытие раскрывающихся блоков (details) кликом вне и Escape.
+ * Обслуживает блок «Как считается итоговый балл» на главной.
  *
  * Подключается и в live-консоли, и в статическом слепке (shell.html), поэтому
  * работает одинаково в обоих режимах. Прогрессивное улучшение: <details>
@@ -29,5 +29,5 @@
     });
   }
 
-  document.querySelectorAll("details.filter-settings").forEach(init);
+  document.querySelectorAll("details.about-block").forEach(init);
 })();

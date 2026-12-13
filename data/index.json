@@ -1,499 +1,75 @@
 {
   "version": 3,
   "updated": "2026-12-13",
-  "external_digest": "fe92512a5374cc1bd1e83af52319c8f9c9e219776cc8b11c16f76862bb4dafba",
+  "external_digest": "ab9248e90fd5edba86b25db41e953ab240f0a224a25ae8415197ba2597b8f8c4",
   "models": {
-    "codex-gpt-5-6-terra-09-2026": {
-      "name": "GPT-5.6-Terra High 09-2026",
-      "developer": "OpenAI",
-      "provider": "OpenAI",
-      "harness": "Codex",
-      "added": "2026-09-08",
-      "status": "archived"
-    },
-    "cursor-composer-2-5": {
-      "name": "Composer 2.5",
-      "developer": "SpaceXAI",
-      "provider": "Cursor",
-      "harness": "Cursor",
-      "added": "2026-09-05",
-      "status": "active"
-    },
-    "cursor-fable-5-1-1m-max": {
+    "claude-fable-5-1": {
       "name": "Claude Fable 5.1 1M Max",
-      "developer": "Anthropic",
-      "provider": "Cursor",
-      "harness": "Cursor",
-      "added": "2026-09-06",
-      "status": "active"
+      "added": "2026-09-06"
     },
-    "cursor-fable-5-2-max-grok-4-7-tail": {
-      "name": "Claude Fable 5.2 Max + Grok 4.7 (композит)",
-      "developer": "Anthropic",
-      "provider": "Cursor",
-      "harness": "Cursor",
-      "added": "2026-11-10",
-      "status": "active"
-    },
-    "cursor-gemini-3-8-flash-high": {
-      "name": "Gemini 3.8 Flash High",
-      "developer": "Google",
-      "provider": "Cursor",
-      "harness": "Cursor",
-      "added": "2026-09-06",
-      "status": "active"
-    },
-    "cursor-gemini-4-neon-1m-extra-high": {
-      "name": "Gemini 4 Neon 1M Extra High",
-      "developer": "Google",
-      "provider": "Cursor",
-      "harness": "Cursor",
-      "added": "2026-12-07",
-      "status": "active"
-    },
-    "cursor-grok-4-6": {
-      "name": "Grok 4.6 Extra High",
-      "developer": "SpaceXAI",
-      "provider": "Cursor",
-      "harness": "Cursor",
-      "added": "2026-09-05",
-      "status": "active"
-    },
-    "cursor-grok-4-6-low": {
-      "name": "Grok 4.6 Low",
-      "developer": "SpaceXAI",
-      "provider": "Cursor",
-      "harness": "Cursor",
-      "added": "2026-09-06",
-      "status": "active"
-    },
-    "cursor-kimi-k3-max": {
-      "name": "Kimi K3 Max",
-      "developer": "Moonshot AI",
-      "provider": "Cursor",
-      "harness": "Cursor",
-      "added": "2026-09-06",
-      "status": "active"
-    },
-    "cursor-sonnet-5-5-1m-max": {
-      "name": "Claude Sonnet 5.5 1M Max",
-      "developer": "Anthropic",
-      "provider": "Cursor",
-      "harness": "Cursor",
-      "added": "2026-10-06",
-      "status": "active"
-    },
-    "devin-deepseek-v4-1-flash-max": {
-      "name": "DeepSeek V4.1 Flash Max",
-      "developer": "DeepSeek",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-11",
-      "status": "active"
-    },
-    "devin-deepseek-v4-pro-max": {
-      "name": "DeepSeek V4 Pro Max",
-      "developer": "DeepSeek",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-10",
-      "status": "active"
-    },
-    "devin-glm-5-2-high": {
-      "name": "GLM-5.2 High",
-      "developer": "Z.ai",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-05",
-      "status": "archived"
-    },
-    "devin-glm-5-3-flash-max": {
-      "name": "GLM-5.3 Flash Max",
-      "developer": "Z.ai",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-05",
-      "status": "active"
-    },
-    "devin-gpt-5-6-sol-max": {
-      "name": "GPT-5.6 Sol Max",
-      "developer": "OpenAI",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-05",
-      "status": "active"
-    },
-    "devin-gpt-6-astra-max": {
-      "name": "GPT-6 Astra Max",
-      "developer": "OpenAI",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-06",
-      "status": "active"
-    },
-    "devin-gpt-6-astra-max-2": {
-      "name": "GPT-6 Astra Low",
-      "developer": "OpenAI",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-06",
-      "status": "active"
-    },
-    "devin-kimi-k3-max": {
-      "name": "Kimi K3 Max",
-      "developer": "Moonshot AI",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-05",
-      "status": "active"
-    },
-    "devin-swe-1-7-max": {
-      "name": "SWE-1.7 Max",
-      "developer": "Cognition",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-05",
-      "status": "active"
-    },
-    "devin-swe-2-max": {
-      "name": "SWE-2 Max",
-      "developer": "Cognition",
-      "provider": "Cognition",
-      "harness": "Devin",
-      "added": "2026-09-10",
-      "status": "active"
-    },
-    "nemotron-3-ultra-free-high": {
-      "name": "Nemotron 3 Ultra Free High",
-      "developer": "NVIDIA",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-10-25",
-      "status": "archived"
-    },
-    "opencode-beam-free-max": {
-      "name": "Beam Free Max",
-      "developer": "Reflection AI",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-16",
-      "status": "archived"
-    },
-    "opencode-big-pickle": {
-      "name": "Big Pickle",
-      "developer": "Unknown",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-26",
-      "status": "active"
-    },
-    "opencode-claude-haiku-5-5-max": {
+    "claude-haiku-5-5": {
       "name": "Claude Haiku 5.5 Max",
-      "developer": "Anthropic",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-25",
-      "status": "active"
+      "added": "2026-10-25"
     },
-    "opencode-deepseek-v4-1-flash-1017-max": {
+    "claude-sonnet-5-5": {
+      "name": "Claude Sonnet 5.5 1M Max",
+      "added": "2026-10-06"
+    },
+    "deepseek-v4-1-flash-1017": {
       "name": "DeepSeek V4.1 Flash 1017 Max",
-      "developer": "DeepSeek",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-20",
-      "status": "active"
+      "added": "2026-10-15"
     },
-    "opencode-deepseek-v4-1-flash-free-max": {
-      "name": "DeepSeek V4.1 Flash Free Max",
-      "developer": "DeepSeek",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-15",
-      "status": "active"
-    },
-    "opencode-ernie-5-5-flash-preview-free-high": {
-      "name": "ERNIE 5.5 Flash Preview Free High",
-      "developer": "Baidu",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-11-11",
-      "status": "archived"
-    },
-    "opencode-fledge-alpha-free": {
-      "name": "Fledge Alpha Free Max",
-      "developer": "Unknown",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-10-02",
-      "status": "archived"
-    },
-    "opencode-flint-free": {
-      "name": "Flint Free",
-      "developer": "Recursive",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-24",
-      "status": "archived"
-    },
-    "opencode-free-model-router-20261024": {
-      "name": "Free Model Router 20261024",
-      "developer": "Anomaly",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-24",
-      "status": "archived"
-    },
-    "opencode-gemini-4-argon-high": {
+    "gemini-4-argon": {
       "name": "Gemini 4 Argon High",
-      "developer": "Google",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-15",
-      "status": "active"
+      "added": "2026-10-15"
     },
-    "opencode-glm-5-3-flash-free": {
-      "name": "GLM-5.3 Flash Free",
-      "developer": "Z.ai",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-16",
-      "status": "active"
+    "gemini-4-neon": {
+      "name": "Gemini 4 Neon 1M Extra High",
+      "added": "2026-12-07"
     },
-    "opencode-grok-4-7-xhigh": {
+    "gpt-6-astra": {
+      "name": "GPT-6 Astra Max",
+      "added": "2026-09-06"
+    },
+    "grok-4-6": {
+      "name": "Grok 4.6 Extra High",
+      "added": "2026-09-05"
+    },
+    "grok-4-7": {
       "name": "Grok 4.7 Xhigh",
-      "developer": "SpaceXAI",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-09-22",
-      "status": "active"
+      "added": "2026-09-22"
     },
-    "opencode-hy4-flash-free-high": {
-      "name": "Hy4 Flash Free High",
-      "developer": "Tencent",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-11-16",
-      "status": "active"
+    "kimi-k3": {
+      "name": "Kimi K3 Max",
+      "added": "2026-09-05"
     },
-    "opencode-hy4-preview-high": {
-      "name": "Hy4 Preview High",
-      "developer": "Tencent",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-17",
-      "status": "active"
-    },
-    "opencode-iceman-contributor-free": {
-      "name": "Iceman Contributor Free",
-      "developer": "Microsoft",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-25",
-      "status": "archived"
-    },
-    "opencode-inkling-2-small-free-max": {
-      "name": "Inkling 2 Small Free Max",
-      "developer": "Thinking Machines Lab",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-11-11",
-      "status": "active"
-    },
-    "opencode-inkling-free-max": {
-      "name": "Inkling Free Max",
-      "developer": "Thinking Machines Lab",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-10-24",
-      "status": "archived"
-    },
-    "opencode-inkling-small-free-max": {
-      "name": "Inkling Small Free Max",
-      "developer": "Thinking Machines Lab",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-10-24",
-      "status": "archived"
-    },
-    "opencode-kimi-k3-1-pro-max": {
+    "kimi-k3-1-pro": {
       "name": "Kimi K3.1 Pro Max",
-      "developer": "Moonshot AI",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-23",
-      "status": "active"
+      "added": "2026-10-23"
     },
-    "opencode-laguna-s-2-1-free": {
-      "name": "Laguna S 2.1 Free",
-      "developer": "Reflection AI",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-10-25",
-      "status": "active"
-    },
-    "opencode-laguna-xs-2-1-free": {
-      "name": "Laguna XS 2.1 Free",
-      "developer": "Reflection AI",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-10-25",
-      "status": "archived"
-    },
-    "opencode-ling-3-0-flash-fin-free": {
-      "name": "Ling 3.0 Flash Fin Free",
-      "developer": "Ant Group",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-09-22",
-      "status": "archived"
-    },
-    "opencode-ling-3-1-flash-free": {
-      "name": "Ling 3.1 Flash Free",
-      "developer": "Ant Group",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-10-02",
-      "status": "active"
-    },
-    "opencode-ling-3-2-flash-free": {
-      "name": "Ling 3.2 Flash Free",
-      "developer": "Ant Group",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-11-16",
-      "status": "active"
-    },
-    "opencode-longcat-2-5-preview-free": {
-      "name": "LongCat 2.5 Preview Free",
-      "developer": "Meituan",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-09-30",
-      "status": "archived"
-    },
-    "opencode-mimo-v2-5-free": {
-      "name": "MiMo V2.5 Free",
-      "developer": "Xiaomi",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-09-05",
-      "status": "archived"
-    },
-    "opencode-mimo-v2-6-flash-free": {
+    "mimo-v2-6-flash": {
       "name": "MiMo V2.6 Flash Free",
-      "developer": "Xiaomi",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-09-22",
-      "status": "active"
+      "added": "2026-09-22"
     },
-    "opencode-minimax-m3-1-flash-free-max": {
+    "minimax-m3-1-flash": {
       "name": "MiniMax M3.1 Flash Free Max",
-      "developer": "MiniMax",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-19",
-      "status": "active"
+      "added": "2026-10-19"
     },
-    "opencode-muse-spark-1-3-free-xhigh": {
-      "name": "Muse Spark 1.3 Free Xhigh",
-      "developer": "Meta",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-09-05",
-      "status": "active"
-    },
-    "opencode-nemotron-3-5-super-vl-free-xhigh": {
-      "name": "Nemotron 3.5 Super VL Free Xhigh",
-      "developer": "NVIDIA",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-15",
-      "status": "archived"
-    },
-    "opencode-north-mini-code-free-thinking": {
-      "name": "North Mini Code Free Thinking",
-      "developer": "Cohere",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-10-24",
-      "status": "archived"
-    },
-    "opencode-qwen3-8-max-0912-xhigh": {
-      "name": "Qwen3.8 Max 0912 Xhigh",
-      "developer": "Alibaba",
-      "provider": "Vercel AI Gateway",
-      "harness": "OpenCode",
-      "added": "2026-11-01",
-      "status": "active"
-    },
-    "opencode-qwen3-8-max-xhigh": {
+    "qwen3-8-max": {
       "name": "Qwen3.8 Max Xhigh",
-      "developer": "Alibaba",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-17",
-      "status": "active"
+      "added": "2026-10-17"
     },
-    "opencode-qwen4-max": {
+    "qwen4-max": {
       "name": "Qwen4 Max",
-      "developer": "Alibaba",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-11-16",
-      "status": "active"
-    },
-    "opencode-space-bunny-free-max": {
-      "name": "Space Bunny Free Max",
-      "developer": "MiniMax",
-      "provider": "OpenRouter",
-      "harness": "OpenCode",
-      "added": "2026-09-26",
-      "status": "archived"
-    },
-    "opencode-step-5-preview-free-high": {
-      "name": "Step 5 Preview Free High",
-      "developer": "StepFun",
-      "provider": "OpenCode Go",
-      "harness": "OpenCode",
-      "added": "2026-10-10",
-      "status": "archived"
+      "added": "2026-11-16"
     }
   },
   "external": {
     "personal_index_version": "p1",
     "aa_index_version": "5.0.2",
-    "fetched_at": "2026-12-11T20:35:29.016780+00:00",
+    "fetched_at": "2026-12-12T22:47:17.950366+00:00",
     "models": {
-      "codex-gpt-5-6-terra-09-2026": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "cursor-composer-2-5": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "cursor-fable-5-1-1m-max": {
+      "claude-fable-5-1": {
         "personal": 45.09433333333333,
         "categories": {
           "coding": 40.24,
@@ -507,287 +83,7 @@
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
-      "cursor-fable-5-2-max-grok-4-7-tail": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "cursor-gemini-3-8-flash-high": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "cursor-gemini-4-neon-1m-extra-high": {
-        "personal": 59.05483333333333,
-        "categories": {
-          "coding": 52.72,
-          "knowledge": 60.323809523809516,
-          "general": 77.21000000000001
-        },
-        "aa_index": 62,
-        "effort_used": "xhigh",
-        "briefcase_norm": 62.993333333333325,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "cursor-grok-4-6": {
-        "personal": 35.05916666666667,
-        "categories": {
-          "coding": 18.76,
-          "knowledge": 49.54761904761906,
-          "general": 55.583333333333336
-        },
-        "aa_index": 31,
-        "effort_used": "xhigh",
-        "briefcase_norm": 52.52666666666668,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "cursor-grok-4-6-low": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "cursor-kimi-k3-max": {
-        "personal": 39.269,
-        "categories": {
-          "coding": 11.58,
-          "knowledge": 82.9,
-          "general": 29.759999999999998
-        },
-        "aa_index": 50,
-        "effort_used": "max",
-        "briefcase_norm": 100.0,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "cursor-sonnet-5-5-1m-max": {
-        "personal": 55.580666666666666,
-        "categories": {
-          "coding": 51.22,
-          "knowledge": 62.0690476190476,
-          "general": 54.97666666666667
-        },
-        "aa_index": 55,
-        "effort_used": "max",
-        "briefcase_norm": 67.37666666666665,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "devin-deepseek-v4-1-flash-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "devin-deepseek-v4-pro-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "devin-glm-5-2-high": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "devin-glm-5-3-flash-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "devin-gpt-5-6-sol-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "devin-gpt-6-astra-max": {
-        "personal": 51.21883333333333,
-        "categories": {
-          "coding": 49.08,
-          "knowledge": 53.080952380952375,
-          "general": 54.00333333333333
-        },
-        "aa_index": 57,
-        "effort_used": "max",
-        "briefcase_norm": 54.41333333333333,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "devin-gpt-6-astra-max-2": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "devin-kimi-k3-max": {
-        "personal": 39.269,
-        "categories": {
-          "coding": 11.58,
-          "knowledge": 82.9,
-          "general": 29.759999999999998
-        },
-        "aa_index": 50,
-        "effort_used": "max",
-        "briefcase_norm": 100.0,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "devin-swe-1-7-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "devin-swe-2-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "nemotron-3-ultra-free-high": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-beam-free-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-big-pickle": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-claude-haiku-5-5-max": {
+      "claude-haiku-5-5": {
         "personal": 42.516333333333336,
         "categories": {
           "coding": 34.26,
@@ -801,7 +97,21 @@
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
-      "opencode-deepseek-v4-1-flash-1017-max": {
+      "claude-sonnet-5-5": {
+        "personal": 55.580666666666666,
+        "categories": {
+          "coding": 51.22,
+          "knowledge": 62.0690476190476,
+          "general": 54.97666666666667
+        },
+        "aa_index": 55,
+        "effort_used": "max",
+        "briefcase_norm": 67.37666666666665,
+        "frozen": false,
+        "last_seen_at": null,
+        "aa_index_version": "5.0.2"
+      },
+      "deepseek-v4-1-flash-1017": {
         "personal": 37.397166666666664,
         "categories": {
           "coding": 29.839999999999996,
@@ -815,77 +125,7 @@
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
-      "opencode-deepseek-v4-1-flash-free-max": {
-        "personal": 37.397166666666664,
-        "categories": {
-          "coding": 29.839999999999996,
-          "knowledge": 48.297619047619044,
-          "general": 37.15333333333333
-        },
-        "aa_index": 32,
-        "effort_used": "max",
-        "briefcase_norm": 50.85666666666666,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "opencode-ernie-5-5-flash-preview-free-high": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-fledge-alpha-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-flint-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-free-model-router-20261024": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-gemini-4-argon-high": {
+      "gemini-4-argon": {
         "personal": 49.447333333333326,
         "categories": {
           "coding": 38.66,
@@ -899,21 +139,49 @@
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
-      "opencode-glm-5-3-flash-free": {
-        "personal": null,
+      "gemini-4-neon": {
+        "personal": 59.05483333333333,
         "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
+          "coding": 52.72,
+          "knowledge": 60.323809523809516,
+          "general": 77.21000000000001
         },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
+        "aa_index": 62,
+        "effort_used": "xhigh",
+        "briefcase_norm": 62.993333333333325,
         "frozen": false,
         "last_seen_at": null,
-        "aa_index_version": null
+        "aa_index_version": "5.0.2"
       },
-      "opencode-grok-4-7-xhigh": {
+      "gpt-6-astra": {
+        "personal": 51.21883333333333,
+        "categories": {
+          "coding": 49.08,
+          "knowledge": 53.080952380952375,
+          "general": 54.00333333333333
+        },
+        "aa_index": 57,
+        "effort_used": "max",
+        "briefcase_norm": 54.41333333333333,
+        "frozen": false,
+        "last_seen_at": null,
+        "aa_index_version": "5.0.2"
+      },
+      "grok-4-6": {
+        "personal": 35.05916666666667,
+        "categories": {
+          "coding": 18.76,
+          "knowledge": 49.54761904761906,
+          "general": 55.583333333333336
+        },
+        "aa_index": 31,
+        "effort_used": "xhigh",
+        "briefcase_norm": 52.52666666666668,
+        "frozen": false,
+        "last_seen_at": null,
+        "aa_index_version": "5.0.2"
+      },
+      "grok-4-7": {
         "personal": 41.783166666666666,
         "categories": {
           "coding": 27.02,
@@ -927,91 +195,21 @@
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
-      "opencode-hy4-flash-free-high": {
-        "personal": null,
+      "kimi-k3": {
+        "personal": 14.269,
         "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
+          "coding": 11.58,
+          "knowledge": 11.471428571428572,
+          "general": 29.759999999999998
         },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
+        "aa_index": 17,
+        "effort_used": "max",
+        "briefcase_norm": 0.0,
         "frozen": false,
         "last_seen_at": null,
-        "aa_index_version": null
+        "aa_index_version": "5.0.2"
       },
-      "opencode-hy4-preview-high": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-iceman-contributor-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-inkling-2-small-free-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-inkling-free-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-inkling-small-free-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-kimi-k3-1-pro-max": {
+      "kimi-k3-1-pro": {
         "personal": 50.68583333333333,
         "categories": {
           "coding": 42.58,
@@ -1025,105 +223,7 @@
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
-      "opencode-laguna-s-2-1-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-laguna-xs-2-1-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-ling-3-0-flash-fin-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-ling-3-1-flash-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-ling-3-2-flash-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-longcat-2-5-preview-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-mimo-v2-5-free": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-mimo-v2-6-flash-free": {
+      "mimo-v2-6-flash": {
         "personal": 33.781,
         "categories": {
           "coding": 22.44,
@@ -1137,7 +237,7 @@
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
-      "opencode-minimax-m3-1-flash-free-max": {
+      "minimax-m3-1-flash": {
         "personal": 31.045333333333332,
         "categories": {
           "coding": 22.8,
@@ -1151,49 +251,7 @@
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
-      "opencode-muse-spark-1-3-free-xhigh": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-nemotron-3-5-super-vl-free-xhigh": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-north-mini-code-free-thinking": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-qwen3-8-max-0912-xhigh": {
+      "qwen3-8-max": {
         "personal": 42.38883333333333,
         "categories": {
           "coding": 29.72,
@@ -1207,21 +265,7 @@
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
-      "opencode-qwen3-8-max-xhigh": {
-        "personal": 42.38883333333333,
-        "categories": {
-          "coding": 29.72,
-          "knowledge": 53.59523809523809,
-          "general": 58.47
-        },
-        "aa_index": 34,
-        "effort_used": "headline",
-        "briefcase_norm": 59.23333333333332,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "opencode-qwen4-max": {
+      "qwen4-max": {
         "personal": 46.90133333333333,
         "categories": {
           "coding": 34.9,
@@ -1234,34 +278,6 @@
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
-      },
-      "opencode-space-bunny-free-max": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "opencode-step-5-preview-free-high": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "frozen": false,
-        "last_seen_at": null,
-        "aa_index_version": null
       }
     }
   }

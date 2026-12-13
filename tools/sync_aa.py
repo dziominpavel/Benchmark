@@ -1,15 +1,21 @@
 """Синхронизация снапшота Artificial Analysis (capability external-rating).
 
-Провайдер фазы 1 — скрапинг публичных страниц моделей AA
+Провайдер — скрапинг публичных страниц моделей AA
 (https://artificialanalysis.ai/models/<slug>): все подоценки
 headline-effort присутствуют там в FAQ-списке машиночитаемым видом.
-API-адаптер добавляется позже без изменения формата снапшота.
 
-Запуск: python tools/sync_aa.py [--map PATH] [--snapshot PATH]
+Sync также ведёт реестр моделей (`data/models.yaml`): id записи —
+AA slug напрямую. Новые модели обнаруживаются по sitemap AA:
+slug вне реестра запрашивается и добавляется в реестр и снапшот,
+только если страница отдала полный валидный набор подоценок
+закреплённой версии индекса; неполные пропускаются с предупреждением.
+Имена записей обновляются со страниц AA. Записи реестра не удаляются:
+ушедшая модель (HTTP 404/410) замораживается по последнему значению
+(история aa_history.jsonl).
+
+Запуск: python tools/sync_aa.py [--snapshot PATH] [--history PATH]
+        [--models PATH] [--no-discover]
 Невалидный ответ источника -> exit 1, существующий снапшот не трогается.
-Исключение: HTTP 404/410 страницы модели — модель ушла из AA и
-замораживается по последнему значению (история aa_history.jsonl),
-остальные модели синхронизируются.
 Секреты в снапшот не пишутся (ключ API провайдеру не нужен).
 """
 
@@ -28,14 +34,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from external_rating import (  # noqa: E402
-    AA_MAP_PATH,
     EVALUATION_KEYS,
     EXPECTED_AA_INDEX_VERSION,
     HISTORY_PATH,
     SNAPSHOT_PATH,
     append_history_if_changed,
     briefcase_norm_unclipped,
-    load_aa_map,
     load_history_last_seen,
     load_snapshot,
     official_weights,
@@ -43,9 +47,16 @@ from external_rating import (  # noqa: E402
     validate_evaluations,
     write_json_atomic,
 )
-from elo import load_models_yaml  # noqa: E402
+import elo  # noqa: E402
 
 USER_AGENT = "Benchmark-sync/1.0 (personal benchmark; contact: repository owner)"
+SITEMAP_URL = "https://artificialanalysis.ai/sitemap.xml"
+
+MODELS_HEADER = """# Реестр моделей Benchmark V2: записи ведёт tools/sync_aa.py.
+# Одна запись на модель AA: id — slug страницы AA, name — имя со страницы,
+# added — дата первого появления. Ручные правки допустимы; sync может
+# обновить name со страницы AA и добавить новые модели.
+"""
 
 PATTERNS = {
     "aa_briefcase": r"AA-Briefcase v1\.1 \((\d+)\)",
@@ -67,16 +78,51 @@ assert set(PATTERNS) == set(EVALUATION_KEYS), (
 )
 
 
-def fetch_page(slug: str, timeout: float = 30.0) -> str:
-    url = f"https://artificialanalysis.ai/models/{slug}"
+def _fetch_text(url: str, timeout: float) -> str:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read().decode("utf-8", errors="ignore")
 
 
+def fetch_page(slug: str, timeout: float = 30.0) -> str:
+    return _fetch_text(f"https://artificialanalysis.ai/models/{slug}", timeout)
+
+
+def fetch_sitemap(timeout: float = 30.0) -> str:
+    return _fetch_text(SITEMAP_URL, timeout)
+
+
+def parse_sitemap_slugs(sitemap_text: str) -> dict[str, str | None]:
+    """slug -> lastmod из sitemap AA ({} при пустом/битом входе)."""
+    result: dict[str, str | None] = {}
+    for block in re.findall(r"<url>(.*?)</url>", sitemap_text, re.S):
+        m_loc = re.search(r"<loc>https://artificialanalysis\.ai/models/([^<]+)</loc>", block)
+        if not m_loc:
+            continue
+        slug = m_loc.group(1).strip().strip("/")
+        if "/" in slug or not re.fullmatch(r"[a-z0-9][a-z0-9\-]*", slug):
+            continue
+        m_mod = re.search(r"<lastmod>([^<]+)</lastmod>", block)
+        result[slug] = m_mod.group(1).strip() if m_mod else None
+    return result
+
+
 def strip_text(page_html: str) -> str:
     text = re.sub(r"<[^>]+>", " ", page_html)
     return re.sub(r"\s+", " ", html.unescape(text))
+
+
+def parse_display_name(page_html: str, slug: str) -> str:
+    """Имя модели со страницы AA: <title> вида «<Name> Models - ...»."""
+    m = re.search(r"<title>([^<]+)</title>", page_html)
+    if m:
+        title = html.unescape(m.group(1)).strip()
+        for suffix in (" Models -", " - Intelligence", " | Artificial Analysis"):
+            if suffix in title:
+                title = title.split(suffix)[0].strip()
+        if title:
+            return title
+    return ""
 
 
 def parse_model_page(text: str, slug: str) -> dict:
@@ -172,8 +218,59 @@ def build_snapshot(entries: dict, fetched_at: str) -> dict:
     }
 
 
-def registry_ids() -> list[str]:
-    return [m["id"] for m in load_models_yaml() if m.get("id")]
+def registry_entries(path: Path | None = None) -> list[dict]:
+    """Записи реестра (id/name/added) из models.yaml."""
+    return [
+        {"id": m["id"], "name": m.get("name", ""), "added": m.get("added", "")}
+        for m in elo.load_models_yaml(path)
+        if m.get("id")
+    ]
+
+
+def _file_digest(path: Path) -> str:
+    import hashlib
+
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def format_registry(entries: list[dict]) -> str:
+    lines = [MODELS_HEADER.rstrip(), "", "models:"]
+    for e in sorted(entries, key=lambda x: x["id"]):
+        lines.append(f"  - id: {e['id']}")
+        if e.get("name"):
+            lines.append(f"    name: {e['name']}")
+        if e.get("added"):
+            lines.append(f"    added: {e['added']}")
+    return "\n".join(lines) + "\n"
+
+
+def write_registry_if_changed(
+    entries: list[dict], path: Path, expected_digest: str | None = None
+) -> bool:
+    """Перезаписывает models.yaml только при различиях с диском.
+
+    Если файл менялся с начала прогона (expected_digest не совпал) —
+    запись пропускается с предупреждением: правки владельца не затираются,
+    реестр подхватится следующим sync.
+    """
+    if expected_digest is not None and _file_digest(path) != expected_digest:
+        print(
+            f"WARNING: {path} изменился во время sync — запись реестра пропущена",
+            file=sys.stderr,
+        )
+        return False
+    current = registry_entries(path)
+    key = lambda es: sorted((e["id"], e.get("name", ""), e.get("added", "")) for e in es)
+    if key(current) == key(entries):
+        return False
+    text = format_registry(entries)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+    return True
 
 
 def write_snapshot_atomic(payload: dict, path: Path = SNAPSHOT_PATH) -> None:
@@ -217,7 +314,7 @@ def _frozen_entry(slug: str, prev_snapshot: dict | None, history_last_seen: dict
     }
 
 
-def _resolve_gone(gone, prev_snapshot, history_path, aa_map):
+def _resolve_gone(gone, prev_snapshot, history_path):
     """(замороженные записи, неразрешённые slug) для slug с HTTP 404/410.
 
     История читается только ради slug, отсутствующих в прошлом снимке,
@@ -233,22 +330,32 @@ def _resolve_gone(gone, prev_snapshot, history_path, aa_map):
     for slug in gone:
         frozen = _frozen_entry(slug, prev_snapshot, history_last_seen)
         if frozen is None:
-            ids = [mid for mid, m in aa_map.items() if m.get("aa_slug") == slug]
             unresolved.append(
-                f"{slug}: HTTP 404 и нет последнего значения "
-                f"(записи реестра: {' '.join(ids) or '—'})"
+                f"{slug}: HTTP 404 и нет последнего значения"
             )
         else:
             frozen_entries[slug] = frozen
     return frozen_entries, unresolved
 
 
+def _valid_candidate(entry: dict) -> bool:
+    """Полная валидная запись для авто-добавления новой модели."""
+    if entry.get("aa_index_version") != EXPECTED_AA_INDEX_VERSION:
+        return False
+    return not validate_evaluations(entry.get("evaluations", {}), entry.get("aa_index"))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Синхронизация снапшота AA")
-    parser.add_argument("--map", type=Path, default=AA_MAP_PATH)
     parser.add_argument("--snapshot", type=Path, default=SNAPSHOT_PATH)
     parser.add_argument("--history", type=Path, default=HISTORY_PATH)
+    parser.add_argument("--models", type=Path, default=None,
+                        help="путь к реестру (по умолчанию elo.MODELS_PATH)")
     parser.add_argument("--timeout", type=float, default=30.0)
+    parser.add_argument("--no-discover", action="store_true",
+                        help="не обнаруживать новые модели AA по sitemap")
+    parser.add_argument("--discover-limit", type=int, default=100,
+                        help="сколько кандидатов проверить за прогон (по убыванию lastmod); -1 — без ограничения")
     parser.add_argument(
         "--skip-if-unchanged",
         action="store_true",
@@ -256,11 +363,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    aa_map = load_aa_map(args.map)
-    if not aa_map:
-        print(f"ERROR: карта соответствий пуста или отсутствует: {args.map}", file=sys.stderr)
+    models_path = args.models or elo.MODELS_PATH
+    registry_digest_at_start = _file_digest(models_path)
+    reg_entries = registry_entries(models_path)
+    if not reg_entries:
+        print(f"ERROR: реестр моделей пуст или отсутствует: {models_path}", file=sys.stderr)
         return 1
-    slugs = sorted({m["aa_slug"] for m in aa_map.values()})
+    known_ids = {e["id"] for e in reg_entries}
+    slugs = sorted(known_ids)
+    today = datetime.now(timezone.utc).date().isoformat()
+
     try:
         prev_snapshot = load_snapshot(args.snapshot)
     except json.JSONDecodeError as exc:
@@ -269,14 +381,27 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         prev_snapshot = None
+    prev_models = (prev_snapshot or {}).get("models") or {}
+    prev_fetched_at = (prev_snapshot or {}).get("fetched_at") or ""
+    # Slug, попавшие в снимок раньше реестра (устаревший порядок записи):
+    # догружаем как известные, чтобы реестр не отставал от снимка.
+    orphan_slugs = sorted(set(prev_models) - known_ids)
+    if orphan_slugs:
+        for slug in orphan_slugs:
+            slugs.append(slug)
+        slugs.sort()
+        print(f"orphan slug из снимка без реестра: {' '.join(orphan_slugs)}", file=sys.stderr)
 
     entries: dict[str, dict] = {}
     gone: list[str] = []
     errors: list[str] = []
+    display_names: dict[str, str] = {}
     for slug in slugs:
         try:
-            entry = parse_model_page(strip_text(fetch_page(slug, args.timeout)), slug)
+            page_html = fetch_page(slug, args.timeout)
+            entry = parse_model_page(strip_text(page_html), slug)
             entries[slug] = entry
+            display_names[slug] = parse_display_name(page_html, slug)
             print(f"ok {slug}: aa={entry['aa_index']} effort={entry['effort_used']}")
             if official_weights(entry.get("aa_index_version")) is not None:
                 raw_norm = briefcase_norm_unclipped(
@@ -311,9 +436,50 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
+    # Обнаружение новых моделей AA (best-effort: ошибки кандидатов не фатальны).
+    new_reg_entries: list[dict] = []
+    if not args.no_discover:
+        try:
+            sitemap = parse_sitemap_slugs(fetch_sitemap(args.timeout))
+        except Exception as exc:  # noqa: BLE001
+            print(f"WARNING: sitemap недоступен, обнаружение пропущено: {exc}", file=sys.stderr)
+            sitemap = {}
+        skipped: list[str] = []
+        candidates = [
+            slug for slug in sitemap
+            if slug not in known_ids and slug not in prev_models
+        ]
+        candidates.sort(key=lambda s: sitemap.get(s) or "", reverse=True)
+        if args.discover_limit >= 0:
+            candidates = candidates[: args.discover_limit]
+        for slug in candidates:
+            lastmod = sitemap.get(slug)
+            if prev_fetched_at and lastmod and lastmod <= prev_fetched_at[:10]:
+                continue  # страница не менялась с прошлого sync — уже проверялась
+            try:
+                page_html = fetch_page(slug, args.timeout)
+                entry = parse_model_page(strip_text(page_html), slug)
+            except Exception as exc:  # noqa: BLE001 - кандидат неполон/недоступен: пропуск
+                skipped.append(f"{slug}: {exc}")
+                continue
+            if not _valid_candidate(entry):
+                skipped.append(slug)
+                continue
+            entries[slug] = entry
+            name = parse_display_name(page_html, slug) or slug
+            display_names[slug] = name
+            new_reg_entries.append({"id": slug, "name": name, "added": today})
+            print(f"new {slug}: добавлена в реестр и снапшот")
+        if skipped:
+            print(
+                f"WARNING: slug без полного набора подоценок пропущены "
+                f"({len(skipped)}): {' '.join(skipped)}",
+                file=sys.stderr,
+            )
+
     frozen_entries: dict[str, dict] = {}
     if gone:
-        frozen_entries, unresolved = _resolve_gone(gone, prev_snapshot, args.history, aa_map)
+        frozen_entries, unresolved = _resolve_gone(gone, prev_snapshot, args.history)
         if unresolved:
             for problem in unresolved:
                 print(f"ERROR {problem}", file=sys.stderr)
@@ -343,21 +509,33 @@ def main(argv: list[str] | None = None) -> int:
             print("без изменений: снапшот не перезаписан")
             return 0
 
+    # Реестр пишется раньше снимка: при сбое между записями следующий sync
+    # просто перезапросит slug из реестра, а не потеряет его в снимке без записи.
+    updated_entries = list(reg_entries)
+    by_id = {e["id"]: e for e in updated_entries}
+    for e in new_reg_entries:
+        by_id[e["id"]] = e
+    for slug, name in display_names.items():
+        if slug in by_id:
+            if name and by_id[slug].get("name") != name:
+                by_id[slug] = {**by_id[slug], "name": name}
+        else:
+            by_id[slug] = {"id": slug, "name": name or slug, "added": today}
+    updated_entries = list(by_id.values())
+    if write_registry_if_changed(updated_entries, models_path, registry_digest_at_start):
+        print(f"реестр обновлён: {models_path}")
+
     appended = append_history_if_changed(
         fetched_models, payload["aa_index_version"], fetched_at, args.history
     )
     if appended:
         print(f"история дополнена: {args.history}")
     write_snapshot_atomic(payload, args.snapshot)
-    unmapped = [mid for mid in registry_ids() if mid not in aa_map]
+
     print(
         f"снапшот записан: {args.snapshot} "
         f"(моделей AA: {len(payload['models'])}, версия индекса "
         f"{payload['aa_index_version']}, fetched_at {fetched_at})"
-    )
-    print(
-        f"без соответствия AA (Personal = null): {len(unmapped)} "
-        f"— {' '.join(unmapped)}"
     )
     return 0
 

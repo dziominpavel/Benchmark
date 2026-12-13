@@ -7,7 +7,7 @@ test_perf.py — бюджетные замеры консоли на целев�
 
   * главная и переключение фильтров — ≤0.5 с;
   * повторные запросы без изменения данных — в тех же бюджетах;
-  * `/settings` — ≤1 с;
+  * страница модели — ≤1 с;
   * пересчёт `data/index.json` — ≤1 с;
   * `elo.run_check()` (актуальность индекса) — ≤0.5 с.
 
@@ -25,6 +25,7 @@ test_perf.py — бюджетные замеры консоли на целев�
 from __future__ import annotations
 
 import gc
+import json
 import os
 import sys
 import tempfile
@@ -35,8 +36,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import data_cache
+import external_rating
 import elo
-import lookups
 import server
 
 N_MODELS = 1000
@@ -44,7 +45,7 @@ SEED = 42
 
 BUDGET_TYPICAL = 0.5      # главная/фильтры
 BUDGET_PEAK_MAIN = 1.0    # главная, холодный путь
-BUDGET_PAGE = 1.0         # /settings, пересчёт индекса
+BUDGET_PAGE = 1.0         # страница модели, пересчёт индекса
 BUDGET_CHECK = 0.5        # elo.run_check()
 
 
@@ -85,13 +86,27 @@ def _models_yaml(ids: list[str]) -> str:
         lines += [
             f"  - id: {mid}",
             f"    name: Perf Model {i:04d}",
-            f"    developer: Dev{i % 5}",
-            f"    provider: Prov{i % 3}",
-            f"    harness: Harness{i % 2}",
             "    added: 2026-01-01",
             "    status: active",
         ]
     return "\n".join(lines) + "\n"
+
+
+def _snapshot_text(ids: list[str]) -> str:
+    """Снапшот фикстуры: все синтетические модели оценены."""
+    evals = {
+        "aa_briefcase": 1600, "automation_bench": 70.0, "gdp_pdf": 20.0,
+        "frontier_code": 45.0, "terminal_bench": 55.0,
+        "terminal_bench_science": 60.0, "critpt_hard": 65.0,
+        "omniscience_accuracy": 70.0, "omniscience_non_hallucination": 45.0,
+        "hle_diamond": 70.0,
+    }
+    entry = {"effort_used": "max", "aa_index": 55, "evaluations": evals}
+    return json.dumps({
+        "fetched_at": "2026-12-11T00:00:00+00:00",
+        "aa_index_version": "5.0.2",
+        "models": {mid: entry for mid in ids},
+    }, ensure_ascii=False)
 
 
 @contextmanager
@@ -103,27 +118,22 @@ def _perf_storage():
         paths = {
             "tmp": tmp,
             "models": tmp / "models.yaml",
-            "lookups": tmp / "lookups.yaml",
+            "snapshot": tmp / "aa_snapshot.json",
             "index": tmp / "index.json",
         }
         _write(paths["models"], _models_yaml(ids))
-        _write(
-            paths["lookups"],
-            "harnesses:\n" + "".join(f"  - Harness{i}\n" for i in range(2))
-            + "developers:\n" + "".join(f"  - Dev{i}\n" for i in range(5))
-            + "providers:\n" + "".join(f"  - Prov{i}\n" for i in range(3)),
-        )
+        _write(paths["snapshot"], _snapshot_text(ids))
 
         saved = {
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
-            "lookups.LOOKUPS_PATH": lookups.LOOKUPS_PATH,
+            "external_rating.SNAPSHOT_PATH": external_rating.SNAPSHOT_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
             "server.MODELS_PATH": server.MODELS_PATH,
         }
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
-        lookups.LOOKUPS_PATH = paths["lookups"]
+        external_rating.SNAPSHOT_PATH = paths["snapshot"]
         server.INDEX_PATH = paths["index"]
         server.MODELS_PATH = paths["models"]
         data_cache.clear()
@@ -133,7 +143,7 @@ def _perf_storage():
             data_cache.clear()
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
-            lookups.LOOKUPS_PATH = saved["lookups.LOOKUPS_PATH"]
+            external_rating.SNAPSHOT_PATH = saved["external_rating.SNAPSHOT_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
             server.MODELS_PATH = saved["server.MODELS_PATH"]
 
@@ -180,10 +190,8 @@ def test_perf_budgets() -> None:
         filters = [
             ("/?filter=all", "фильтр «Все»"),
             ("/?filter=archived", "фильтр «Архивные»"),
-            ("/?developers=Dev1", "фильтр по разработчику"),
-            ("/?providers=Prov2", "фильтр по провайдеру"),
-            ("/?harnesses=Harness1", "фильтр по харнессу"),
-            ("/?view=highlight", "режим «Подсвечивать»"),
+            ("/?sort=name&dir=asc", "сортировка по имени"),
+            ("/?sort=coding&dir=desc", " сортировка по категории"),
         ]
         for url, label in filters:
             resp, dt = _timed(lambda u=url: client.get(u))
@@ -204,7 +212,7 @@ def test_perf_budgets() -> None:
         _, dt = _timed(lambda: client.get("/?q=perf-0001"))
         _check("главная, живой поиск (?q=...), повторный", dt, BUDGET_TYPICAL)
 
-        # B. Холодные главная и /settings после сброса мемо.
+        # B. Холодные главная и страница модели после сброса мемо.
         data_cache.clear()
         resp, dt = _timed(lambda: client.get("/"))
         assert resp.status_code == 200
@@ -214,12 +222,11 @@ def test_perf_budgets() -> None:
         _check("главная, повторный запрос (предел)", dt, BUDGET_TYPICAL)
 
         data_cache.clear()
-        resp, dt = _timed(lambda: client.get("/settings"))
+        resp, dt = _timed(lambda: client.get("/model/perf-0000"))
         html = resp.get_data(as_text=True)
-        assert resp.status_code == 200, f"GET /settings → {resp.status_code}"
-        assert "Очередь рекомендаций" not in html, "очередь /settings не удалена"
-        assert 'id="tasks"' not in html, "плашка тасков не удалена"
-        _check("/settings, холодная", dt, BUDGET_PAGE)
+        assert resp.status_code == 200, f"GET /model/perf-0000 → {resp.status_code}"
+        assert "Итоговый балл" in html
+        _check("страница модели, холодная", dt, BUDGET_PAGE)
 
         # C. Пересчёт индекса напрямую (генератор V2 без журнала).
         _, dt = _timed(lambda: elo.generate_index())

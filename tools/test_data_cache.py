@@ -72,7 +72,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import data_cache
 import elo
-import lookups
 import render_helpers
 import server
 
@@ -136,16 +135,35 @@ models:
 
 
 
-LOOKUPS_YAML = """\
-harnesses:
-  - Harness
-developers:
-  - Dev
-providers:
-  - Prov
-"""
 
 
+
+
+def _snapshot_fixture() -> str:
+    """Снапшот фикстуры: alpha и beta оценены, gamma в AA отсутствует."""
+    def entry(aa_index, scale):
+        evals = {
+            "aa_briefcase": 1600,
+            "automation_bench": 70.0 * scale,
+            "gdp_pdf": 20.0 * scale,
+            "frontier_code": 45.0 * scale,
+            "terminal_bench": 55.0 * scale,
+            "terminal_bench_science": 60.0 * scale,
+            "critpt_hard": 65.0 * scale,
+            "omniscience_accuracy": 70.0 * scale,
+            "omniscience_non_hallucination": 45.0 * scale,
+            "hle_diamond": 70.0 * scale,
+        }
+        return {"effort_used": "max", "aa_index": aa_index, "evaluations": evals}
+
+    return json.dumps({
+        "fetched_at": "2026-12-11T00:00:00+00:00",
+        "aa_index_version": "5.0.2",
+        "models": {
+            "alpha": entry(60, 1.0),
+            "beta": entry(50, 0.8),
+        },
+    }, ensure_ascii=False)
 
 
 def _write(path: Path, text: str) -> None:
@@ -168,22 +186,23 @@ def _temp_storage():
         paths = {
             "tmp": tmp,
             "models": tmp / "models.yaml",
-            "lookups": tmp / "lookups.yaml",
             "index": tmp / "index.json",
+            "snapshot": tmp / "aa_snapshot.json",
         }
         _write(paths["models"], MODELS_YAML)
-        _write(paths["lookups"], LOOKUPS_YAML)
+        _write(paths["snapshot"], _snapshot_fixture())
 
+        import external_rating as _er
         saved = {
+            "external_rating.SNAPSHOT_PATH": _er.SNAPSHOT_PATH,
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
-            "lookups.LOOKUPS_PATH": lookups.LOOKUPS_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
             "server.MODELS_PATH": server.MODELS_PATH,
         }
+        _er.SNAPSHOT_PATH = paths["snapshot"]
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
-        lookups.LOOKUPS_PATH = paths["lookups"]
         server.INDEX_PATH = paths["index"]
         server.MODELS_PATH = paths["models"]
         data_cache.clear()
@@ -191,9 +210,9 @@ def _temp_storage():
             yield paths
         finally:
             data_cache.clear()
+            _er.SNAPSHOT_PATH = saved["external_rating.SNAPSHOT_PATH"]
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
-            lookups.LOOKUPS_PATH = saved["lookups.LOOKUPS_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
             server.MODELS_PATH = saved["server.MODELS_PATH"]
 
@@ -204,7 +223,7 @@ def test_key_changes_per_file():
         assert data_cache.data_key() == key, "ключ должен быть стабилен без правок"
 
         # Любой управляющий файл меняет ключ (дописывание меняет размер)
-        for name in ("models", "lookups"):
+        for name in ("models",):
             path = paths[name]
             path.write_text(
                 path.read_text(encoding="utf-8") + "\n", encoding="utf-8",
@@ -215,22 +234,19 @@ def test_key_changes_per_file():
     print("2.1 key changes per file: OK")
 
 def test_data_key_external_digest():
-    """Внешний дайджест — последний элемент ключа (models, lookups, external)."""
+    """Внешний дайджест — последний элемент ключа (models, external)."""
     import external_rating
 
     with _temp_storage():
         with tempfile.TemporaryDirectory() as tmp:
             snap = Path(tmp) / "aa_snapshot.json"
-            amap = Path(tmp) / "aa_map.yaml"
             snap.write_text('{"models": {}}', encoding="utf-8")
-            amap.write_text("models: {}\n", encoding="utf-8")
-            old_snap, old_map = external_rating.SNAPSHOT_PATH, external_rating.AA_MAP_PATH
+            old_snap = external_rating.SNAPSHOT_PATH
             try:
                 external_rating.SNAPSHOT_PATH = snap
-                external_rating.AA_MAP_PATH = amap
                 data_cache.clear()
                 key1 = data_cache.data_key()
-                assert len(key1) == 3, "ключ: models, lookups, external"
+                assert len(key1) == 2, "ключ: models, external"
                 assert key1[-1] == external_rating.external_digest()
                 snap.write_text('{"models": {"x": {}}}', encoding="utf-8")
                 key2 = data_cache.data_key()
@@ -239,7 +255,6 @@ def test_data_key_external_digest():
                 assert key2[-1] != key1[-1]
             finally:
                 external_rating.SNAPSHOT_PATH = old_snap
-                external_rating.AA_MAP_PATH = old_map
                 data_cache.clear()
     print("data_key external digest: OK")
 
@@ -351,11 +366,8 @@ def test_routes_smoke():
 
         get_routes = [
             "/",
-            "/settings",
-            "/add",
             "/model/alpha",
             "/model/gamma",
-            "/edit/alpha",
         ]
         for url in get_routes:
             resp = client.get(url)
@@ -384,22 +396,11 @@ def test_routes_smoke():
         assert client.get("/stats/models/resolve").status_code == 404
         assert 'href="/stats"' not in home_html, "ссылки на аналитику в шапке нет"
 
-        # Очередь рекомендаций удалена (V2 фаза 2, шаг 4)
-        settings_html = client.get("/settings").get_data(as_text=True)
-        assert "Очередь рекомендаций" not in settings_html
-        assert "Наличие ответов" not in settings_html
-
-        # Подтверждение удаления значения справочника — на форме
-        assert 'onsubmit="return confirmDelete(this)"' in settings_html
-        assert 'data-value="Dev"' in settings_html
-        assert "function confirmDelete" in settings_html
-
-        # Подтверждение архивации модели — на форме редактирования
-        edit_html = client.get("/edit/alpha").get_data(as_text=True)
-        assert 'onsubmit="return confirmModelStatus(this)"' in edit_html
-        assert 'data-status="active"' in edit_html
-        assert 'data-name="Alpha"' in edit_html
-        assert "function confirmModelStatus" in edit_html
+        # Настроек, добавления и редактирования моделей больше нет (V2)
+        assert client.get("/settings").status_code == 404
+        assert client.get("/add").status_code == 404
+        assert client.get("/edit/alpha").status_code == 404
+        assert 'href="/settings"' not in home_html
 
         # Запись вердиктов удалена (V2 фаза 2, шаг 4): роутов нет
         assert client.post("/verdict", data={}).status_code == 404
@@ -430,26 +431,13 @@ def test_version_badge():
     with _temp_storage():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
-        for url in ("/", "/settings", "/model/alpha", "/add"):
+        for url in ("/", "/model/alpha"):
             html = client.get(url).get_data(as_text=True)
             assert version_mark in html, f"{url}: в подвале нет версии {version}"
             assert build_mark in html, f"{url}: в подвале нет сборки {build}"
             assert 'class="brand-version"' not in html, (
                 f"{url}: бейдж версии остался в шапке"
             )
-        settings = client.get("/settings").get_data(as_text=True)
-        assert 'id="about"' not in settings, (
-            "/settings: секция «О консоли» вернулась в шаблон"
-        )
-        assert 'href="#about"' not in settings, (
-            "/settings: пункт «О консоли» вернулся в локальную навигацию"
-        )
-        assert "<dt>Версия</dt>" not in settings, (
-            "/settings: пары «Версия»/«Сборка» вернулись в страницу"
-        )
-        assert "последний выпущенный релиз" not in settings, (
-            "/settings: пояснение происхождения значений вернулось в страницу"
-        )
 
         # Слепок витрины (read-only) показывает те же метаданные
         saved = bool(server.app.config.get("READ_ONLY"))
@@ -550,164 +538,12 @@ def _wcag_contrast(fg: tuple[float, float, float], bg: tuple[float, float, float
     return (l1 + 0.05) / (l2 + 0.05)
 
 
-def test_caption_contrast_tokens():
-    """Токены подписей моделей: контраст >= 4.5:1 в обеих темах (AA)."""
-    css_path = Path(__file__).resolve().parent / "static" / "css" / "console.css"
-    text = css_path.read_text(encoding="utf-8")
-    light_at = text.index('[data-theme="light"]')
-    parts = {"тёмная": text[:light_at], "светлая": text[light_at:]}
-
-    def token(part: str, name: str) -> str:
-        m = re.search(rf"{name}:\s*([^;]+);", part)
-        assert m, f"токен {name} не найден в теме"
-        return m.group(1).strip()
-
-    def rgb(value: str) -> tuple[int, int, int]:
-        assert re.fullmatch(r"#[0-9a-fA-F]{6}", value), f"не hex-цвет: {value}"
-        return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
-
-    for theme, part in parts.items():
-        surface = rgb(token(part, "--surface"))
-        muted = rgb(token(part, "--muted"))
-        alpha = float(token(part, "--caption-opacity"))
-        blended = tuple(
-            m * alpha + s * (1 - alpha) for m, s in zip(muted, surface)
-        )
-        ratio = _wcag_contrast(blended, surface)
-        assert ratio >= 4.5, f"{theme} тема: контраст подписи {ratio:.2f}:1 < 4.5:1"
-        print(f"  контраст подписи ({theme}): {ratio:.2f}:1")
-    print("1.1 caption contrast tokens: OK")
-
-
-def test_filter_miss_opacity_tokens():
-    """Степень приглушения неотобранных строк: 0.30 / 0.25, hover 0.85."""
-    css_path = Path(__file__).resolve().parent / "static" / "css" / "console.css"
-    css = css_path.read_text(encoding="utf-8")
-    light_at = css.index('[data-theme="light"]')
-    base = css[:light_at]
-
-    def token(part: str, name: str) -> str:
-        m = re.search(rf"{name}:\s*([^;]+);", part)
-        assert m, f"токен {name} не найден"
-        return m.group(1).strip()
-
-    def rule(selector: str) -> str:
-        m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
-        assert m, f"правило {selector} не найдено"
-        return m.group(1)
-
-    def opacity(selector: str) -> str:
-        m = re.search(r"opacity:\s*([^;]+);", rule(selector))
-        assert m, f"в правиле {selector} нет opacity"
-        return m.group(1).strip()
-
-    # Токены — одно значение для обеих тем (светлая наследует базовый блок).
-    assert token(base, "--filter-miss-opacity") == "0.30"
-    assert token(base, "--filter-miss-archived-opacity") == "0.25"
-
-    # Правила приглушения ссылаются на токены, hover — 0.85.
-    assert opacity("tr.filter-miss td") == "var(--filter-miss-opacity)"
-    assert opacity("tr.archived.filter-miss td") == "var(--filter-miss-archived-opacity)"
-    assert opacity(".history-item.filter-miss") == "var(--filter-miss-opacity)"
-    assert opacity("tr.filter-miss:hover td") == "0.85"
-    assert opacity("tr.archived.filter-miss:hover td") == "0.85"
-    assert opacity(".history-item.filter-miss:hover") == "0.85"
-
-    # Соседние правила не тронуты: бары графика и отобранные архивные строки.
-    assert opacity("rect.dist-pt.filter-miss") == "0.5"
-    assert opacity("tr.archived.filter-hit td") == "0.8"
-
-    # Старых литералов в правилах приглушения не осталось.
-    for selector in ("tr.filter-miss td", "tr.archived.filter-miss td",
-                     ".history-item.filter-miss"):
-        body = rule(selector)
-        assert "0.55" not in body and "0.45" not in body, selector
-    print("filter-miss opacity tokens: OK")
-
-
-def test_main_highlight_dimming():
-    """Главная: строки приглушены только когда отобрана часть строк."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        def row_heads(html: str) -> dict[str, str]:
-            heads: dict[str, str] = {}
-            for row in _rating_rows(html):
-                mid = re.search(r"/model/([\w-]+)", row)
-                if mid:
-                    heads[mid.group(1)] = row.split(">", 1)[0]
-            return heads
-
-        # (а) Отобрана часть строк: отобранные — filter-hit, прочие — filter-miss.
-        html = client.get("/?view=highlight&filter=active").get_data(as_text=True)
-        heads = row_heads(html)
-        assert heads, "строки таблицы рейтинга не отрендерены"
-        assert "filter-hit" in heads["alpha"], "отобранная строка без filter-hit"
-        assert "filter-miss" not in heads["alpha"], "отобранная строка приглушена"
-        assert "filter-miss" in heads["gamma"], "неотобранная строка не приглушена"
-        assert "filter-hit" not in heads["gamma"], "неотобранная строка подсвечена"
-
-        # (б) Поиск в подсветке не сужает состав: совпадение выделено,
-        # несовпавшие строки остаются в таблице и приглушаются.
-        html = client.get("/?q=alp&view=highlight&filter=all").get_data(
-            as_text=True
-        )
-        heads = row_heads(html)
-        assert len(_rating_rows(html)) == 3, "поиск скрыл строки в подсветке"
-        assert "filter-hit" in heads["alpha"], "совпадение не подсвечено"
-        assert "filter-miss" in heads["beta"], "несовпавшая строка не приглушена"
-        assert "filter-miss" in heads["gamma"]
-        assert (
-            'data-live-count-value>3</a> · подсвечено '
-            '<span data-live-hits-value>1</span>'
-        ) in html
-        assert 'data-live-empty="search" hidden' in html
-
-        # (в) Поиск без совпадений в подсветке: строки видны, приглушения нет,
-        # вместо пустого состояния — подпись «ничего не подсвечено».
-        html = client.get("/?q=zzz&view=highlight&filter=all").get_data(
-            as_text=True
-        )
-        assert len(_rating_rows(html)) == 3, "пустой поиск скрыл строки"
-        heads = row_heads(html)
-        for mid, head in heads.items():
-            assert "filter-hit" not in head and "filter-miss" not in head, (
-                f"{mid}: приглушение без подсвеченных строк — {head}"
-            )
-        assert "data-live-hit-hint" in html and "data-live-hit-hint hidden" not in html
-        assert 'data-live-empty="search" hidden' in html
-
-        # (г) Не отобрана ни одна строка — приглушения нет (спецификация).
-        models_yaml = ["models:"]
-        for mid in ("n01", "n02"):
-            models_yaml += [
-                f"  - id: {mid}",
-                f"    name: Model {mid}",
-                "    agent: Agent",
-                "    provider: Prov",
-                "    added: 2026-01-01",
-                "    status: active",
-            ]
-        _write(paths["models"], "\n".join(models_yaml) + "\n")
-        data_cache.clear()
-        html = client.get("/?view=highlight&filter=inactive").get_data(as_text=True)
-        heads = row_heads(html)
-        assert heads, "строки таблицы рейтинга не отрендерены"
-        for mid, head in heads.items():
-            assert "filter-hit" not in head and "filter-miss" not in head, (
-                f"{mid}: строка приглушена без отобранных — {head}"
-            )
-        assert "Ничего не подсвечено" in html, "нет подсказки о пустом отборе"
-    print("main highlight dimming: OK")
-
-
 def test_tables_scope_col():
     """Все заголовки таблиц консоли имеют scope="col"."""
     with _temp_storage() as _paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
-        for url in ("/", "/settings"):
+        for url in ("/",):
             html = client.get(url).get_data(as_text=True)
             ths = re.findall(r"<th\b[^>]*>", html)
             assert ths, f"{url}: таблиц с th не найдено"
@@ -717,7 +553,7 @@ def test_tables_scope_col():
 
 
 def test_summary_line():
-    """Единая сводка: состав, ссылки, счётчик рематчей."""
+    """Единая сводка: только число оценённых моделей и дата обновления."""
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
@@ -729,32 +565,15 @@ def test_summary_line():
 
         html = client.get("/").get_data(as_text=True)
         seg = segment(html)
-        assert (
-            'Моделей: <a href="/settings#models" data-live-count-value>2</a> из 3'
-            in seg
-        ), seg
-        assert 'Вердиктов:' not in seg, seg
-        assert "рематчей" not in seg, "рематчи в сводке не показываются"
-        assert 'Пары:' not in seg, seg
-        assert 'Таски:' not in seg, seg
+        assert 'Моделей: <span data-live-count-value>2</span>' in seg, seg
         assert "Обновлено:" in seg
+        assert "Вердиктов" not in seg, seg
+        assert "рематчей" not in seg, "рематчи в сводке не показываются"
+        assert "Пары:" not in seg, seg
+        assert "Таски:" not in seg, seg
         assert "Прогресс" not in seg, "слово «Прогресс» в сводке запрещено"
-
-        settings_html = client.get("/settings").get_data(as_text=True)
-        settings_seg = segment(settings_html)
-        assert 'Моделей: <a href="#models">2 из 3</a>' in settings_seg, settings_seg
-        assert 'Вердиктов:' not in settings_seg
-        assert "рематчей" not in settings_seg
-        assert settings_html.index("settings-nav") < settings_html.index("stats stats-summary"), (
-            "сводка должна идти после анкор-навигации"
-        )
-
-        html2 = client.get("/").get_data(as_text=True)
-        assert "(рематчей: 1)" not in segment(html2), "рематч не должен показываться на главной"
-        settings2 = client.get("/settings").get_data(as_text=True)
-        assert "(рематчей: 1)" not in segment(settings2), "рематч не должен показываться в настройках"
+        assert "/settings" not in seg, "ссылок на настройки в сводке нет"
     print("3.2 summary line: OK")
-
 
 def test_progress_card_states():
     """Плашки прогресса на главной больше нет (change v2-personal-main)."""
@@ -866,49 +685,8 @@ def _segment_label(html: str, name: str, value: str) -> str:
     return match.group(0)
 
 
-def test_facet_chip_availability():
-    """Доступность чипов зависит от статуса, других чипов и не зависит от поиска."""
-    with _temp_storage() as paths:
-        _write(paths["models"], FACET_MODELS_YAML)
-        data_cache.clear()
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/").get_data(as_text=True)
-        assert "hidden" not in _chip_label(html, "developers", "Dev")
-        assert "hidden" in _chip_label(html, "developers", "Old")
-        assert "hidden" in _chip_label(html, "providers", "Cursor")
-
-        html = client.get("/?harnesses=Codex").get_data(as_text=True)
-        assert "hidden" not in _chip_label(html, "providers", "Prov")
-        assert "hidden" in _chip_label(html, "providers", "Cursor")
-        assert "hidden" in _chip_label(html, "harnesses", "Devin")
-
-        # Выбранное значение остаётся доступным, даже если стало пустым.
-        html = client.get("/?harnesses=Codex&providers=Cursor").get_data(as_text=True)
-        assert "hidden" not in _chip_label(html, "providers", "Cursor")
-        assert 'name="providers" value="Cursor" checked' in html
-
-        # Текстовый поиск не меняет набор чипов.
-        html = client.get("/?q=alpha").get_data(as_text=True)
-        assert "hidden" in _chip_label(html, "developers", "Old")
-
-        html = client.get("/settings?harnesses=Codex").get_data(as_text=True)
-        assert "hidden" in _chip_label(html, "providers", "Cursor")
-
-        # Пустые сегменты «Показывать» приглушены, но остаются доступными.
-        html = client.get("/?harnesses=Codex").get_data(as_text=True)
-        segment = _segment_label(html, "filter", "inactive")
-        assert "segment-empty" in segment and "0 моделей" in segment
-        assert "disabled" not in segment
-        html = client.get("/?harnesses=Codex&filter=inactive").get_data(as_text=True)
-        assert 'value="inactive" checked' in html
-
-        print("facet chip availability: OK")
-
-
 def test_wave3_rating_search_sort():
-    """Волна 3: поиск `q` и сортировка таблицы рейтинга."""
+    """Волна 3: поиск `q` и сортировка таблицы рейтинга (только оценённые)."""
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
@@ -921,16 +699,12 @@ def test_wave3_rating_search_sort():
         assert 'data-live-search="local"' in html
         assert 'data-live-param="q"' in html
         assert "data-live-input" in html
-        assert 'data-live-count-value>1</a> из 3' in html
+        assert 'data-live-count-value>1</span>' in html
 
-        # Полный пул с учётом фильтра «Все»: несовпавшие строки остаются
-        # в DOM с hidden и возвращаются после очистки поля.
-        html = client.get("/?q=alph&filter=all").get_data(as_text=True)
-        assert len(_rating_rows(html)) == 1
-        assert len(_all_rating_rows(html)) == 3
-        for model_id in ("beta", "gamma"):
-            row = next(r for r in _all_rating_rows(html) if f"model/{model_id}" in r)
-            assert re.search(r"<tr\b[^>]*\bhidden\b", row), model_id
+        # Полный оценённый пул: несовпавшие строки остаются в DOM с hidden;
+        # gamma не оценена и на доске отсутствует совсем.
+        assert len(_all_rating_rows(html)) == 2
+        assert "model/gamma" not in html.split("data-live-table")[1] if "data-live-table" in html else "model/gamma" not in html
 
         # Пустой результат: таблица скрыта, пустое состояние видно.
         html = client.get("/?q=zzz").get_data(as_text=True)
@@ -939,117 +713,34 @@ def test_wave3_rating_search_sort():
         assert 'data-live-empty="search"' in html
         assert 'data-live-empty="search" hidden' not in html
 
-        # «Сбросить» переключается без перезагрузки; data-other-active
-        # сохраняет её при активном фильтре после очистки поиска.
-        html = client.get("/?q=alpha").get_data(as_text=True)
-        reset = re.search(r'<a[^>]*class="filter-reset"[^>]*>', html).group(0)
-        assert "data-live-reset" in reset and " hidden" not in reset
-        html = client.get("/?q=alpha&filter=all").get_data(as_text=True)
-        reset = re.search(r'<a[^>]*class="filter-reset"[^>]*>', html).group(0)
-        assert 'data-other-active="1"' in reset and " hidden" not in reset
-        html = client.get("/").get_data(as_text=True)
-        reset = re.search(r'<a[^>]*class="filter-reset"[^>]*>', html).group(0)
-        assert " hidden" in reset
-
-        _write(paths["models"], MODELS_YAML + """\
-  - id: delta
-    name: Delta
-    developer: Other
-    provider: Other
-    harness: Other
-    added: 2026-01-01
-    status: active
-""")
-        data_cache.clear()
-        # Комбинация с чипами разработчиков (И между группами)
-        html = client.get("/?q=elta&developers=Other").get_data(as_text=True)
-        rows = _rating_rows(html)
-        assert len(rows) == 1 and "model/delta" in rows[0]
-        html = client.get("/?q=elta&developers=Dev").get_data(as_text=True)
-        assert _rating_rows(html) == []
-        assert "Ничего не найдено по запросу" in html and "elta" in html
-        assert 'data-live-table hidden' in html
-        assert 'data-live-empty="search" hidden' not in html
-        # Подсветка: поиск не сужает список — совпадение выделено, прочие
-        # строки остаются видимыми и приглушаются.
-        html = client.get("/?q=elta&view=highlight").get_data(as_text=True)
-        assert len(_rating_rows(html)) == 4, "поиск сузил список в подсветке"
-        assert (
-            'data-live-count-value>4</a> · подсвечено '
-            '<span data-live-hits-value>1</span>'
-        ) in html
-        delta_head = next(
-            r for r in _all_rating_rows(html) if "model/delta" in r
-        ).split(">", 1)[0]
-        alpha_head = next(
-            r for r in _all_rating_rows(html) if "model/alpha" in r
-        ).split(">", 1)[0]
-        assert "filter-hit" in delta_head and "filter-miss" not in delta_head
-        assert "filter-miss" in alpha_head and "filter-hit" not in alpha_head
-        # Все строки пула несут data-search; скрытые возвращает очистка.
-        assert all("data-search=" in r for r in _all_rating_rows(html))
-
         # Невалидный sort игнорируется
         html = client.get("/?sort=hack").get_data(as_text=True)
         assert "aria-sort" not in html
-        assert len(_rating_rows(html)) == 3
+        assert len(_rating_rows(html)) == 2
 
-        # Прежде сортировка по ELO больше не поддерживается: деградация в порядок по умолчанию
+        # Сортировка по ELO больше не поддерживается: порядок по умолчанию
         html = client.get("/?sort=elo&dir=asc").get_data(as_text=True)
         rows = _rating_rows(html)
         assert "model/alpha" in rows[0], "sort=elo деградирует в порядок по умолчанию"
         assert "aria-sort" not in html
         assert 'href="/?sort=elo' not in html, "колонки ELO больше нет"
         assert 'href="/?sort=trend' not in html, "колонки «Тренд» больше нет"
-        # Сортировка по «Итоговый балл»: aria-sort и стрелка только у активной колонки
+        # Сортировка по «Итоговый балл»: aria-sort только у активной колонки
         html = client.get("/?sort=personal&dir=desc").get_data(as_text=True)
         assert html.count('aria-sort="descending"') == 1
         assert 'href="/?sort=personal&amp;dir=asc"' in html
-        assert '<span class="rank-num">—</span>' in _rating_rows(html)[0], "у неоценённых нет места"
+        # Ссылки сортировки сохраняют поиск
+        html = client.get("/?q=alpha&sort=name&dir=asc").get_data(as_text=True)
+        assert 'href="/?q=alpha&amp;sort=name&amp;dir=desc"' in html
+        assert 'href="/?q=alpha&amp;sort=personal&amp;dir=desc"' in html
 
-        # Ссылки сортировки сохраняют поиск и чипы
-        html = client.get("/?q=alpha&developers=Dev&sort=name&dir=asc").get_data(as_text=True)
-        assert 'href="/?q=alpha&amp;developers=Dev&amp;sort=name&amp;dir=desc"' in html
-        assert 'href="/?q=alpha&amp;developers=Dev&amp;sort=personal&amp;dir=desc"' in html
-
-        # По умолчанию — по месту, без aria-sort и стрелок; комбобокс подключён
+        # По умолчанию — по месту, без aria-sort и стрелок
         html = client.get("/").get_data(as_text=True)
         assert "aria-sort" not in html
         assert "sort-arrow" not in html
         assert 'id="verdictForm"' not in html, "формы вердикта на главной нет"
+        assert "Как считается итоговый балл" in html, "нет блока про итоговый балл"
     print("wave3 rating search and sort: OK")
-
-
-def test_archive_section_search():
-    """Секция «Архивные модели (N)»: поиск q сужает её, как и таблицу."""
-    with _temp_storage() as paths:
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        # Совпадение с архивной моделью: пункт виден, счётчик 1, секция открыта
-        html = client.get("/?q=gamm").get_data(as_text=True)
-        section = re.search(r'<details class="archived-section"[^>]*>', html)
-        assert section, "секция архива пропала"
-        assert " hidden" not in section.group(0), "секция скрыта при совпадении"
-        assert "Архивные модели (<span data-archived-count>1</span>)" in html
-        item = re.search(r'<li[^>]*data-search="gamma gamma"[^>]*>', html)
-        assert item and " hidden" not in item.group(0)
-
-        # Поиск мимо архива: пункты и секция скрыты, счётчик 0
-        html = client.get("/?q=alph").get_data(as_text=True)
-        section = re.search(r'<details class="archived-section"[^>]*>', html)
-        assert section and " hidden" in section.group(0)
-        assert "Архивные модели (<span data-archived-count>0</span>)" in html
-        items = re.findall(r'<li[^>]*data-search="[^"]*"[^>]*>', html)
-        assert items and all(" hidden" in item for item in items)
-
-        # Пустой запрос: все архивные пункты возвращаются
-        html = client.get("/").get_data(as_text=True)
-        section = re.search(r'<details class="archived-section"[^>]*>', html)
-        assert section and " hidden" not in section.group(0)
-        assert "Архивные модели (<span data-archived-count>1</span>)" in html
-        assert re.search(r'<li[^>]*data-search="gamma gamma"[^>]*>', html)
-    print("archive section search: OK")
 
 
 def test_rating_momentum_indicator():
@@ -1095,17 +786,12 @@ def test_live_search_main_contract():
         assert "data-live-input" in html
         assert "data-live-count" in html
         assert "data-live-empty" in html
-        assert "data-live-reset" in html
         assert "data-live-link" in html
-        assert "data-archived-section" in html, "секция архива без live-маркера"
-        assert "data-archived-count" in html, "счётчик архива без live-маркера"
         assert 'data-live-status' in html and 'aria-live="polite"' in html
         # Ссылка сортировки и экспорта помечены для синхронизации
         assert 'class="sort-link" data-live-link' in html
         assert 'href="/export/rating.csv' in html
-        # Серверный onchange сохранён для no-JS
         assert 'name="q" value=""' in html
-        assert "this.form.submit()" in html
 
         # Пустой результат: пустое состояние без таблицы
         html = client.get("/?q=zzz").get_data(as_text=True)
@@ -1127,8 +813,6 @@ def test_live_search_main_contract():
             html = client.get("/").get_data(as_text=True)
             assert 'name="q"' in html and "filter-search" in html
             assert "data-search=" in html
-            assert "data-archived-section" in html
-            assert "data-archived-count" in html
             assert "data-live-input" not in html
             assert "data-live-search" not in html
             assert "live-search.js" not in html
@@ -1161,12 +845,12 @@ def test_wave3_export_routes():
         assert text.startswith("\ufeff"), "CSV без BOM"
         lines = text.lstrip("\ufeff").rstrip("\r\n").split("\r\n")
         assert lines[0].startswith(
-            "Место;id;Имя;Разработчик;Провайдер;Харнесс;Итоговый балл;"
+            "Место;id;Имя;Итоговый балл;"
             "Программирование;Деловые задачи;Знания и точность;Заморожена"
         )
         assert "ELO" not in lines[0] and "Винрейт" not in lines[0]
         for line in lines[1:]:
-            assert line.count(";") == 10, line
+            assert line.count(";") == 7, line
         assert any(";beta;Beta;" in line for line in lines[1:])
 
         resp = client.get("/export/rating.json?sort=personal&dir=asc&q=beta")
@@ -1177,7 +861,7 @@ def test_wave3_export_routes():
         assert payload["generated_at"]
         assert payload["external"]["personal_index_version"] == "p1"
         assert set(payload["rows"][0]) == {
-            "place", "id", "name", "developer", "provider", "harness",
+            "place", "id", "name",
             "personal", "coding", "knowledge", "general", "frozen",
         }
 
@@ -1228,17 +912,18 @@ def test_wave4_profile():
         assert "Покрытие задач" not in html
         assert "trend-arrow" not in html
 
-        # 5.2: метаданные частичные — добавлена и статус, без версии и релиза
+        # Метаданные профиля — только дата добавления
         assert 'id="model-meta"' in html
         assert "<dt>Добавлена</dt><dd>2026-01-01</dd>" in html
-        assert "<dt>Статус</dt><dd>активна</dd>" in html
+        assert "<dt>Статус</dt>" not in html
         assert "<dt>Версия</dt>" not in html and "<dt>Релиз</dt>" not in html
+        assert 'href="/edit/' not in html, "кнопки «Изменить» в профиле нет"
 
-        # Архивная модель рендерится без ELO-места
+        # Модель без external-записи рендерится без ELO-места
         gamma = client.get("/model/gamma").get_data(as_text=True)
         assert "detail-elo" not in gamma
 
-        # 5.2: полные метаданные — все пять полей
+        # Лишние поля записи (version/released/notes/status) в профиле не показываются
         _write(paths["models"], (
             "models:\n"
             "  - id: alpha\n"
@@ -1251,11 +936,11 @@ def test_wave4_profile():
         ))
         data_cache.clear()
         full = client.get("/model/alpha").get_data(as_text=True)
-        assert "<dt>Версия</dt><dd>1.2</dd>" in full
-        assert "<dt>Релиз</dt><dd>2025-12-01</dd>" in full
         assert "<dt>Добавлена</dt><dd>2026-01-01</dd>" in full
-        assert "<dt>Статус</dt><dd>активна</dd>" in full
-        assert "<dt>Заметки</dt><dd>Тестовая заметка</dd>" in full
+        assert "<dt>Версия</dt>" not in full
+        assert "<dt>Релиз</dt>" not in full
+        assert "<dt>Статус</dt>" not in full
+        assert "<dt>Заметки</dt>" not in full
 
         # 5.2: пустые метаданные — блока нет, страница рендерится
         _write(paths["models"], (
@@ -1294,123 +979,6 @@ def test_wave5_chart_links():
     print("wave5 chart links: OK")
 
 
-def test_filter_settings_trigger():
-    """Триггер «Настройки фильтра» — кнопка в шапке, подписи и бейдж."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        html = client.get("/").get_data(as_text=True)
-        actions = html.index('<span class="filter-head-actions">')
-        rows = html.index('<div class="filter-rows">')
-        assert actions < html.index('<details class="filter-settings">') < rows
-        assert "Режим отображения" in html
-        assert "Сортировка чипов" not in html, "сегмент сортировки чипов удалён"
-        assert ">Режим<" not in html and ">Чипы<" not in html
-        assert "Порядок чипов" not in html, "старый aria-label не остался"
-
-        # «Сбросить» живёт в той же обёртке шапки, что и кнопка настроек
-        filtered = client.get("/?developers=Dev").get_data(as_text=True)
-        actions = filtered.index('<span class="filter-head-actions">')
-        rows = filtered.index('<div class="filter-rows">')
-        assert actions < filtered.index('class="filter-reset"') < rows
-
-        # Подпись-бейдж не-дефолтных настроек не изменилась
-        state = client.get("/?view=highlight&captions=hide").get_data(as_text=True)
-        assert "Настройки фильтра — подсветка · подписи скрыты" in state
-    print("filter settings trigger: OK")
-
-
-def _caption_inputs(html: str) -> list[str]:
-    """Все поля с именем `captions` (флажок панели и скрытые копии)."""
-    return re.findall(r'<input[^>]*\bname="captions"[^>]*>', html)
-
-
-def test_caption_toggle_server():
-    """Переключатель «Отражать атрибуты модели»: дефолт — видны,
-    `captions=hide` — скрыты; состояние переносится в бейдж, hidden-поля
-    и ссылку «Сбросить»."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        def page(url: str) -> str:
-            return client.get(url).get_data(as_text=True)
-
-        # Дефолт: флажок отмечен, подписи видны, параметра в адресе нет.
-        default = page("/")
-        boxes = _caption_inputs(default)
-        assert len(boxes) == 2, f"ожидались флажок и hidden-компаньон: {boxes}"
-        checkbox = next(b for b in boxes if 'type="checkbox"' in b)
-        assert "checked" in checkbox, "флажок подписи снят по умолчанию"
-        assert "model-caption" in default, "подписи скрыты по умолчанию"
-        assert "подписи скрыты" not in default, "бейдж показывает не-дефолтное состояние"
-        assert "captions=" not in default, "в дефолтном адресе лишний параметр"
-
-        # Скрытие: флажок снят, подписи погашены, состояние живёт в URL.
-        hidden_page = page("/?captions=hide")
-        boxes = _caption_inputs(hidden_page)
-        checkbox = next(b for b in boxes if 'type="checkbox"' in b)
-        assert "checked" not in checkbox, "флажок подписи отмечен при captions=hide"
-        assert "model-caption" not in hidden_page, "подписи не скрылись"
-        assert "подписи скрыты" in hidden_page, "бейдж не сообщает о скрытии"
-
-        # Ссылка «Сбросить» сохраняет состояние флажка.
-        assert 'href="/?captions=hide"' in hidden_page, "«Сбросить» вернул подписи"
-
-        # Hidden-поля отдельных форм страницы сохраняют состояние.
-        settings = page("/settings?captions=hide")
-        hidden = [i for i in _caption_inputs(settings) if 'type="hidden"' in i]
-        assert hidden, "hidden-поля не сохраняют скрытие подписей"
-        assert all('value="hide"' in i for i in hidden), "hidden-поле с чужим значением"
-
-        # Невалидное значение — дефолт (флажок отмечен, подписи видны).
-        invalid = page("/?captions=lol")
-        boxes = _caption_inputs(invalid)
-        checkbox = next(b for b in boxes if 'type="checkbox"' in b)
-        assert "checked" in checkbox, "невалидное значение не дефолт"
-        assert "model-caption" in invalid, "невалидное значение не дефолт"
-    print("caption toggle server: OK")
-
-
-def test_caption_hidden_per_page():
-    """Подписи гаснут на страницах с блоком «Фильтр» и остаются на
-    страницах без него; экспорт данных подписи сохраняет (3.4, 3.5)."""
-    with _temp_storage():
-        server.app.config["TESTING"] = True
-        client = server.app.test_client()
-
-        def page(url: str) -> str:
-            return client.get(url).get_data(as_text=True)
-
-        # Страницы с блоком «Фильтр»: подпись видна по умолчанию
-        # и скрывается только явным `captions=hide`.
-        for url, marker in (
-            ("/", "model-caption"),
-            ("/add", "model-caption"),
-            ("/settings", "model-caption"),
-        ):
-            assert marker in page(url), f"{url}: подпись не выведена по умолчанию"
-            assert marker not in page(f"{url}?captions=hide"), f"{url}: подпись не скрылась"
-
-        # Страницы задачи нет (удалена в V2, фаза 2 шаг 4).
-        assert client.get("/task/T-001").status_code == 404
-        assert client.get("/add_task").status_code == 404
-        assert client.get("/edit_task/T-001").status_code == 404
-
-        # Экспорт — это данные, а не вид: колонки подписи остаются.
-        csv = client.get("/export/rating.csv?captions=show").get_data(as_text=True)
-        assert "Разработчик" in csv and "Провайдер" in csv and "Харнесс" in csv, "в CSV экспорта нет колонок подписи"
-        payload = json.loads(
-            client.get("/export/rating.json?captions=show").get_data(as_text=True)
-        )
-        assert payload["rows"], "экспорт рейтинга пуст"
-        assert payload["rows"][0]["developer"] == "Dev"
-        assert payload["rows"][0]["provider"] == "Prov"
-        assert payload["rows"][0]["harness"] == "Harness"
-    print("caption hidden per page: OK")
-
-
 if __name__ == "__main__":
     test_key_changes_per_file()
     test_data_key_external_digest()
@@ -1421,23 +989,15 @@ if __name__ == "__main__":
     test_routes_smoke()
     test_version_badge()
     test_pair_hints_island()
-    test_caption_contrast_tokens()
     test_tables_scope_col()
     test_summary_line()
     test_progress_card_states()
     test_progress_card_counts_unanswered_models()
-    test_facet_chip_availability()
     test_wave3_rating_search_sort()
-    test_archive_section_search()
     test_rating_momentum_indicator()
     test_live_search_main_contract()
     test_wave3_export_routes()
     test_wave3_read_only_degrade()
     test_wave4_profile()
     test_wave5_chart_links()
-    test_filter_settings_trigger()
-    test_filter_miss_opacity_tokens()
-    test_main_highlight_dimming()
-    test_caption_toggle_server()
-    test_caption_hidden_per_page()
     print("\nALL DATA CACHE TESTS PASSED")

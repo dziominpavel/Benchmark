@@ -1,12 +1,12 @@
 {
   "aa_index_version": "5.0.2",
-  "fetched_at": "2026-12-11T20:35:29.016780+00:00",
+  "fetched_at": "2026-12-12T22:47:17.950366+00:00",
   "models": {
     "claude-fable-5-1": {
       "aa_index": 49,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1666.0,
+        "aa_briefcase": 1664.0,
         "automation_bench": 59.4,
         "critpt_hard": 52.5,
         "frontier_code": 31.4,
@@ -22,7 +22,7 @@
       "aa_index": 37,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1569.0,
+        "aa_briefcase": 1568.0,
         "automation_bench": 35.4,
         "critpt_hard": 43.5,
         "frontier_code": 34.9,
@@ -38,7 +38,7 @@
       "aa_index": 55,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1807.0,
+        "aa_briefcase": 1805.0,
         "automation_bench": 71.8,
         "critpt_hard": 59.0,
         "frontier_code": 41.9,
@@ -86,7 +86,7 @@
       "aa_index": 62,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1695.0,
+        "aa_briefcase": 1692.0,
         "automation_bench": 79.3,
         "critpt_hard": 60.5,
         "frontier_code": 44.4,
@@ -102,7 +102,7 @@
       "aa_index": 57,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1569.0,
+        "aa_briefcase": 1567.0,
         "automation_bench": 68.5,
         "critpt_hard": 70.5,
         "frontier_code": 42.4,
@@ -118,7 +118,7 @@
       "aa_index": 31,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1536.0,
+        "aa_briefcase": 1535.0,
         "automation_bench": 67.0,
         "critpt_hard": 40.0,
         "frontier_code": 19.8,
@@ -134,7 +134,7 @@
       "aa_index": 35,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1631.0,
+        "aa_briefcase": 1630.0,
         "automation_bench": 65.6,
         "critpt_hard": 33.5,
         "frontier_code": 28.9,
@@ -147,10 +147,10 @@
       }
     },
     "kimi-k3": {
-      "aa_index": 50,
+      "aa_index": 17,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1494.0,
+        "aa_briefcase": 1493.0,
         "automation_bench": 58.3,
         "critpt_hard": 40.5,
         "frontier_code": 10.9,
@@ -166,7 +166,7 @@
       "aa_index": 47,
       "effort_used": "headline",
       "evaluations": {
-        "aa_briefcase": 1666.0,
+        "aa_briefcase": 1664.0,
         "automation_bench": 73.3,
         "critpt_hard": 49.5,
         "frontier_code": 25.5,
@@ -182,7 +182,7 @@
       "aa_index": 27,
       "effort_used": "headline",
       "evaluations": {
-        "aa_briefcase": 1488.0,
+        "aa_briefcase": 1487.0,
         "automation_bench": 64.1,
         "critpt_hard": 29.5,
         "frontier_code": 21.6,
@@ -214,7 +214,7 @@
       "aa_index": 34,
       "effort_used": "headline",
       "evaluations": {
-        "aa_briefcase": 1596.0,
+        "aa_briefcase": 1594.0,
         "automation_bench": 56.2,
         "critpt_hard": 29.5,
         "frontier_code": 23.6,
@@ -230,7 +230,7 @@
       "aa_index": 43,
       "effort_used": "headline",
       "evaluations": {
-        "aa_briefcase": 1681.0,
+        "aa_briefcase": 1679.0,
         "automation_bench": 72.6,
         "critpt_hard": 43.0,
         "frontier_code": 26.5,

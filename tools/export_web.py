@@ -28,6 +28,7 @@ import shutil
 import sys
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
+from urllib.parse import urlparse
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -37,18 +38,13 @@ if hasattr(sys.stderr, "reconfigure"):
 TOOLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
 
+import external_rating  # noqa: E402
 import server  # noqa: E402  (импорт как библиотека: сервер стартует под __main__)
 
 # ─── Пороги предупреждений (data не режется: только предупреждение) ──
 
 SIZE_WARN_BYTES = 200 * 1024 * 1024  # объём слепка
 
-
-# Подписи «Разработчик · Провайдер · Харнесс» в слепке: предрендерятся (это данные), а
-# показ ведёт клиентский слой зеркала — по параметру `captions` в адресе.
-# Дефолт — подписи видны; страницы собираются с `captions=show`, чтобы
-# предрендеренные подписи гарантированно попали в разметку.
-CAPTIONS_QUERY = "captions=show"
 
 ROOT_MARKER = "__root__"
 CATALOG_MARKER = "__catalog__"
@@ -81,11 +77,9 @@ _ROOT_URL_IN_ASSET_RE = re.compile(
 # Обёртка таблицы целиком: срез кончается концом таблицы (внутри обёртки
 # встречаются div-ы ячеек, поэтому границей служит </table>).
 _TABLE_WRAP_RE = re.compile(r'<div class="table-wrap">.*?</table>\s*</div>', re.S)
-# Строка рейтинга (первая ячейка — ранг) и её архивная разновидность
+# Строка рейтинга (первая ячейка — ранг)
 _RATING_ROW_RE = re.compile(r'<tr class="[^"]*"[^>]*>\s*<td class="rank">.*?</tr>', re.S)
-_ARCHIVED_RATING_ROW_RE = re.compile(
-    r'<tr class="archived[^"]*"[^>]*>\s*<td class="rank">.*?</tr>', re.S)
-# Навигационный onchange фильтров: его роль в слепке исполняет mirror.js
+# Навигационный onchange поиска: его роль в слепке исполняет mirror.js
 _FORM_SUBMIT_RE = re.compile(r'\s+onchange="this\.form\.submit\(\)"')
 
 # Тег body: класс «captions-off» в разметку не ставится — подписи видны
@@ -103,7 +97,6 @@ def build_url_map(model_ids: list[str]) -> dict:
     """Карта «URL консоли → файл вывода» (точные пути; query сохраняется)."""
     pages = {
         "/": "index.html",
-        "/settings": "settings/index.html",
     }
     for mid in model_ids:
         pages[f"/model/{mid}"] = f"model/{mid}/index.html"
@@ -139,22 +132,6 @@ def postprocess(html: str, out_file: str, urls: dict, catalog_depth: int) -> str
     return _rewrite_links(html, out_file, urls)
 
 
-def _strip_captions(query: str) -> str:
-    """Убирает `captions=show` из query ссылки слепка.
-
-    Подписи видны по умолчанию, поэтому явный `captions=show` в запечённых
-    ссылках не нужен: состояние подписей, как и остальных настроек фильтра,
-    ведёт клиентский слой зеркала.
-    """
-    if not query:
-        return query
-    parts = [
-        part for part in query.lstrip("?").split("&amp;")
-        if part and not part.startswith("captions=")
-    ]
-    return ("?" + "&amp;".join(parts)) if parts else ""
-
-
 def _rewrite_links(html: str, out_file: str, urls: dict) -> str:
     """`href|src|action="/…"` → относительные адреса вывода.
 
@@ -170,7 +147,6 @@ def _rewrite_links(html: str, out_file: str, urls: dict) -> str:
             fragment = "#" + fragment
         path, sep, query = value.partition("?")
         query = "?" + query if sep else ""
-        query = _strip_captions(query)
         if path in pages:
             rel = _rel_target(out_file, pages[path], as_dir=True)
         elif path.startswith("/static/"):
@@ -204,92 +180,42 @@ def _inject_before_body(html: str, fragment: str) -> str:
 
 
 class MirrorData:
-    """Данные и шаблоны строк клиентского слоя слепка (mirror.js).
+    """Данные клиентского слоя слепка (mirror.js).
 
-    Базовые рендеры страниц показывают только пул по умолчанию, поэтому
-    строки архива собираются из рендера «все» и вкладываются в страницу
-    тегами template; остров реестра строится один раз. Если базовый пул
-    пуст и таблицы нет вовсе, вкладывается таблица целиком из рендера
-    «все» — страница остаётся работоспособной при любом состоянии реестра.
+    Доска показывает только оценённые модели; остров реестра строится
+    один раз, фрагментов-шаблонов строк больше не нужно.
     """
 
-    def __init__(self, client, index_data: dict) -> None:
-        self.client = client
+    def __init__(self, index_data: dict) -> None:
         self.index_data = index_data
         self.models_island = build_models_island(index_data, "mirror-models")
-        self.active, self.archived = _model_status_counts(index_data)
-        self._index_fragment: str | None = None
-
-    @staticmethod
-    def _fragment(archived_rows: list[str], full_table: str | None) -> str:
-        """Теги template: строки архива и (при необходимости) таблица целиком.
-
-        Строки вкладываются в table/tbody: вне контекста таблицы парсер HTML
-        игнорирует одиночные <tr>.
-        """
-        parts: list[str] = []
-        if archived_rows:
-            parts.append(
-                '<template id="mirror-archived-rows"><table><tbody>'
-                + "\n".join(archived_rows)
-                + "</tbody></table></template>"
-            )
-        if full_table is not None:
-            parts.append('<template id="mirror-table-wrap">' + full_table + "</template>")
-        return "\n".join(parts)
+        self.rated = _rated_count(index_data)
 
     def validate_index_base(self, html: str) -> None:
-        """Сверяет базовый рендер главной: строк ровно по числу активных."""
+        """Сверяет базовый рендер главной: строк ровно по числу оценённых."""
         wrap = _TABLE_WRAP_RE.search(html)
         if wrap:
             rows = _RATING_ROW_RE.findall(wrap.group(0))
-            if len(rows) != self.active:
+            if len(rows) != self.rated:
                 raise ExportError(
-                    f"/: строк рейтинга {len(rows)} вместо {self.active} — "
+                    f"/: строк рейтинга {len(rows)} вместо {self.rated} — "
                     "разметка главной изменилась, требуется правка экспорта"
                 )
-        elif self.active:
+        elif self.rated:
             raise ExportError(
-                f"/: нет таблицы рейтинга при {self.active} активных моделях"
+                f"/: нет таблицы рейтинга при {self.rated} оценённых моделях"
             )
 
-    def index_fragment(self, base_html: str) -> str:
-        if self._index_fragment is None:
-            self._index_fragment = self._build_index_fragment(base_html)
-        return self._index_fragment
-
-    def _build_index_fragment(self, base_html: str) -> str:
-        if not self.index_data.get("models"):
-            return ""  # пустой реестр: таблицы нет ни в одном режиме
-        base_has_table = _TABLE_WRAP_RE.search(base_html) is not None
-        if not self.archived and base_has_table:
-            return ""
-        all_wrap = _TABLE_WRAP_RE.search(_fetch(self.client, f"/?filter=all&{CAPTIONS_QUERY}"))
-        if all_wrap is None:
-            raise ExportError("/?filter=all: не найдена таблица рейтинга")
-        rows = _ARCHIVED_RATING_ROW_RE.findall(all_wrap.group(0))
-        if len(rows) != self.archived:
-            raise ExportError(
-                f"/?filter=all: строк архива {len(rows)} вместо {self.archived} — "
-                "разметка главной изменилась, требуется правка экспорта"
-            )
-        return self._fragment(rows, None if base_has_table else all_wrap.group(0))
-
-
-def _model_status_counts(index_data: dict) -> tuple[int, int]:
-    """(активных, архивных) моделей в срезе реестра index.json."""
-    models = index_data.get("models", {})
-    archived = sum(
-        1 for info in models.values() if info.get("status", "active") == "archived"
-    )
-    return len(models) - archived, archived
+def _rated_count(index_data: dict) -> int:
+    """Число оценённых моделей (Personal не null) в index.json."""
+    external = (index_data.get("external") or {}).get("models", {})
+    return len(external_rating.rated_model_ids(external))
 
 
 def build_models_island(index_data: dict, island_id: str) -> str:
     """JSON-остров состава реестра для клиентского слоя зеркала.
 
-    Компактные ключи: n — имя, c — подпись, s — статус,
-    d — разработчик, p — провайдер, h — харнесс, x — внешний рейтинг
+    Компактные ключи: n — имя, x — внешний рейтинг
     объектом {p: personal, c: coding, k: knowledge, g: general, f: frozen 1/0}
     (null — нет данных AA, порядок ключей задаёт EXTERNAL_SORT_KEYS).
     `</` экранируется, чтобы JSON не оборвал script-блок.
@@ -301,11 +227,6 @@ def build_models_island(index_data: dict, island_id: str) -> str:
         ext_cats = ext.get("categories") or {}
         payload[mid] = {
             "n": str(info.get("name", mid)),
-            "c": server.format_model_caption(info),
-            "s": info.get("status", "active"),
-            "d": str(info.get("developer") or "").strip(),
-            "p": str(info.get("provider") or "").strip(),
-            "h": str(info.get("harness") or "").strip(),
             "x": {
                 "p": ext.get("personal"),
                 "c": ext_cats.get("coding"),
@@ -365,17 +286,23 @@ def check_output(out_root: Path, catalog_depth: int) -> list[str]:
     список нарушений.
     """
     errors: list[str] = []
+    file_cache: dict[str, bool] = {}
     for path in sorted(out_root.rglob("*.html")):
         out_file = path.relative_to(out_root).as_posix()
         depth = len(PurePosixPath(out_file).parent.parts)
         catalog_href = "../" * (catalog_depth + depth)
         html = path.read_text(encoding="utf-8")
-        errors.extend(_check_file(html, out_file, out_root, catalog_href))
+        errors.extend(_check_file(html, out_file, out_root, catalog_href, file_cache))
     errors.extend(_check_client_assets(out_root))
     return errors
 
 
-def _check_file(html: str, out_file: str, out_root: Path, catalog_href: str) -> list[str]:
+# Внешние href, разрешённые в слепке: документальные ссылки на первоисточник AA.
+_EXTERNAL_LINK_HOSTS = ("artificialanalysis.ai",)
+
+
+def _check_file(html: str, out_file: str, out_root: Path, catalog_href: str,
+                file_cache: dict[str, bool] | None = None) -> list[str]:
     errors: list[str] = []
     if ROOT_MARKER in html or CATALOG_MARKER in html:
         errors.append(f"{out_file}: остаточный маркер {ROOT_MARKER}/{CATALOG_MARKER}")
@@ -391,6 +318,8 @@ def _check_file(html: str, out_file: str, out_root: Path, catalog_href: str) -> 
         if value == catalog_href:
             continue  # ссылка в каталог витрины — вне корня слепка
         if re.match(r"^[A-Za-z][A-Za-z0-9+.\-]*:", value):
+            if attr == "href" and urlparse(value).hostname in _EXTERNAL_LINK_HOSTS:
+                continue
             errors.append(f'{out_file}: {attr}="{value}" — внешний ресурс')
             continue
         if value.startswith("/"):
@@ -407,7 +336,12 @@ def _check_file(html: str, out_file: str, out_root: Path, catalog_href: str) -> 
         if target.startswith(".."):
             errors.append(f'{out_file}: {attr}="{value}" — вне слепка')
             continue
-        if not (out_root / target).is_file():
+        exists = file_cache.get(target) if file_cache is not None else None
+        if exists is None:
+            exists = (out_root / target).is_file()
+            if file_cache is not None:
+                file_cache[target] = exists
+        if not exists:
             errors.append(f'{out_file}: {attr}="{value}" — файл не найден ({target})')
     return errors
 
@@ -465,27 +399,22 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
     shutil.copyfile(TOOLS_DIR / "static" / "icon.png", out_root / "icon.png")
 
     written: list[str] = []
-    mirror = MirrorData(client, index_data)
+    mirror = MirrorData(index_data)
 
-    def _write(out_file: str, html: str, island: str = "", fragment: str = "") -> None:
+    def _write(out_file: str, html: str, island: str = "") -> None:
         path = out_root / out_file
         path.parent.mkdir(parents=True, exist_ok=True)
-        if fragment:
-            html = _inject_before_body(html, fragment)
         if island:
             html = _inject_before_body(html, island)
         html = postprocess(html, out_file, urls, args.catalog_depth)
         path.write_text(html, encoding="utf-8", newline="\n")
         written.append(out_file)
 
-    index_html = _fetch(client, f"/?{CAPTIONS_QUERY}")
+    index_html = _fetch(client, "/")
     mirror.validate_index_base(index_html)
     _write("index.html", index_html,
-           island=mirror.models_island, fragment=mirror.index_fragment(index_html))
-
-    settings_html = _fetch(client, f"/settings?{CAPTIONS_QUERY}")
-    _write("settings/index.html", settings_html,
            island=mirror.models_island)
+
     for mid in model_ids:
         _write(f"model/{mid}/index.html", _fetch(client, f"/model/{mid}"))
 

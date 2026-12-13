@@ -1,8 +1,8 @@
 """Внешний рейтинг Artificial Analysis: Personal Index (capability
 external-rating, change benchmark-v2-personal-index).
 
-Чистый расчёт без сети: снапшот (data/external/aa_snapshot.json) и
-таблица соответствий (data/external/aa_map.yaml) -> секция `external`
+Чистый расчёт без сети: снапшот (data/external/aa_snapshot.json), где
+ключ записи — AA slug, совпадающий с id реестра, -> секция `external`
 в data/index.json. Сеть живёт только в tools/sync_aa.py.
 
 Математика и правила null/effort/residual — docs/personal-index.md.
@@ -24,7 +24,6 @@ EXPECTED_AA_INDEX_VERSION = "5.0.2"
 BASE_DIR = Path(__file__).resolve().parent.parent
 EXTERNAL_DIR = BASE_DIR / "data" / "external"
 SNAPSHOT_PATH = EXTERNAL_DIR / "aa_snapshot.json"
-AA_MAP_PATH = EXTERNAL_DIR / "aa_map.yaml"
 HISTORY_PATH = EXTERNAL_DIR / "aa_history.jsonl"
 
 # Ключи снапшота: 9 оценок AA, Omniscience — две подоценки (10 ключей).
@@ -77,6 +76,39 @@ PERSONAL_WEIGHTS = {
 # server.py, export_web.py и mirror.js строят порядки от этих кортежей.
 CATEGORY_KEYS = ("coding", "knowledge", "general")
 EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS
+
+CATEGORY_LABELS = {
+    "coding": "Программирование",
+    "knowledge": "Деловые задачи",
+    "general": "Знания и точность",
+}
+
+# Метаданные бенчмарков для UI: ключ → (название, описание простым языком,
+# ссылка AA, категория). Вес берётся из PERSONAL_WEIGHTS — один источник правды.
+BENCHMARK_META = {
+    "frontier_code": ("FrontierCode-AA 2.0", "Программирование в реальных репозиториях",
+                      "https://artificialanalysis.ai/evaluations/frontiercode-2-0", "coding"),
+    "terminal_bench": ("Terminal-Bench 4.1", "Работа в терминале и CLI-средах",
+                       "https://artificialanalysis.ai/evaluations/terminalbench-4-1", "coding"),
+    "aa_briefcase": ("AA-Briefcase v1.1", "Деловые рабочие задачи: документы и анализ",
+                     "https://artificialanalysis.ai/evaluations/aa-briefcase", "knowledge"),
+    "automation_bench": ("AutomationBench-AA", "Автоматизация рутинных рабочих процессов",
+                         "https://artificialanalysis.ai/evaluations/automationbench-aa", "knowledge"),
+    "gdp_pdf": ("GDP.pdf", "Экономические знания и рассуждения",
+                "https://artificialanalysis.ai/evaluations/gdp-pdf", "knowledge"),
+    "omniscience_accuracy": ("AA-Omniscience Accuracy", "Фактическая точность знаний",
+                             "https://artificialanalysis.ai/evaluations/omniscience", "general"),
+    "omniscience_non_hallucination": ("AA-Omniscience Non-Hallucination", "Отсутствие галлюцинаций",
+                                      "https://artificialanalysis.ai/evaluations/omniscience", "general"),
+}
+
+
+def rated_model_ids(external_models: dict) -> list[str]:
+    """Оценённые модели (personal не null) по убыванию балла, затем id."""
+    return sorted(
+        (mid for mid, e in external_models.items() if e.get("personal") is not None),
+        key=lambda mid: (-external_models[mid]["personal"], mid),
+    )
 
 
 def _clip(value: float, low: float = 0.0, high: float = 100.0) -> float:
@@ -163,49 +195,6 @@ def personal_and_categories(evaluations: dict, aa_index, aa_version: str | None)
     return personal, categories, bnorm
 
 
-def _unquote(val: str) -> str:
-    val = val.strip()
-    if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
-        return val[1:-1]
-    return val
-
-
-def parse_aa_map(text: str) -> dict:
-    """Парсит aa_map.yaml: {id: {"aa_slug": ..., "effort": ...}}.
-
-    Формат файла фиксирован (см. шапку aa_map.yaml); полный YAML-парсер
-    проекту не нужен (как models.yaml в elo.py).
-    """
-    result: dict[str, dict] = {}
-    current: str | None = None
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or line == "models:":
-            continue
-        if not raw.startswith((" ", "\t")):
-            continue
-        if ":" not in line:
-            continue
-        key, _, val = line.partition(":")
-        key = key.strip().rstrip(":")
-        val = _unquote(val)
-        indent = len(raw) - len(raw.lstrip())
-        if indent <= 2 and not line.startswith(("aa_slug", "effort")):
-            current = key
-            result.setdefault(current, {})
-        elif current is not None and key in ("aa_slug", "effort"):
-            result[current][key] = val
-    return {mid: m for mid, m in result.items() if m.get("aa_slug")}
-
-
-def load_aa_map(path: Path | None = None) -> dict:
-    path = path or AA_MAP_PATH
-    try:
-        return parse_aa_map(path.read_text(encoding="utf-8"))
-    except OSError:
-        return {}
-
-
 def load_snapshot(path: Path | None = None) -> dict | None:
     path = path or SNAPSHOT_PATH
     try:
@@ -246,18 +235,15 @@ def record_aa_version(entry: dict, snapshot_version=None):
     return entry.get("aa_index_version") or snapshot_version
 
 
-def external_digest(
-    snapshot_path: Path | None = None, aa_map_path: Path | None = None
-) -> str:
-    """sha256 канонических байтов снапшота AA и таблицы соответствий.
+def external_digest(snapshot_path: Path | None = None) -> str:
+    """sha256 канонических байтов снапшота AA.
 
     Канонизация к LF обязательна: дайджест персистится в index.json и
     должен совпадать между Windows (CRLF в working tree) и Linux CI.
     Отсутствующий файл — пустой сегмент.
     """
     h = hashlib.sha256()
-    for path in (snapshot_path or SNAPSHOT_PATH, aa_map_path or AA_MAP_PATH):
-        hash_file_into(h, path, canonical=True)
+    hash_file_into(h, snapshot_path or SNAPSHOT_PATH, canonical=True)
     return h.hexdigest()
 
 
@@ -358,12 +344,14 @@ def write_json_atomic(path: Path, payload, *, indent=2, sort_keys=False,
     tmp.replace(path)
 
 
-def snapshot_entry_for(model_id: str, snapshot: dict | None, aa_map: dict) -> dict:
-    """Сырая запись снапшота одной записи реестра ({} если нет маппинга)."""
+def snapshot_entry_for(model_id: str, snapshot: dict | None) -> dict:
+    """Сырая запись снапшота одной записи реестра ({} если модели нет в AA).
+
+    id записи реестра — AA slug напрямую (таблицы соответствий нет).
+    """
     if not snapshot:
         return {}
-    slug = (aa_map.get(model_id) or {}).get("aa_slug", "")
-    return (snapshot.get("models", {}) or {}).get(slug) or {}
+    return (snapshot.get("models", {}) or {}).get(model_id) or {}
 
 
 def section_meta(section: dict) -> dict:
@@ -388,9 +376,9 @@ def _null_entry() -> dict:
     }
 
 
-def build_external_section(model_ids, snapshot: dict | None, aa_map: dict) -> dict:
+def build_external_section(model_ids, snapshot: dict | None) -> dict:
     """Секция `external` для index.json. Без сети и без падений:
-    отсутствующий снапшот/карта дают null-значения моделей."""
+    отсутствующий снапшот даёт null-значения моделей."""
     section = {
         "personal_index_version": PERSONAL_INDEX_VERSION,
         "aa_index_version": None,
@@ -404,8 +392,7 @@ def build_external_section(model_ids, snapshot: dict | None, aa_map: dict) -> di
     section["fetched_at"] = snapshot.get("fetched_at")
     snap_models = snapshot.get("models", {})
     for mid in model_ids:
-        mapping = aa_map.get(mid)
-        entry = snap_models.get(mapping["aa_slug"]) if mapping else None
+        entry = snap_models.get(mid)
         if not entry:
             section["models"][mid] = _null_entry()
             continue

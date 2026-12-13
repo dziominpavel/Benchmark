@@ -51,18 +51,17 @@ from render_helpers import (
     get_model_detail,
 )
 
-from register_model import parse_existing, format_model
 
-from lookups import (
-    load_lookups, save_lookups, has_value, find_value, add_value,
-)
 
 from external_rating import (  # noqa: E402
+    BENCHMARK_META,
     CATEGORY_KEYS,
+    CATEGORY_LABELS,
     EXTERNAL_SORT_KEYS,
+    PERSONAL_WEIGHTS,
     build_external_section,
-    load_aa_map,
     load_snapshot,
+    rated_model_ids,
     section_meta,
     snapshot_entry_for,
 )
@@ -273,371 +272,6 @@ def ensure_index() -> dict:
     return data_cache.cached("index", _load_index)
 
 
-def slugify(name: str, existing_ids: list[str]) -> str:
-    """Превращает имя модели в slug. Если пусто — model-N. Если занят — суффикс."""
-    slug = re.sub(r"[^a-zA-Z0-9]+", "-", name.strip().lower()).strip("-")
-    if not slug:
-        slug = f"model-{len(existing_ids) + 1}"
-    base = slug
-    suffix = 2
-    while slug in existing_ids:
-        slug = f"{base}-{suffix}"
-        suffix += 1
-    return slug
-
-
-def memo_models() -> list[dict]:
-    """Реестр моделей из models.yaml (memo, общий для производных)."""
-    return data_cache.cached("models", load_models_yaml)
-
-
-def is_model_active(model: dict) -> bool:
-    """Проверяет, что модель не заархивирована."""
-    return model.get("status", "active") != "archived"
-
-
-def valid_answer_filter(value: str | None) -> str:
-    """Валидирует фильтр матрицы ответов; невалидное → 'active'."""
-    v = (value or "active").strip().lower()
-    return v if v in ("active", "all", "inactive") else "active"
-
-
-def valid_filter_view(value: str | None) -> str:
-    """Валидирует режим отображения блока «Фильтр»; невалидное → 'hide'."""
-    v = (value or "hide").strip().lower()
-    return v if v in ("hide", "highlight") else "hide"
-
-
-def valid_chips_order(value: str | None) -> str:
-    """Порядок чипов блока «Фильтр»: только по алфавиту (опция по ELO удалена в V2)."""
-    return "alpha"
-
-
-def valid_captions_state(value: str | None) -> str:
-    """Валидирует состояние подписей «Разработчик · Провайдер · Харнесс».
-
-    Дефолт — подписи видны: отсутствие параметра или невалидное значение
-    дают `show`. Скрыть подписи можно только явным `captions=hide`.
-    Флажок в форме отправляет `captions=show` + скрытый `captions=hide`
-    (первое значение читает `request.args.get()`), поэтому снятый флажок
-    даёт `hide`, а включённый — `show`.
-    """
-    v = (value or "show").strip().lower()
-    return "hide" if v == "hide" else "show"
-
-
-def captions_hidden_now() -> bool:
-    """Скрыты ли подписи «Разработчик · Провайдер · Харнесс» текущим запросом.
-
-    Дефолт — видны; скрыты только при `captions=hide`. Читается на страницах
-    с блоком «Фильтр»: на `/model/<id>` и `/task/<id>` подписи выводятся
-    всегда (см. leaderboard-ui, «Подпись разработчика, провайдера и харнесса»).
-    """
-    return valid_captions_state(request.args.get("captions")) == "hide"
-
-
-
-TAG_NONE = "none"
-
-
-def _tag_values(models: dict, key: str) -> tuple[list[str], bool]:
-    """Значения тега из реестра: (отсортированные непустые, есть ли пустые)."""
-    values: set[str] = set()
-    has_none = False
-    for info in models.values():
-        val = str(info.get(key) or "").strip()
-        if val:
-            values.add(val)
-        else:
-            has_none = True
-    return sorted(values, key=str.lower), has_none
-
-
-def _parse_tag_tokens(raw: str | None, known: list[str]) -> set[str]:
-    """CSV токенов из запроса (собран `_tag_query_csv`) → выбранные теги.
-
-    Токен `none` = пустое значение («без разработчика/провайдера/харнесса»), неизвестные
-    и пустые токены отбрасываются; пустой CSV = пустой набор (без сужения).
-    """
-    known_set = set(known)
-    selected: set[str] = set()
-    for token in (raw or "").split(","):
-        token = token.strip()
-        if token == TAG_NONE:
-            selected.add("")
-        elif token in known_set:
-            selected.add(token)
-    return selected
-
-
-def _tags_csv(selected: set[str]) -> str:
-    """Выбранные теги → CSV для URL (сортировка case-insensitive)."""
-    items = [TAG_NONE if val == "" else val for val in selected]
-    return ",".join(sorted(items, key=str.lower))
-
-
-def _tag_query_csv(source, name: str) -> str:
-    """CSV тег-фильтра из запроса.
-
-    Поддерживает оба транспорта: повторяющиеся параметры (чипы-чекбоксы шлют
-    `agents=A&agents=B`) и одиночный CSV (ссылки и скрытые поля — `agents=A,B`).
-    """
-    return ",".join(value for value in source.getlist(name) if value)
-
-
-def model_passes_tags(
-    info: dict,
-    developer_sel: set[str],
-    provider_sel: set[str],
-    harness_sel: set[str],
-) -> bool:
-    """Проходит ли модель фильтр «Разработчик, провайдер и харнесс».
-
-    ИЛИ внутри группы, И между группами; пустая группа не сужает.
-    """
-    for key, selected in (
-        ("developer", developer_sel),
-        ("provider", provider_sel),
-        ("harness", harness_sel),
-    ):
-        if selected and str(info.get(key) or "").strip() not in selected:
-            return False
-    return True
-
-
-def _status_value_matches(value: str, info: dict) -> bool:
-    """Соответствие модели значению переключателя «Показывать»."""
-    if value == "active":
-        return is_model_active(info)
-    if value == "inactive":
-        return not is_model_active(info)
-    return True
-
-
-def filter_panel_context(models: dict, action: str, reset_url: str,
-                         hidden_fields: list[dict] | None = None,
-                         reset_extra: bool = False,
-                         reset_other_active: bool | None = None,
-                         live_reset: bool = False,
-                         facet_pool: list[dict] | None = None,
-                         status_pool: list[dict] | None = None,
-                         status_param: str | None = None,
-                         status_selected: str | None = None,
-                         status_values: list[tuple[str, str]] | None = None) -> dict:
-    """Контекст блока «Фильтр» + выборки агента и компании из URL запроса.
-
-    facet_pool — модели, прошедшие статус и страничные фильтры: по ним
-    считается доступность чипов. status_pool — модели без статусного
-    фильтра: по ним считаются счётчики сегментов «Показывать». По умолчанию
-    оба пула — полный реестр. Значение чипа доступно, если есть модель
-    пула, прошедшая выбранные значения остальных двух групп; выбранное
-    значение остаётся доступным всегда, чтобы его можно было снять.
-    hidden_fields — дополнительные параметры страницы для filter_hidden();
-    к ним добавляются непустые CSV текущего выбора agents/providers, чтобы
-    отдельные формы страницы не теряли фильтры.
-    reset_extra — применён ли на странице собственный фильтр («Показывать»,
-    модель, «только долги»): ссылка «Сбросить» показывается, только когда
-    отфильтровано хоть что-то.
-    reset_other_active — активен ли фильтр страницы помимо текстового поиска;
-    нужно live-search, чтобы после очистки поиска оставить «Сбросить» видимой
-    при активных чипах/режиме. Если не задан, роль other-active играет
-    reset_extra (для страниц без живого поиска).
-    live_reset — на странице есть живой поиск: ссылка «Сбросить» рендерится
-    всегда (скрытой, если фильтров нет), чтобы клиент мог её показать.
-    Настройки отображения (`view`, `chips`, `captions`) читаются из query и
-    возвращаются как `filter_view`/`filter_chips`/`filter_captions_hidden`;
-    в «Сбросить» и hidden-поля они попадают, только когда отличаются от
-    значений по умолчанию. Для подписей дефолт — видны, поэтому
-    `captions=hide` в адрес попадает только при снятом флажке.
-    """
-    filter_view = valid_filter_view(request.args.get("view"))
-    filter_chips = valid_chips_order(request.args.get("chips"))
-    filter_captions_hidden = captions_hidden_now()
-    group_defs = (
-        ("developer", "developers", "Разработчик", "без разработчика"),
-        ("provider", "providers", "Провайдер", "без провайдера"),
-        ("harness", "harnesses", "Харнесс", "без харнесса"),
-    )
-    hidden = list(hidden_fields or [])
-    facet_models = facet_pool if facet_pool is not None else models.values()
-    status_models = status_pool if status_pool is not None else models.values()
-    known_values: dict[str, list[str]] = {}
-    selections: dict[str, set[str]] = {}
-    for key, param, _label, _none_label in group_defs:
-        values, _ = _tag_values(models, key)
-        known_values[key] = values
-        selections[key] = _parse_tag_tokens(_tag_query_csv(request.args, param), values)
-    available: dict[str, set[str]] = {key: set() for key, *_ in group_defs}
-    for info in facet_models:
-        values = {
-            key: str(info.get(key) or "").strip()
-            for key, *_ in group_defs
-        }
-        ok = {
-            key: not selections[key] or values[key] in selections[key]
-            for key, *_ in group_defs
-        }
-        if ok["provider"] and ok["harness"]:
-            available["developer"].add(values["developer"])
-        if ok["developer"] and ok["harness"]:
-            available["provider"].add(values["provider"])
-        if ok["developer"] and ok["provider"]:
-            available["harness"].add(values["harness"])
-    groups = []
-    for key, param, label, none_label in group_defs:
-        values = known_values[key]
-        selected = selections[key]
-        visible_values = available[key] | selected
-        csv = _tags_csv(selected)
-        groups.append({
-            "key": key,
-            "param": param,
-            "label": label,
-            "none_label": none_label,
-            "options": [
-                {
-                    "value": v, "label": v,
-                    "checked": v in selected, "available": v in visible_values,
-                } for v in values
-            ],
-            "has_none": "" in visible_values,
-            "none_checked": "" in selected,
-            "csv": csv,
-            "selected": selected,
-        })
-        if csv:
-            hidden.append({"name": param, "value": csv})
-    if filter_view != "hide":
-        hidden.append({"name": "view", "value": filter_view})
-    if filter_captions_hidden:
-        hidden.append({"name": "captions", "value": "hide"})
-    reset = reset_url
-    reset_extra_params = {}
-    if filter_view != "hide":
-        reset_extra_params["view"] = filter_view
-    if filter_captions_hidden:
-        reset_extra_params["captions"] = "hide"
-    if reset_extra_params:
-        reset = reset + ("&" if "?" in reset else "?") + urlencode(reset_extra_params)
-    badge_parts = []
-    if filter_view == "highlight":
-        badge_parts.append("подсветка")
-    if filter_captions_hidden:
-        badge_parts.append("подписи скрыты")
-    filter_active = any(bool(sel) for sel in selections.values())
-    other_active = filter_active or bool(
-        reset_extra if reset_other_active is None else reset_other_active
-    )
-    status_states: list[dict] = []
-    if status_param:
-        status_options = status_values or [
-            ("active", "Активные"), ("all", "Все"), ("inactive", "Неактивные"),
-        ]
-        counts = {value: 0 for value, _ in status_options}
-        for info in status_models:
-            if not model_passes_tags(
-                info, selections["developer"], selections["provider"],
-                selections["harness"],
-            ):
-                continue
-            for value in counts:
-                if _status_value_matches(value, info):
-                    counts[value] += 1
-        for value, label in status_options:
-            status_states.append({
-                "value": value,
-                "label": label,
-                "checked": value == status_selected,
-                "empty": counts[value] == 0,
-            })
-    return {
-        "filter_action": action,
-        "filter_reset_url": reset,
-        "filter_hidden_fields": hidden,
-        "filter_active": filter_active,
-        "filter_reset_other_active": other_active,
-        "filter_reset_visible": other_active or bool(reset_extra),
-        "filter_live_reset": live_reset,
-        "filter_groups": groups,
-        "filter_developer_sel": selections["developer"],
-        "filter_provider_sel": selections["provider"],
-        "filter_harness_sel": selections["harness"],
-        "filter_developers_csv": groups[0]["csv"],
-        "filter_providers_csv": groups[1]["csv"],
-        "filter_harnesses_csv": groups[2]["csv"],
-        "filter_view": filter_view,
-        "filter_chips": filter_chips,
-        "filter_captions_hidden": filter_captions_hidden,
-        "filter_status_states": status_states,
-        "filter_settings_badge": " · ".join(badge_parts),
-    }
-
-
-def format_model_caption(info: dict) -> str:
-    """Серая подпись «Разработчик · Провайдер · Харнесс».
-
-    Пустые части не выводятся; соседние одинаковые значения схлопываются
-    (например, Anthropic · Cursor · Cursor → Anthropic · Cursor).
-    """
-    parts: list[str] = []
-    for key in ("developer", "provider", "harness"):
-        value = str(info.get(key) or "").strip()
-        if value and (not parts or parts[-1].lower() != value.lower()):
-            parts.append(value)
-    return " · ".join(parts)
-
-
-def page_caption(info: dict) -> str:
-    """Подпись модели с учётом переключателя «Отражать атрибуты модели».
-
-    На страницах с блоком «Фильтр» подпись видна по умолчанию и гасится
-    только при `captions=hide` (см. leaderboard-ui, «Подпись разработчика,
-    провайдера и харнесса»); на `/model/<id>` и `/task/<id>` подпись
-    выводится всегда — там блока «Фильтр» нет.
-    """
-    if captions_hidden_now():
-        return ""
-    return format_model_caption(info)
-
-
-def update_model(model_id: str, name: str, status: str,
-                 developer: str = "", provider: str = "",
-                 harness: str = "") -> bool:
-    """Редактирует name/status/developer/provider/harness и пересчитывает index."""
-    models_path = MODELS_PATH
-    if not models_path.exists():
-        return False
-
-    text = models_path.read_text(encoding="utf-8")
-    models, preamble = parse_existing(text)
-
-    found = False
-    for m in models:
-        if m["id"] == model_id:
-            m["name"] = name
-            m["status"] = status
-            m["developer"] = developer
-            m["provider"] = provider
-            m["harness"] = harness
-            found = True
-            break
-
-    if not found:
-        return False
-
-    models.sort(key=lambda m: m["id"])
-
-    out = preamble.rstrip() + "\n\nmodels:\n"
-    for m in models:
-        out += format_model(m) + "\n"
-
-    models_path.write_text(out, encoding="utf-8")
-
-    index_data = generate_index()
-    save_index(index_data)
-    return True
-
-
 RATING_SORT_KEYS = ("rank", "name") + EXTERNAL_SORT_KEYS
 RATING_SORT_DEFAULTS = {
     "rank": "asc", "name": "asc",
@@ -656,33 +290,13 @@ def parse_rating_sort(args) -> tuple[str, str]:
     return sort, direction
 
 
-def rating_request_state(models: dict) -> dict:
-    """Общие параметры главной из query: режим, чипы, поиск, сортировка.
+def rating_request_state() -> dict:
+    """Параметры главной из query: поиск и сортировка.
 
     Один разбор для страницы и экспорта, чтобы выборки не расходились.
     """
-    filter_mode = (request.args.get("filter") or "active").strip().lower()
-    if filter_mode not in ("active", "all", "inactive"):
-        filter_mode = "active"
-    developers, _ = _tag_values(models, "developer")
-    providers, _ = _tag_values(models, "provider")
-    harnesses, _ = _tag_values(models, "harness")
-    developer_sel = _parse_tag_tokens(
-        _tag_query_csv(request.args, "developers"), developers
-    )
-    provider_sel = _parse_tag_tokens(
-        _tag_query_csv(request.args, "providers"), providers
-    )
-    harness_sel = _parse_tag_tokens(
-        _tag_query_csv(request.args, "harnesses"), harnesses
-    )
     sort, direction = parse_rating_sort(request.args)
     return {
-        "filter_mode": filter_mode,
-        "highlight": valid_filter_view(request.args.get("view")) == "highlight",
-        "developer_sel": developer_sel,
-        "provider_sel": provider_sel,
-        "harness_sel": harness_sel,
         "query": (request.args.get("q") or "").strip(),
         "sort": sort,
         "direction": direction,
@@ -732,98 +346,60 @@ def sort_rating_rows(rows: list[dict], sort: str, direction: str) -> list[dict]:
     return with_value + without
 
 
-def rating_selection(index_data: dict, filter_mode: str, developer_sel: set,
-                     provider_sel: set, harness_sel: set, highlight: bool,
-                     query: str) -> dict:
-    """Пул и видимые строки рейтинга — общий конвейер страницы и экспорта.
+def rating_selection(index_data: dict, query: str) -> dict:
+    """Оценённый пул рейтинга — общий конвейер страницы и экспорта.
 
-    Места по «Итоговый балл» считаются по статусному пулу (копии строк,
-    мемо-index чистый); блок «Фильтр» и поиск только сужают состав:
-    в «Скрывать лишние» — сам список, в «Подсвечивать» — список при
-    сохранении разметки hit. Сортировка — вызывающей стороной через
-    `sort_rating_rows`.
+    Доска показывает только модели с Personal (не null): реестр уже
+    совпадает с моделями AA, но замороженные/неполные записи снапшота
+    могут давать null — они на доску не попадают. Места по «Итоговый
+    балл»; сортировка по клику — вызывающей стороной.
     """
     models = index_data.get("models", {})
+    rows = []
     for mid, info in models.items():
-        info.setdefault("id", mid)
-        info.setdefault("status", "active")
+        row = dict(info)
+        row["id"] = mid
+        rows.append(row)
 
-    if highlight:
-        models_sorted = [dict(info) for info in models.values()]
-    else:
-        models_sorted = [
-            dict(info) for info in models.values()
-            if _status_value_matches(filter_mode, info)
-        ]
-    for m in models_sorted:
-        m["caption"] = page_caption(m)
-
-    # Внешний рейтинг (Personal Index) строится свежим из снапшота AA,
-    # чтобы обновление снапшота не требовало пересборки кэша.
-    ext_section = build_external_section(
-        [m["id"] for m in models_sorted], load_snapshot(), load_aa_map()
-    )
-    for m in models_sorted:
-        m["external"] = ext_section["models"].get(m["id"])
-        ext = m["external"] or {}
+    # Секция external берётся из мемо-индекса: его свежесть гарантирует
+    # data_cache-ключ с external_digest (ensure_index пересобирает при
+    # смене снапшота). Фолбэк — свежий билд (фикстуры без индекса).
+    ext_section = index_data.get("external")
+    if not ext_section or not ext_section.get("models"):
+        ext_section = build_external_section(
+            [r["id"] for r in rows], load_snapshot()
+        )
+    rated = []
+    for r in rows:
+        ext = ext_section["models"].get(r["id"]) or {}
+        if ext.get("personal") is None:
+            continue
+        r["external"] = ext
         ext_cats = ext.get("categories") or {}
-        m["ext_personal"] = ext.get("personal")
-        m["ext_frozen"] = bool(ext.get("frozen"))
+        r["ext_personal"] = ext.get("personal")
+        r["ext_frozen"] = bool(ext.get("frozen"))
         for key in CATEGORY_KEYS:
-            m[f"ext_{key}"] = ext_cats.get(key)
+            r[f"ext_{key}"] = ext_cats.get(key)
+        rated.append(r)
 
-    # Места — по «Итоговый балл» среди оценённых статусного пула;
-    # неоценённые места не получают и идут после них по имени.
-    rated = [m for m in models_sorted if m["ext_personal"] is not None]
-    unrated = [m for m in models_sorted if m["ext_personal"] is None]
     rated.sort(key=lambda m: (-m["ext_personal"], m.get("id", "")))
-    unrated.sort(key=lambda m: (str(m.get("name", "")).casefold(), m.get("id", "")))
     for rank, m in enumerate(rated, start=1):
         m["rank"] = rank
-    for m in unrated:
-        m["rank"] = None
-    models_sorted = rated + unrated
-    rated_active = [m for m in rated if is_model_active(m)]
-    medals = {m["id"]: place for place, m in enumerate(rated_active[:3], start=1)}
+    medals = {m["id"]: place for place, m in enumerate(rated[:3], start=1)}
 
-    if highlight:
-        # «Подсветка»: пул — весь реестр, статус и чипы — критерии отбора.
-        # Текстовый поиск тоже критерий отбора, а не сужение состава: строки
-        # остаются на месте, совпадения подсвечиваются, прочие приглушаются.
-        models_pool = list(models_sorted)
-        for m in models_pool:
-            m["hit"] = (
-                _status_value_matches(filter_mode, m)
-                and model_passes_tags(m, developer_sel, provider_sel, harness_sel)
-            )
-    else:
-        models_pool = [
-            m for m in models_sorted
-            if model_passes_tags(m, developer_sel, provider_sel, harness_sel)
-        ]
-
-    # Живой поиск главной: сервер отдаёт весь пул (после нетекстовых
-    # фильтров), а не только совпавшие строки. Клиент переключает hidden по
-    # data-search и возвращает строки при очистке поля.
-    for m in models_pool:
+    # Живой поиск главной: сервер отдаёт весь оценённый пул, клиент
+    # переключает hidden по data-search и возвращает строки при очистке.
+    for m in rated:
         m["search_text"] = (
             f"{m.get('name', '')} {m.get('id', '')}".casefold()
         )
         m["matches_query"] = model_matches_query(m, query)
 
-    # Выборка для экспорта: поиск сужает её в обоих режимах — файл не зависит
-    # от способа показа. Подсветка считает строки, совпавшие с поиском и
-    # прошедшие остальные условия.
-    models_visible = [m for m in models_pool if m["matches_query"]]
-    highlight_hits = (
-        sum(1 for m in models_visible if m["hit"]) if highlight else 0
-    )
+    models_visible = [m for m in rated if m["matches_query"]]
 
     return {
-        "models_sorted": models_sorted,
-        "models_pool": models_pool,
+        "models_pool": rated,
         "models_visible": models_visible,
-        "highlight_hits": highlight_hits,
         "external_meta": section_meta(ext_section),
         "medals": medals,
     }
@@ -890,10 +466,45 @@ def _csv_text(header: list[str], rows: list[list]) -> str:
 
 # ─── HTML: Leaderboard page ─────────────────────────────────────────
 
+def _about_block_html() -> str:
+    """Блок «Как считается» строится из реестра бенчмарков и весов p1."""
+    rows = []
+    for key, (label, desc, url, cat) in BENCHMARK_META.items():
+        rows.append(
+            f'<tr><td><a href="{url}" target="_blank" rel="noopener">{label}</a></td>'
+            f"<td>{desc}</td><td>{PERSONAL_WEIGHTS[key]}</td>"
+            f"<td>{CATEGORY_LABELS[cat]}</td></tr>"
+        )
+    body = "\n".join(rows)
+    return f"""<details class="about-block">
+  <summary>Как считается итоговый балл?</summary>
+  <div class="about-body">
+    <p>Итоговый балл — взвешенный результат публичных оценок
+    <a href="https://artificialanalysis.ai" target="_blank" rel="noopener">Artificial Analysis</a>
+    по шкале 0–100. Каждая модель оценивается на её основной (headline) конфигурации.</p>
+    <table class="about-table">
+      <thead><tr><th scope="col">Бенчмарк</th><th scope="col">Что измеряет</th><th scope="col">Вес</th><th scope="col">Категория</th></tr></thead>
+      <tbody>
+        {body}
+      </tbody>
+    </table>
+    <p>Вес Briefcase ({PERSONAL_WEIGHTS["aa_briefcase"]}) — остаток после остальных
+    оценок: его балл нормируется по Elo Briefcase модели относительно
+    официального индекса AA, чтобы шкалы были совместимы. HLE-Diamond,
+    Terminal-Bench-Science и CritPt в итоговый балл не входят (вес 0).
+    Категории считаются взвешенно по своим бенчмаркам. Подробно:
+    <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a> и
+    <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" target="_blank" rel="noopener">состав Intelligence Index</a>.</p>
+  </div>
+</details>"""
+
+
+ABOUT_BLOCK = _about_block_html()
+
+
 INDEX_TEMPLATE = """{% extends "shell.html" %}
-{% from "_tag_filter.html" import filter_panel, status_segments with context %}
 {% block title %}Benchmark{% endblock %}
-{% block body_attrs %}{% if not read_only() %} data-live-search="local" data-live-param="q"{% if filter_view == 'highlight' %} data-live-highlight="1"{% endif %}{% endif %}{% endblock %}
+{% block body_attrs %}{% if not read_only() %} data-live-search="local" data-live-param="q"{% endif %}{% endblock %}
 {% block content %}
   {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
   {% if success %}
@@ -902,18 +513,17 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
 
   <div class="controls">
     <div class="stats stats-summary"{% if not read_only() %} data-live-count{% endif %}>
-      {% if filter_view == 'highlight' %}Моделей: <a href="/settings#models"{% if not read_only() %} data-live-count-value{% endif %}>{{ filtered_count }}</a> · подсвечено <span{% if not read_only() %} data-live-hits-value{% endif %}>{{ highlight_hits }}</span>{% else %}Моделей: <a href="/settings#models"{% if not read_only() %} data-live-count-value{% endif %}>{{ filtered_count }}</a> из {{ models_count }}{% endif %} · Обновлено: {{ updated }}
+      Моделей: <span{% if not read_only() %} data-live-count-value{% endif %}>{{ filtered_count }}</span><span data-stats-tail> · Обновлено: {{ updated }}</span>
     </div>
     {% if not read_only() %}
     <span class="visually-hidden" data-live-status role="status" aria-live="polite"></span>
     {% endif %}
     <div class="legend">Итоговый балл — взвешенный результат по оценкам Artificial Analysis: программирование, деловые задачи, знания и точность. Шкала 0–100, выше — лучше.</div>
-    {% call filter_panel() %}
-      <span class="filter-label">Показывать</span>
-      {{ status_segments("filter", filter) }}
+    {{ about_block | safe }}
+    <form method="GET" action="/" class="search-form">
       <span class="filter-label">Поиск</span>
       <input type="search" name="q" value="{{ search_query }}" class="filter-search" placeholder="имя или id" aria-label="Поиск по имени или id"{% if not read_only() %} data-live-input onchange="this.form.submit()"{% endif %}>
-    {% endcall %}
+    </form>
   </div>
 
   <div class="content-grid">
@@ -949,75 +559,40 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
             </thead>
             <tbody>
               {% for m in models_pool %}
-              <tr class="{{ 'archived' if m.status == 'archived' }}{{ (' top-%d' % medals[m.id]) if m.id in medals and show_medals }}{% if filter_view == 'highlight' and highlight_hits %} {{ 'filter-hit' if m.hit and m.matches_query else 'filter-miss' }}{% endif %}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}"{% if not read_only() %}{% if filter_view == 'highlight' and m.hit %} data-hit="1"{% endif %}{% if filter_view != 'highlight' and not m.matches_query %} hidden{% endif %}{% endif %}>
-                <td class="rank">{% if m.id in medals and show_medals %}<span class="medal">{{ medal_icons[medals[m.id] - 1] }}</span>{% endif %}<span class="rank-num">{{ m.rank if m.rank is not none else '—' }}</span></td>
+              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}"{% if not read_only() %}{% if not m.matches_query %} hidden{% endif %}{% endif %}>
+                <td class="rank">{% if m.id in medals %}<span class="medal">{{ medal_icons[medals[m.id] - 1] }}</span>{% endif %}<span class="rank-num">{{ m.rank if m.rank is not none else '—' }}</span></td>
                 <td class="model-cell">
                   <div>
                     <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
-                    {% if m.status == 'archived' %}<span class="status-pill status-archived">неактивна</span>{% endif %}
                   </div>
-                  {% if m.caption %}<div class="model-caption">{{ m.caption }}</div>{% endif %}
                 </td>
                 <td class="personal-cell">{{ format_external_score(m.ext_personal) }}{% if m.ext_frozen %} <span class="hint">ушла из AA</span>{% endif %}</td>
-                <td>{{ format_external_score(m.ext_coding) }}</td>
-                <td>{{ format_external_score(m.ext_knowledge) }}</td>
-                <td>{{ format_external_score(m.ext_general) }}</td>
+                <td class="num-cell">{{ format_external_score(m.ext_coding) }}</td>
+                <td class="num-cell">{{ format_external_score(m.ext_knowledge) }}</td>
+                <td class="num-cell">{{ format_external_score(m.ext_general) }}</td>
               </tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
-        {% if filter_view == 'highlight' %}
-        <div class="hint" data-live-hit-hint{% if highlight_hits or not filtered_count %} hidden{% endif %}>Ничего не подсвечено — ни одна модель не проходит выбранные условия.</div>
-        {% endif %}
         {% if not read_only() %}
         <div class="empty-state" data-live-empty="search"{% if filtered_count %} hidden{% endif %}>
           <span data-live-empty-text>{% if search_query %}Ничего не найдено по запросу «{{ search_query }}».{% else %}Ничего не найдено.{% endif %}</span>
           Сбросьте поиск, чтобы увидеть список.
         </div>
         {% endif %}
-        {% elif models_sorted %}
+        {% else %}
         <div class="empty-state">
           {% if search_query %}
           Ничего не найдено по запросу «{{ search_query }}».
           Сбросьте поиск, чтобы увидеть список.
           {% else %}
-          Под выбранный фильтр не попала ни одна модель.
-          Сбросьте фильтр, чтобы увидеть список.
+          Нет оценённых моделей.
           {% endif %}
         </div>
-        {% else %}
-        <div class="empty-state">
-          {% if filter == 'active' %}
-          Нет активных моделей. Переключите фильтр или добавьте новую модель.
-          {% elif filter == 'inactive' %}
-          Нет неактивных (архивных) моделей.
-          {% else %}
-          Нет моделей. Добавьте модель через «Настройки», чтобы начать.
-          {% endif %}
-        </div>
-        {% endif %}
-        {% if filter == 'active' and archived_list and filter_view == 'hide' %}
-        <details class="archived-section" data-archived-section{% if not archived_visible %} hidden{% endif %}>
-          <summary>Архивные модели (<span data-archived-count>{{ archived_visible }}</span>)</summary>
-          <ul>
-            {% for a in archived_list %}
-            <li data-search="{{ a.search_text }}"{% if not a.matches_query %} hidden{% endif %}>
-              <span class="archived-name">
-                <a href="{{ url_for('model_page', model_id=a.id, developers=filter_developers_csv or none, providers=filter_providers_csv or none, harnesses=filter_harnesses_csv or none) }}" class="edit-link">{{ a.name }}</a>
-                {% if a.caption %}<span class="model-caption">{{ a.caption }}</span>{% endif %}
-              </span>
-              <span>{{ format_external_score(a.ext_personal) }}{% if a.ext_frozen %} <span class="hint">ушла из AA</span>{% endif %}</span>
-            </li>
-            {% endfor %}
-          </ul>
-        </details>
         {% endif %}
       </div>
-
-
     </div>
-
   </div>
 
 {% endblock %}
@@ -1033,10 +608,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
   <div class="detail-header">
     <span class="detail-title">
       <h1>{{ detail.name }}</h1>
-      {% if detail_caption %}<span class="model-caption">{{ detail_caption }}</span>{% endif %}
     </span>
-    {% if detail.status == 'archived' %}<span class="status-pill status-archived">неактивна</span>{% endif %}
-    {% if read_only() %}<span class="btn btn-secondary" title="Запись доступна только администратору." aria-disabled="true">Изменить</span>{% else %}<a href="/edit/{{ detail.id }}" class="btn btn-secondary">Изменить</a>{% endif %}
   </div>
 
   {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
@@ -1055,15 +627,10 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
     {% if detail.external.frozen %}<div class="hint">ушла из AA · последнее значение от {{ detail.external.last_seen_at[:10] if detail.external.last_seen_at else '—' }} · AA Index v{{ detail.external.aa_index_version }}</div>{% endif %}
     {% if personal_rank %}<div class="hint">Место {{ personal_rank }} из {{ personal_pool_size }} оценённых</div>{% endif %}
     <ul>
-      <li>FrontierCode-AA 2.0 (вес 30): {{ format_external_score(external_evals.get('frontier_code')) }}</li>
-      <li>Terminal-Bench 4.1 (вес 20): {{ format_external_score(external_evals.get('terminal_bench')) }}</li>
-      <li>AA-Briefcase v1.1 (вес 25, нормировка реконструирована): {{ format_external_score(detail.external.briefcase_norm) }}</li>
-      <li>AutomationBench-AA (вес 5): {{ format_external_score(external_evals.get('automation_bench')) }}</li>
-      <li>GDP.pdf (вес 5): {{ format_external_score(external_evals.get('gdp_pdf')) }}</li>
-      <li>AA-Omniscience Accuracy (вес 5): {{ format_external_score(external_evals.get('omniscience_accuracy')) }}</li>
-      <li>AA-Omniscience Non-Hallucination (вес 10): {{ format_external_score(external_evals.get('omniscience_non_hallucination')) }}</li>
+      {% for b in benchmarks %}<li>{{ b.label }} (вес {{ b.weight }}{% if b.note %}, {{ b.note }}{% endif %}): {{ format_external_score(b.value) }}</li>
+      {% endfor %}
     </ul>
-    <div class="hint">Как считается: docs/personal-index.md</div>
+    <div class="hint">Методология AA: <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">artificialanalysis.ai/methodology</a></div>
   </div>
   {% endif %}
 
@@ -1083,181 +650,10 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
 
 # ─── HTML: Add model page ───────────────────────────────────────────
 
-ADD_TEMPLATE = """{% extends "shell.html" %}
-{% from "_tag_filter.html" import filter_panel, status_segments with context %}
-{% block title %}Добавить модель — Benchmark{% endblock %}
-{% block content %}
-<div class="header">
-  <h1>Добавить модель</h1>
-</div>
-
-{% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
-{% if success %}<div class="alert alert-success" role="status">{{ success }}</div>{% endif %}
-
-<div class="card add-form">
-  <form method="POST" action="/add_model">
-    <div class="form-group">
-      <label>Название модели</label>
-      <input type="text" name="name" required placeholder="Например: GPT-4o" autofocus>
-    </div>
-    <div class="form-group">
-      <label>Разработчик</label>
-      <select name="developer">
-        <option value="">— не указано —</option>
-        {% for d in developer_options %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="form-group">
-      <label>Провайдер</label>
-      <select name="provider">
-        <option value="">— не указано —</option>
-        {% for p in provider_options %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="form-group">
-      <label>Харнесс</label>
-      <select name="harness">
-        <option value="">— не указано —</option>
-        {% for h in harness_options %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="hint">
-      Значения — из справочника; новое значение можно добавить в разделе
-      <a href="/settings#lookups" target="_blank" rel="noopener">Справочники</a> (откроется в новой вкладке).
-    </div>
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Добавить</button>
-    </div>
-  </form>
-</div>
-
-{% call filter_panel() %}{% endcall %}
-
-{% if models_list %}
-<div class="card">
-  <h2>Уже в списке ({{ models_list|length }})</h2>
-  <table>
-    <thead><tr><th scope="col">Модель</th><th scope="col">Статус</th><th scope="col"></th></tr></thead>
-    <tbody>
-      {% for m in models_list %}
-      <tr class="{{ 'archived' if m.status == 'archived' }}{% if filter_view == 'highlight' and highlight_hits %} {{ 'filter-hit' if m.hit else 'filter-miss' }}{% endif %}">
-        <td>
-          <a href="/edit/{{ m.id }}" class="edit-link">{{ m.name }}</a>
-          {% if m.caption %}<div class="model-caption">{{ m.caption }}</div>{% endif %}
-        </td>
-        <td>
-          {% if m.status == 'archived' %}<span class="status-pill status-archived">неактивна</span>
-          {% else %}<span class="status-pill status-active">активна</span>{% endif %}
-        </td>
-        <td><a href="/edit/{{ m.id }}" class="btn btn-secondary btn-sm">Изменить</a></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% if filter_view == 'highlight' and not highlight_hits %}
-  <div class="hint">Ничего не подсвечено — ни одна модель не проходит выбранные условия.</div>
-  {% endif %}
-</div>
-{% elif filter_active %}
-<div class="card">
-  <div class="empty-state">Под выбранный фильтр не попала ни одна модель.</div>
-</div>
-{% endif %}
-{% endblock %}
-"""
 
 
 # ─── HTML: Edit model page ──────────────────────────────────────────
 
-EDIT_TEMPLATE = """{% extends "shell.html" %}
-{% block title %}Редактировать модель — Benchmark{% endblock %}
-{% block content %}
-<div class="header">
-  <h1>Редактировать модель</h1>
-</div>
-
-{% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
-{% if success %}<div class="alert alert-success" role="status">{{ success }}</div>{% endif %}
-
-<div class="card add-form">
-  <form method="POST" action="/edit/{{ model.id }}" data-status="{{ model.status }}" data-name="{{ model.name }}" onsubmit="return confirmModelStatus(this)">
-    <div class="form-group">
-      <label>ID модели</label>
-      <input type="text" value="{{ model.id }}" disabled>
-      <div class="hint">ID менять нельзя — он стабилен для истории.</div>
-    </div>
-    <div class="form-group">
-      <label>Название модели</label>
-      <input type="text" name="name" value="{{ model.name }}" required autofocus>
-    </div>
-    <div class="form-group">
-      <label>Разработчик</label>
-      <select name="developer">
-        <option value="">— не указано —</option>
-        {% for d in developer_options %}
-        <option value="{{ d }}" {% if model.developer == d %}selected{% endif %}>{{ d }}</option>
-        {% endfor %}
-        {% if model.developer and model.developer not in developer_options %}
-        <option value="{{ model.developer }}" selected>{{ model.developer }} (вне справочника)</option>
-        {% endif %}
-      </select>
-    </div>
-    <div class="form-group">
-      <label>Провайдер</label>
-      <select name="provider">
-        <option value="">— не указано —</option>
-        {% for p in provider_options %}
-        <option value="{{ p }}" {% if model.provider == p %}selected{% endif %}>{{ p }}</option>
-        {% endfor %}
-        {% if model.provider and model.provider not in provider_options %}
-        <option value="{{ model.provider }}" selected>{{ model.provider }} (вне справочника)</option>
-        {% endif %}
-      </select>
-    </div>
-    <div class="form-group">
-      <label>Харнесс</label>
-      <select name="harness">
-        <option value="">— не указано —</option>
-        {% for h in harness_options %}
-        <option value="{{ h }}" {% if model.harness == h %}selected{% endif %}>{{ h }}</option>
-        {% endfor %}
-        {% if model.harness and model.harness not in harness_options %}
-        <option value="{{ model.harness }}" selected>{{ model.harness }} (вне справочника)</option>
-        {% endif %}
-      </select>
-    </div>
-    <div class="hint">
-      Значения — из справочника; добавить новые можно в разделе
-      <a href="/settings#lookups" target="_blank" rel="noopener">Справочники</a> (откроется в новой вкладке).
-      Текущее значение вне справочника сохраняется как есть.
-    </div>
-    <div class="form-group">
-      <label>Статус активности</label>
-      <select name="status">
-        <option value="active" {% if model.status == 'active' %}selected{% endif %}>Активна</option>
-        <option value="archived" {% if model.status == 'archived' %}selected{% endif %}>Неактивна (архив)</option>
-      </select>
-    </div>
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Сохранить</button>
-      <a href="/model/{{ model.id }}" class="btn btn-secondary ms-2">Отмена</a>
-    </div>
-  </form>
-</div>
-
-<script>
-// Подтверждение только для перехода «не архив → архив»: обычное
-// сохранение и разархивация диалога не вызывают.
-function confirmModelStatus(form) {
-  const sel = form.querySelector('select[name="status"]');
-  if (form.dataset.status !== 'archived' && sel && sel.value === 'archived') {
-    return confirm('Перевести модель «' + form.dataset.name + '» в архив (неактивна)?');
-  }
-  return true;
-}
-</script>
-{% endblock %}
-"""
 
 
 # ─── HTML: Add task page ────────────────────────────────────────────
@@ -1270,156 +666,6 @@ function confirmModelStatus(form) {
 
 # ─── HTML: Settings page ────────────────────────────────────────────
 
-SETTINGS_TEMPLATE = """{% extends "shell.html" %}
-{% from "_tag_filter.html" import filter_panel, filter_hidden, status_segments with context %}
-{% block title %}Настройки — Benchmark{% endblock %}
-{% block content %}
-  <div class="header">
-    <h1>Настройки</h1>
-  </div>
-
-  {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
-  {% if success %}<div class="alert alert-success" role="status">{{ success }}</div>{% endif %}
-
-  <nav class="settings-nav" aria-label="Разделы настроек">
-    <a href="#models">Модели</a>
-    <a href="#lookups">Справочники</a>
-  </nav>
-
-  <div class="stats stats-summary">
-    Моделей: <a href="#models">{{ active_models_total }} из {{ models_total }}</a>
-  </div>
-
-  <div class="settings-grid">
-    <div class="card" id="models">
-      <h2>Модели</h2>
-      {% call filter_panel() %}
-        <span class="filter-label">Показывать</span>
-        {{ status_segments("answer_filter", answer_filter) }}
-      {% endcall %}
-      <div class="model-groups">
-        <div class="model-row">
-          <span>Всего в реестре</span>
-          <span>{{ models_total }}</span>
-        </div>
-        <details class="model-row">
-          <summary>
-            <span class="mg-label">Активных</span>
-            <span>{{ models_active }}</span>
-          </summary>
-          <ul class="model-list">
-            {% for m in models_active_list %}
-            <li>
-              <span class="model-list-name">
-                <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
-                {% if m.caption %}<span class="model-caption">{{ m.caption }}</span>{% endif %}
-              </span>
-            </li>
-            {% else %}
-            <li class="model-empty">Нет активных моделей</li>
-            {% endfor %}
-          </ul>
-        </details>
-        <details class="model-row">
-          <summary>
-            <span class="mg-label">Неактивных (архив)</span>
-            <span>{{ models_archived }}</span>
-          </summary>
-          <ul class="model-list">
-            {% for m in models_archived_list %}
-            <li>
-              <span class="model-list-name">
-                <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
-                {% if m.caption %}<span class="model-caption">{{ m.caption }}</span>{% endif %}
-              </span>
-            </li>
-            {% else %}
-            <li class="model-empty">Нет неактивных моделей</li>
-            {% endfor %}
-          </ul>
-        </details>
-      </div>
-      <div class="hint">
-        Название обязательно; id генерируется автоматически. Разработчик, провайдер и харнесс
-        выбираются из справочника (ссылка «Справочники» внизу страницы или
-        на странице добавления). Изменить или архивировать — по ссылке
-        «Изменить» в списке моделей.
-      </div>
-      <div class="card-actions">
-        {% if read_only() %}<span class="btn btn-primary" title="Запись доступна только администратору." aria-disabled="true">+ Добавить модель</span>{% else %}<a href="/add" class="btn btn-primary">+ Добавить модель</a>{% endif %}
-      </div>
-    </div>
-
-  </div>
-
-  <div class="card" id="lookups">
-    <h2>Справочники</h2>
-    <div class="hint">
-      Допустимые значения полей «Разработчик», «Провайдер» и «Харнесс» модели — порядок как в
-      data/lookups.yaml. Переименование обновляет все модели реестра и
-      пересчитывает index; удалить можно только значение, не используемое
-      ни одной моделью. Значения реестра вне справочника помечены
-      «вне справочника» — их можно внести одной кнопкой.
-    </div>
-    {% for section in lookup_sections %}
-    <div class="lookup-section">
-      <h3>{{ section.title }}</h3>
-      {% if read_only() %}<fieldset disabled class="lookups-add">{% else %}<form method="POST" action="/lookups/add" class="lookups-add">{% endif %}
-        <input type="hidden" name="kind" value="{{ section.kind }}">
-        <input type="text" name="value" class="lookup-input" placeholder="Новое значение" aria-label="Новое значение — {{ section.title|lower }}">
-        <button type="submit" class="btn btn-primary btn-sm">Добавить</button>
-      {% if read_only() %}</fieldset>{% else %}</form>{% endif %}
-      <div class="table-wrap">
-        <table class="lookups-table">
-          <thead>
-            <tr><th scope="col">Значение</th><th scope="col">Моделей</th><th scope="col" class="actions-col">Действия</th></tr>
-          </thead>
-          <tbody>
-            {% for row in section.rows %}
-            <tr>
-              <td>
-                {{ row.value }}
-                {% if row.external %}<span class="status-pill status-archived">вне справочника</span>{% endif %}
-              </td>
-              <td>{{ row.count }}</td>
-              <td class="actions-col">
-                {% if row.external %}
-                {% if read_only() %}<fieldset disabled class="form-inline">{% else %}<form method="POST" action="/lookups/promote" class="form-inline">{% endif %}
-                  <input type="hidden" name="kind" value="{{ section.kind }}">
-                  <input type="hidden" name="value" value="{{ row.value }}">
-                  <button type="submit" class="btn btn-secondary btn-sm">внести в справочник</button>
-                {% if read_only() %}</fieldset>{% else %}</form>{% endif %}
-                {% else %}
-                {% if read_only() %}<fieldset disabled class="form-inline">{% else %}<form method="POST" action="/lookups/rename" class="form-inline">{% endif %}
-                  <input type="hidden" name="kind" value="{{ section.kind }}">
-                  <input type="hidden" name="old" value="{{ row.value }}">
-                  <input type="text" name="new" value="{{ row.value }}" class="lookup-input" aria-label="Новое значение для «{{ row.value }}»">
-                  <button type="submit" class="btn btn-secondary btn-sm">Переименовать</button>
-                {% if read_only() %}</fieldset>{% else %}</form>{% endif %}
-                {% if read_only() %}<fieldset disabled class="form-inline ms-1">{% else %}<form method="POST" action="/lookups/delete" class="form-inline ms-1" data-value="{{ row.value }}" onsubmit="return confirmDelete(this)">{% endif %}
-                  <input type="hidden" name="kind" value="{{ section.kind }}">
-                  <input type="hidden" name="value" value="{{ row.value }}">
-                  <button type="submit" class="btn btn-secondary btn-sm"{% if row.count %} disabled title="Значение используют {{ row.count }} моделей"{% endif %}>{% if row.count %}используется у {{ row.count }}{% else %}Удалить{% endif %}</button>
-                {% if read_only() %}</fieldset>{% else %}</form>{% endif %}
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-
-<script>
-// Значение передаётся через data-value, а не подстановкой в JS-строку.
-function confirmDelete(form) {
-  return confirm('Удалить значение «' + form.dataset.value + '» из справочника?');
-}
-</script>
-{% endblock %}
-"""
 
 
 # ─── Прекомпиляция шаблонов ─────────────────────────────────────────
@@ -1429,9 +675,6 @@ function confirmDelete(form) {
 
 INDEX_TEMPLATE = app.jinja_env.from_string(INDEX_TEMPLATE)
 MODEL_TEMPLATE = app.jinja_env.from_string(MODEL_TEMPLATE)
-ADD_TEMPLATE = app.jinja_env.from_string(ADD_TEMPLATE)
-EDIT_TEMPLATE = app.jinja_env.from_string(EDIT_TEMPLATE)
-SETTINGS_TEMPLATE = app.jinja_env.from_string(SETTINGS_TEMPLATE)
 
 
 # ─── Routes ─────────────────────────────────────────────────────────
@@ -1440,8 +683,7 @@ SETTINGS_TEMPLATE = app.jinja_env.from_string(SETTINGS_TEMPLATE)
 @app.route("/model/<model_id>")
 def model_page(model_id: str):
     index_data = ensure_index()
-    registry = {m["id"]: m for m in memo_models() if m.get("id")}
-    detail = get_model_detail(index_data, model_id, registry=registry)
+    detail = get_model_detail(index_data, model_id)
     if detail is None:
         return (
             "<h1>404</h1><p>Модель не найдена</p>"
@@ -1449,40 +691,40 @@ def model_page(model_id: str):
         ), 404
 
     # Внешний рейтинг AA (Personal Index): свежий снапшот, без записи в кэш.
-    # Снапшот и карта читаются один раз — секция и подоценки из одного снимка.
+    # Снапшот читается один раз — секция строится один раз на все модели:
+    # деталь, мета и место считаются из неё же.
     _snapshot = load_snapshot()
-    _aa_map = load_aa_map()
-    ext_section = build_external_section([model_id], _snapshot, _aa_map)
-    detail["external"] = ext_section["models"].get(model_id)
-    external_meta = section_meta(ext_section)
-    external_evals = snapshot_entry_for(model_id, _snapshot, _aa_map).get(
+    models = index_data.get("models", {})
+    all_ids = list(models.keys())
+    full_section = build_external_section(all_ids, _snapshot)
+    detail["external"] = full_section["models"].get(model_id)
+    external_meta = section_meta(full_section)
+    external_evals = snapshot_entry_for(model_id, _snapshot).get(
         "evaluations", {}
     )
+    rated_ids = rated_model_ids(full_section["models"])
 
-    models = index_data.get("models", {})
-    for mid, info in models.items():
-        info.setdefault("id", mid)
-        info.setdefault("status", "active")
-
-    # Место по «Итоговый балл» среди оценённых активных моделей.
-    active_ids = [mid for mid, info in models.items() if is_model_active(info)]
-    active_section = build_external_section(active_ids, _snapshot, _aa_map)
-    rated_active = sorted(
-        (
-            mid for mid in active_ids
-            if (active_section["models"].get(mid) or {}).get("personal") is not None
-        ),
-        key=lambda mid: (-active_section["models"][mid]["personal"], mid),
-    )
+    benchmarks = []
+    for key, (label, _desc, _url, _cat) in BENCHMARK_META.items():
+        if key == "aa_briefcase":
+            value = (detail["external"] or {}).get("briefcase_norm")
+            note = "нормировка реконструирована"
+        else:
+            value = external_evals.get(key)
+            note = ""
+        benchmarks.append({
+            "label": label, "weight": PERSONAL_WEIGHTS[key],
+            "note": note, "value": value,
+        })
     personal_rank = (
-        rated_active.index(model_id) + 1 if model_id in rated_active else None
+        rated_ids.index(model_id) + 1 if model_id in rated_ids else None
     )
 
     return MODEL_TEMPLATE.render(
         detail=detail,
-        detail_caption=format_model_caption(detail),
+        benchmarks=benchmarks,
         personal_rank=personal_rank,
-        personal_pool_size=len(rated_active),
+        personal_pool_size=len(rated_ids),
         external_meta=external_meta,
         external_evals=external_evals,
         format_external_score=format_external_score,
@@ -1494,131 +736,42 @@ def model_page(model_id: str):
         ],
     )
 
-def parse_page_param(raw: str | None) -> int:
-    """Номер страницы из URL: положительное целое, иначе 1.
-
-    Значение выше числа страниц не обрезается здесь — верхняя граница
-    накладывается на реальное число страниц блока.
-    """
-    try:
-        value = int(str(raw or "1").strip())
-    except (TypeError, ValueError):
-        return 1
-    return value if value > 0 else 1
-
 
 @app.route("/")
 def leaderboard():
     index_data = ensure_index()
 
-    models = index_data.get("models", {})
-    for mid, info in models.items():
-        info.setdefault("id", mid)
-        info.setdefault("status", "active")
-
-    # Общие параметры страницы и экспорта: режим, чипы, поиск, сортировка
-    state = rating_request_state(models)
-    filter_mode = state["filter_mode"]
+    # Общие параметры страницы и экспорта: поиск и сортировка.
+    state = rating_request_state()
     query = state["query"]
-
-    filter_ctx = filter_panel_context(
-        models,
-        action="/",
-        reset_url=url_for("leaderboard"),
-        reset_extra=filter_mode != "active" or bool(query),
-        reset_other_active=filter_mode != "active",
-        live_reset=True,
-        facet_pool=[
-            info for info in models.values()
-            if _status_value_matches(filter_mode, info)
-        ],
-        status_pool=list(models.values()),
-        status_param="filter",
-        status_selected=filter_mode,
-    )
-    developer_sel = state["developer_sel"]
-    provider_sel = state["provider_sel"]
-    harness_sel = state["harness_sel"]
-    filter_view = filter_ctx["filter_view"]
-    highlight = state["highlight"]
 
     # Пул, места/медали и видимые строки — общий конвейер с экспортом
     # (rating_selection); сортировка по клику только переупорядочивает
     # вывод, места и медали не пересчитываются.
-    selection = rating_selection(
-        index_data, filter_mode, developer_sel, provider_sel, harness_sel,
-        highlight, query,
-    )
-    models_sorted = selection["models_sorted"]
+    selection = rating_selection(index_data, query)
     models_pool = sort_rating_rows(
         selection["models_pool"], state["sort"], state["direction"],
     )
-    # Видимые строки — подмножество отсортированного пула, поэтому порядок
-    # тот же, что при отдельной сортировке (сортировка стабильна).
     models_visible = [m for m in models_pool if m["matches_query"]]
-    highlight_hits = selection["highlight_hits"]
     external_meta = selection.get("external_meta", {})
-    # В подсветке таблица не сужается поиском: счётчик «Моделей» показывает
-    # весь пул, а «подсвечено» — отобранные строки (см. rating_selection).
-    filtered_count = len(models_pool) if highlight else len(models_visible)
-
     medals = selection.get("medals", {})
-    show_medals = filter_mode != "inactive" or highlight
-    archived_list = sorted(
-        (info for info in models.values() if not is_model_active(info)),
-        key=lambda m: (str(m.get("name", "")).casefold(), m.get("id", "")),
-    )
-    archived_list = [
-        info for info in archived_list
-        if model_passes_tags(info, developer_sel, provider_sel, harness_sel)
-    ]
-    # Копии строк: подпись зависит от запроса (переключатель «Отражать
-    # атрибуты модели»), а мемо-индекс общий для всех запросов — правка
-    # оригинала залипла бы подписью до следующего перезапуска.
-    archived_list = [dict(info) for info in archived_list]
-    archived_section = build_external_section(
-        [info["id"] for info in archived_list], load_snapshot(), load_aa_map()
-    )
-    for info in archived_list:
-        info["caption"] = page_caption(info)
-        ext = archived_section["models"].get(info["id"]) or {}
-        info["ext_personal"] = ext.get("personal")
-        info["ext_frozen"] = bool(ext.get("frozen"))
-        # Живой поиск сужает и секцию архива: сервер отдаёт все архивные
-        # строки (после чипов), клиент переключает hidden по data-search, а
-        # без скрипта несовпавшие пункты скрыты уже в разметке.
-        info["search_text"] = (
-            f"{info.get('name', '')} {info.get('id', '')}".casefold()
-        )
-        info["matches_query"] = model_matches_query(info, query)
-    archived_visible = sum(1 for info in archived_list if info["matches_query"])
 
     return INDEX_TEMPLATE.render(
-        models_sorted=models_sorted,
         models_pool=models_pool,
         models_visible=models_visible,
-        models_count=len(models),
-        filtered_count=filtered_count,
-        highlight_hits=highlight_hits,
-        show_medals=show_medals,
+        filtered_count=len(models_visible),
         medals=medals,
         medal_icons=["🥇", "🥈", "🥉"],
-        archived_list=archived_list,
-        archived_visible=archived_visible,
         updated=index_data.get("updated", ""),
-        filter=filter_mode,
-        **filter_ctx,
         error=request.args.get("error", ""),
         success=request.args.get("success", ""),
         search_query=query,
+        about_block=ABOUT_BLOCK,
         **rating_sort_context(),
         export_rating_urls=rating_export_urls(),
         format_external_score=format_external_score,
         external_meta=external_meta,
     )
-
-
-# ─── Экспорт выборок (change console-wave3-data-scale) ──────────────
 
 
 @app.route("/export/rating.csv")
@@ -1632,16 +785,11 @@ def export_rating_json():
 
 
 def _rating_export(fmt: str):
-    """Экспорт текущей выборки рейтинга: фильтры, поиск и порядок строк —
+    """Экспорт текущей выборки рейтинга: поиск и порядок строк —
     как в таблице страницы (общий конвейер rating_selection)."""
     index_data = ensure_index()
-    models = index_data.get("models", {})
-    state = rating_request_state(models)
-    selection = rating_selection(
-        index_data, state["filter_mode"], state["developer_sel"],
-        state["provider_sel"], state["harness_sel"], state["highlight"],
-        state["query"],
-    )
+    state = rating_request_state()
+    selection = rating_selection(index_data, state["query"])
     rows = sort_rating_rows(
         selection["models_visible"], state["sort"], state["direction"],
     )
@@ -1650,9 +798,6 @@ def _rating_export(fmt: str):
             "place": m.get("rank"),
             "id": m.get("id", ""),
             "name": m.get("name", ""),
-            "developer": str(m.get("developer") or "").strip(),
-            "provider": str(m.get("provider") or "").strip(),
-            "harness": str(m.get("harness") or "").strip(),
             "personal": m.get("ext_personal"),
             "coding": m.get("ext_coding"),
             "knowledge": m.get("ext_knowledge"),
@@ -1663,7 +808,7 @@ def _rating_export(fmt: str):
     ]
     today = date.today().isoformat()
     if fmt == "csv":
-        header = ["Место", "id", "Имя", "Разработчик", "Провайдер", "Харнесс",
+        header = ["Место", "id", "Имя",
                   "Итоговый балл", "Программирование", "Деловые задачи",
                   "Знания и точность", "Заморожена"]
         csv_rows = [
@@ -1680,10 +825,6 @@ def _rating_export(fmt: str):
     payload = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "filters": {
-            "filter": state["filter_mode"],
-            "developers": sorted(state["developer_sel"]),
-            "providers": sorted(state["provider_sel"]),
-            "harnesses": sorted(state["harness_sel"]),
             "q": state["query"],
         },
         "sort": state["sort"] or "rank",
@@ -1696,473 +837,6 @@ def _rating_export(fmt: str):
         f"rating-{today}.json", "application/json; charset=utf-8",
         json.dumps(payload, ensure_ascii=False, indent=2),
     )
-
-
-@app.route("/add")
-def add_page():
-    index_data = ensure_index()
-    models_data = index_data.get("models", {})
-
-    # Модели «Уже в списке»: актуальный ELO из index.json, с подписями
-    models_list = []
-    for mid, info in models_data.items():
-        models_list.append({
-            "id": mid,
-            "name": info.get("name", mid),
-            "status": info.get("status", "active"),
-            "developer": info.get("developer", ""),
-            "provider": info.get("provider", ""),
-            "harness": info.get("harness", ""),
-            "caption": page_caption(info),
-        })
-    models_list.sort(key=lambda m: m["name"].lower())
-
-    filter_ctx = filter_panel_context(
-        models_data,
-        action="/add",
-        reset_url=url_for("add_page"),
-        facet_pool=list(models_data.values()),
-    )
-    developer_sel = filter_ctx["filter_developer_sel"]
-    provider_sel = filter_ctx["filter_provider_sel"]
-    harness_sel = filter_ctx["filter_harness_sel"]
-    filter_view = filter_ctx["filter_view"]
-    highlight = filter_view == "highlight"
-    if highlight:
-        # «Подсвечивать»: список не сужается, отобранные строки помечаются.
-        for m in models_list:
-            m["hit"] = model_passes_tags(
-                m, developer_sel, provider_sel, harness_sel
-            )
-        highlight_hits = sum(1 for m in models_list if m["hit"])
-    else:
-        models_list = [
-            m for m in models_list
-            if model_passes_tags(m, developer_sel, provider_sel, harness_sel)
-        ]
-        highlight_hits = 0
-
-    # Разработчик, провайдер и харнесс — выпадающие списки только из справочника
-    lookup_data = load_lookups()
-
-    return ADD_TEMPLATE.render(
-        models_list=models_list,
-        highlight_hits=highlight_hits,
-        developer_options=lookup_data["developers"],
-        provider_options=lookup_data["providers"],
-        harness_options=lookup_data["harnesses"],
-        **filter_ctx,
-        error=request.args.get("error", ""),
-        success=request.args.get("success", ""),
-        crumbs=[
-            {"label": "Рейтинг", "href": "/"},
-            {"label": "Настройки", "href": "/settings"},
-            {"label": "Добавить модель"},
-        ],
-    )
-
-
-@app.route("/add_model", methods=["POST"])
-def add_model():
-    name = request.form.get("name", "").strip()
-    developer = request.form.get("developer", "").strip()
-    provider = request.form.get("provider", "").strip()
-    harness = request.form.get("harness", "").strip()
-
-    if not name:
-        return redirect(url_for("add_page", error="Введите название модели"))
-
-    models_path = MODELS_PATH
-    if not models_path.exists():
-        return redirect(url_for("add_page", error="models.yaml не найден"))
-
-    # Разработчик, провайдер и харнесс — пустые или значения из справочника
-    for kind, value, label in (
-        ("developer", developer, "Разработчик"),
-        ("provider", provider, "Провайдер"),
-        ("harness", harness, "Харнесс"),
-    ):
-        if value and not has_value(kind, value):
-            return redirect(url_for(
-                "add_page",
-                error=f"{label} «{value}» отсутствует в справочнике: добавьте значение в разделе «Справочники».",
-            ))
-
-    text = models_path.read_text(encoding="utf-8")
-    models, preamble = parse_existing(text)
-
-    existing_ids = [m["id"] for m in models]
-    model_id = slugify(name, existing_ids)
-
-    new_model = {
-        "id": model_id,
-        "name": name,
-        "developer": developer,
-        "provider": provider,
-        "harness": harness,
-        "version": "",
-        "released": "",
-        "added": date.today().isoformat(),
-        "status": "active",
-        "notes": "",
-    }
-    models.append(new_model)
-    models.sort(key=lambda m: m["id"])
-
-    out = preamble.rstrip() + "\n\nmodels:\n"
-    for m in models:
-        out += format_model(m) + "\n"
-
-    models_path.write_text(out, encoding="utf-8")
-
-    index_data = generate_index()
-    save_index(index_data)
-
-    return redirect(url_for("add_page", success=f"Модель «{name}» добавлена."))
-
-
-@app.route("/settings")
-def settings_page():
-    index_data = ensure_index()
-    models = index_data.get("models", {})
-
-    # Фильтр плашки «Модели»: active / all / inactive (по умолчанию active).
-    answer_filter = valid_answer_filter(request.args.get("answer_filter"))
-    hidden_fields = [{"name": "answer_filter", "value": answer_filter}]
-    status_models = list(models.values())
-    facet_models = [
-        info for info in models.values()
-        if _status_value_matches(answer_filter, info)
-    ]
-    filter_ctx = filter_panel_context(
-        models,
-        action="/settings",
-        reset_url=url_for("settings_page"),
-        hidden_fields=hidden_fields,
-        facet_pool=facet_models,
-        status_pool=status_models,
-        status_param="answer_filter",
-        status_selected=answer_filter,
-        reset_extra=answer_filter != "active",
-    )
-    developer_sel = filter_ctx["filter_developer_sel"]
-    provider_sel = filter_ctx["filter_provider_sel"]
-    harness_sel = filter_ctx["filter_harness_sel"]
-    filter_view = filter_ctx["filter_view"]
-    highlight = filter_view == "highlight"
-
-    models_active_list, models_archived_list = [], []
-    for mid, info in models.items():
-        entry = {
-            "id": mid,
-            "name": info.get("name", mid),
-            "developer": info.get("developer", ""),
-            "provider": info.get("provider", ""),
-            "harness": info.get("harness", ""),
-            "caption": page_caption(info),
-        }
-        # В «Подсвечивать» фильтр не сужает раскрытые списки и счётчики.
-        if not highlight and not model_passes_tags(
-            entry, developer_sel, provider_sel, harness_sel
-        ):
-            continue
-        if is_model_active(info):
-            models_active_list.append(entry)
-        else:
-            models_archived_list.append(entry)
-    models_active_list.sort(key=lambda m: m["name"].lower())
-    models_archived_list.sort(key=lambda m: m["name"].lower())
-
-    n_active_models = sum(1 for info in models.values() if is_model_active(info))
-
-
-    # Секция «Справочники»: значения справочника + счётчики моделей;
-    # значения реестра вне справочника — отдельными строками в конце.
-    lookup_data = load_lookups()
-    lookup_sections = []
-    for kind, title, plural in (
-        ("developer", "Разработчики", "developers"),
-        ("provider", "Провайдеры", "providers"),
-        ("harness", "Харнессы", "harnesses"),
-    ):
-        values = lookup_data[plural]
-        counts: dict[str, int] = {}
-        for info in models.values():
-            val = str(info.get(kind) or "").strip()
-            if val:
-                counts[val] = counts.get(val, 0) + 1
-        rows = [
-            {"value": v, "count": counts.get(v, 0), "external": False}
-            for v in values
-        ]
-        known = set(values)
-        rows += [
-            {"value": v, "count": counts[v], "external": True}
-            for v in sorted((c for c in counts if c not in known), key=str.lower)
-        ]
-        lookup_sections.append({"kind": kind, "title": title, "rows": rows})
-
-    return SETTINGS_TEMPLATE.render(
-        models_total=len(models),
-        models_active=len(models_active_list),
-        models_archived=len(models_archived_list),
-        models_active_list=models_active_list,
-        models_archived_list=models_archived_list,
-        answer_filter=answer_filter,
-        active_models_total=n_active_models,
-        lookup_sections=lookup_sections,
-        **filter_ctx,
-        error=request.args.get("error", ""),
-        success=request.args.get("success", ""),
-        crumbs=[
-            {"label": "Рейтинг", "href": "/"},
-            {"label": "Настройки"},
-        ],
-    )
-
-
-def _settings_redirect(error: str = "", success: str = ""):
-    """Redirect на /settings с одним сообщением (error или success)."""
-    params: dict = {}
-    if error:
-        params["error"] = error
-    elif success:
-        params["success"] = success
-    return redirect(url_for("settings_page", **params))
-
-
-def _settings_filter_params(models: dict) -> dict:
-    """Параметры блока «Фильтр» /settings из формы/query — для redirect.
-
-    Возвращает answer_filter и непустые agents/providers/only_debts и
-    не-дефолтные настройки отображения view/chips/captions, чтобы POST-действия
-    страницы не теряли состояние фильтров и режим.
-    """
-    params: dict = {
-        "answer_filter": valid_answer_filter(request.values.get("answer_filter")),
-    }
-    for key, param, plural in (
-        ("developer", "developers", "developers"),
-        ("provider", "providers", "providers"),
-        ("harness", "harnesses", "harnesses"),
-    ):
-        csv = _tags_csv(_parse_tag_tokens(
-            _tag_query_csv(request.values, param), _tag_values(models, key)[0],
-        ))
-        if csv:
-            params[param] = csv
-    if (request.values.get("only_debts") or "").strip() == "1":
-        params["only_debts"] = "1"
-    view = valid_filter_view(request.values.get("view"))
-    if view != "hide":
-        params["view"] = view
-    chips = valid_chips_order(request.values.get("chips"))
-    if chips != "alpha":
-        params["chips"] = chips
-    # Подписи: дефолт — видны, поэтому в redirect попадает только
-    # отклонение «скрыты» (`captions=hide`).
-    if valid_captions_state(request.values.get("captions")) == "hide":
-        params["captions"] = "hide"
-    return params
-
-
-# kind → название списка для сообщений пользователю и ключ в lookups.yaml
-LOOKUP_KIND_TITLES = {
-    "developer": "разработчиков",
-    "provider": "провайдеров",
-    "harness": "харнессов",
-}
-LOOKUP_KIND_PLURALS = {
-    "developer": "developers",
-    "provider": "providers",
-    "harness": "harnesses",
-}
-
-
-@app.route("/lookups/add", methods=["POST"])
-def lookup_add():
-    kind = request.form.get("kind", "").strip()
-    value = request.form.get("value", "").strip()
-    if kind not in LOOKUP_KIND_TITLES:
-        return _settings_redirect(error="Неизвестный справочник")
-    if not value:
-        return _settings_redirect(error="Введите значение")
-    existing = find_value(kind, value)
-    if existing:
-        return _settings_redirect(error=f"Значение уже есть в справочнике: {existing}")
-    if not add_value(kind, value):
-        return _settings_redirect(error=f"Не удалось добавить значение: {value}")
-    return _settings_redirect(
-        success=f"В справочник {LOOKUP_KIND_TITLES[kind]} добавлено значение: {value}",
-    )
-
-
-@app.route("/lookups/promote", methods=["POST"])
-def lookup_promote():
-    kind = request.form.get("kind", "").strip()
-    value = request.form.get("value", "").strip()
-    if kind not in LOOKUP_KIND_TITLES:
-        return _settings_redirect(error="Неизвестный справочник")
-    if not value:
-        return _settings_redirect(error="Введите значение")
-    existing = find_value(kind, value)
-    if existing:
-        return _settings_redirect(error=f"Значение уже есть в справочнике: {existing}")
-    if not add_value(kind, value):
-        return _settings_redirect(error=f"Не удалось внести значение: {value}")
-    return _settings_redirect(
-        success=f"Значение «{value}» внесено в справочник {LOOKUP_KIND_TITLES[kind]}",
-    )
-
-
-@app.route("/lookups/rename", methods=["POST"])
-def lookup_rename():
-    kind = request.form.get("kind", "").strip()
-    old = request.form.get("old", "").strip()
-    new = request.form.get("new", "").strip()
-    if kind not in LOOKUP_KIND_TITLES:
-        return _settings_redirect(error="Неизвестный справочник")
-    if not new:
-        return _settings_redirect(error="Введите новое значение")
-    if new == old:
-        return _settings_redirect(error="Новое значение совпадает с текущим")
-    existing = find_value(kind, new)
-    if existing and existing != old:
-        return _settings_redirect(error=f"Значение уже есть в справочнике: {existing}")
-
-    lookup_data = load_lookups()
-    values = lookup_data[LOOKUP_KIND_PLURALS[kind]]
-    if old not in values:
-        return _settings_redirect(error=f"Значение «{old}» не найдено в справочнике")
-
-    models_path = MODELS_PATH
-    if not models_path.exists():
-        return _settings_redirect(error="data/models.yaml не найден")
-    text = models_path.read_text(encoding="utf-8")
-    models, preamble = parse_existing(text)
-
-    # Справочник: переименование с сохранением позиции в списке
-    values[values.index(old)] = new
-    save_lookups(lookup_data)
-
-    # Реестр: каскад по всем моделям со старым значением
-    updated = 0
-    for m in models:
-        if str(m.get(kind) or "").strip() == old:
-            m[kind] = new
-            updated += 1
-    models.sort(key=lambda m: m["id"])
-    out = preamble.rstrip() + "\n\nmodels:\n"
-    for m in models:
-        out += format_model(m) + "\n"
-    models_path.write_text(out, encoding="utf-8")
-
-    index_data = generate_index()
-    save_index(index_data)
-    return _settings_redirect(
-        success=f"Значение «{old}» переименовано в «{new}»: обновлено моделей — {updated}.",
-    )
-
-
-@app.route("/lookups/delete", methods=["POST"])
-def lookup_delete():
-    kind = request.form.get("kind", "").strip()
-    value = request.form.get("value", "").strip()
-    if kind not in LOOKUP_KIND_TITLES:
-        return _settings_redirect(error="Неизвестный справочник")
-    if not value:
-        return _settings_redirect(error="Введите значение")
-
-    lookup_data = load_lookups()
-    values = lookup_data[LOOKUP_KIND_PLURALS[kind]]
-    if value not in values:
-        return _settings_redirect(error=f"Значение «{value}» не найдено в справочнике")
-
-    index_data = ensure_index()
-    count = sum(
-        1 for info in index_data.get("models", {}).values()
-        if str(info.get(kind) or "").strip() == value
-    )
-    if count:
-        return _settings_redirect(
-            error=f"Значение «{value}» используется у {count} моделей — удаление запрещено",
-        )
-    values.remove(value)
-    save_lookups(lookup_data)
-    return _settings_redirect(success=f"Значение «{value}» удалено из справочника")
-
-
-@app.route("/edit/<model_id>")
-def edit_page(model_id: str):
-    index_data = ensure_index()
-    info = index_data.get("models", {}).get(model_id)
-    if not info:
-        return redirect(url_for("leaderboard", error="Модель не найдена"))
-
-    # Разработчик, провайдер и харнесс — выпадающие списки только из справочника
-    lookup_data = load_lookups()
-
-    return EDIT_TEMPLATE.render(
-        model={
-            "id": model_id,
-            "name": info.get("name", ""),
-            "status": info.get("status", "active"),
-            "developer": str(info.get("developer") or "").strip(),
-            "provider": str(info.get("provider") or "").strip(),
-            "harness": str(info.get("harness") or "").strip(),
-        },
-        developer_options=lookup_data["developers"],
-        provider_options=lookup_data["providers"],
-        harness_options=lookup_data["harnesses"],
-        error=request.args.get("error", ""),
-        success=request.args.get("success", ""),
-        crumbs=[
-            {"label": "Рейтинг", "href": "/"},
-            {"label": info.get("name", model_id), "href": f"/model/{model_id}"},
-            {"label": "Редактирование"},
-        ],
-    )
-
-
-@app.route("/edit/<model_id>", methods=["POST"])
-def edit_model(model_id: str):
-    name = request.form.get("name", "").strip()
-    status = request.form.get("status", "").strip()
-    developer = request.form.get("developer", "").strip()
-    provider = request.form.get("provider", "").strip()
-    harness = request.form.get("harness", "").strip()
-
-    if not name:
-        return redirect(url_for("edit_page", model_id=model_id, error="Введите название модели"))
-
-    if status not in ("active", "archived"):
-        return redirect(url_for("edit_page", model_id=model_id, error="Неверный статус"))
-
-    # Разработчик, провайдер и харнесс: пустое значение, значение из
-    # справочника или текущее значение модели без изменений (вне справочника).
-    index_data = ensure_index()
-    current = index_data.get("models", {}).get(model_id, {})
-    for kind, value, label in (
-        ("developer", developer, "Разработчик"),
-        ("provider", provider, "Провайдер"),
-        ("harness", harness, "Харнесс"),
-    ):
-        current_value = str(current.get(kind) or "").strip()
-        if value and value != current_value and not has_value(kind, value):
-            return redirect(url_for(
-                "edit_page", model_id=model_id,
-                error=f"{label} «{value}» отсутствует в справочнике: добавьте значение в разделе «Справочники».",
-            ))
-
-    if not update_model(model_id, name, status, developer, provider, harness):
-        return redirect(url_for("leaderboard", error="Не удалось обновить модель"))
-
-    status_label = "активна" if status == "active" else "неактивна (архив)"
-    return redirect(url_for(
-        "model_page",
-        model_id=model_id,
-        success=f"Модель «{name}» обновлена, статус: {status_label}.",
-    ))
 
 
 def find_free_port(start: int = 5000, max_tries: int = 10) -> int:

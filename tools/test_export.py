@@ -46,7 +46,6 @@ import data_cache
 import elo
 import export_web
 import external_rating
-import lookups
 import server
 
 MODELS_YAML = """\
@@ -109,16 +108,35 @@ models:
 
 
 
-LOOKUPS_YAML = """\
-harnesses:
-  - Harness
-developers:
-  - Dev
-providers:
-  - Prov
-"""
 
 
+
+
+def _snapshot_fixture() -> str:
+    """Снапшот фикстуры: alpha и beta оценены, gamma в AA отсутствует."""
+    def entry(aa_index, scale):
+        evals = {
+            "aa_briefcase": 1600,
+            "automation_bench": 70.0 * scale,
+            "gdp_pdf": 20.0 * scale,
+            "frontier_code": 45.0 * scale,
+            "terminal_bench": 55.0 * scale,
+            "terminal_bench_science": 60.0 * scale,
+            "critpt_hard": 65.0 * scale,
+            "omniscience_accuracy": 70.0 * scale,
+            "omniscience_non_hallucination": 45.0 * scale,
+            "hle_diamond": 70.0 * scale,
+        }
+        return {"effort_used": "max", "aa_index": aa_index, "evaluations": evals}
+
+    return json.dumps({
+        "fetched_at": "2026-12-11T00:00:00+00:00",
+        "aa_index_version": "5.0.2",
+        "models": {
+            "alpha": entry(60, 1.0),
+            "beta": entry(50, 0.8),
+        },
+    }, ensure_ascii=False)
 
 
 def _write(path: Path, text: str) -> None:
@@ -134,22 +152,23 @@ def _temp_storage():
         paths = {
             "tmp": tmp,
             "models": tmp / "models.yaml",
-            "lookups": tmp / "lookups.yaml",
             "index": tmp / "index.json",
+            "snapshot": tmp / "aa_snapshot.json",
         }
         _write(paths["models"], MODELS_YAML)
-        _write(paths["lookups"], LOOKUPS_YAML)
+        _write(paths["snapshot"], _snapshot_fixture())
 
+        import external_rating as _er
         saved = {
+            "external_rating.SNAPSHOT_PATH": _er.SNAPSHOT_PATH,
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
-            "lookups.LOOKUPS_PATH": lookups.LOOKUPS_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
             "server.MODELS_PATH": server.MODELS_PATH,
         }
+        _er.SNAPSHOT_PATH = paths["snapshot"]
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
-        lookups.LOOKUPS_PATH = paths["lookups"]
         server.INDEX_PATH = paths["index"]
         server.MODELS_PATH = paths["models"]
         data_cache.clear()
@@ -157,9 +176,9 @@ def _temp_storage():
             yield paths
         finally:
             data_cache.clear()
+            _er.SNAPSHOT_PATH = saved["external_rating.SNAPSHOT_PATH"]
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
-            lookups.LOOKUPS_PATH = saved["lookups.LOOKUPS_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
             server.MODELS_PATH = saved["server.MODELS_PATH"]
 
@@ -207,35 +226,29 @@ def test_read_only_inert_controls():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
 
-        # Обычный режим: контролы записи на месте (условия их не отключили)
+        # Обычный режим: записи в UI больше нет вовсе — ни формы вердикта,
+        # ни редактирования, ни настроек.
         home = client.get("/").get_data(as_text=True)
         assert 'id="verdictForm"' not in home, "формы вердикта на главной больше нет"
-        assert "this.form.submit()" in home, "фильтры обычной консоли потеряли автоприменение"
+        assert "this.form.submit()" in home, "поиск обычной консоли потерял автоприменение"
+        assert 'href="/settings"' not in home, "ссылки на настройки в шапке нет"
         model_html = client.get("/model/alpha").get_data(as_text=True)
-        assert 'href="/edit/alpha"' in model_html
-        settings = client.get("/settings").get_data(as_text=True)
-        assert 'href="/add"' in settings and 'href="/add_task"' not in settings
-        assert 'id="tasks"' not in settings, "плашки тасков в настройках нет"
+        assert 'href="/edit/alpha"' not in model_html, "редактирования модели больше нет"
+        assert client.get("/settings").status_code == 404
 
-        # Слепок: POST-форм и write-адресов нет, контролы — в disabled fieldset
+        # Слепок: POST-форм и write-адресов нет на обеих страницах.
         with _read_only():
             home = client.get("/").get_data(as_text=True)
             model_html = client.get("/model/alpha").get_data(as_text=True)
-            settings = client.get("/settings").get_data(as_text=True)
 
-        for name, page in (("главная", home), ("модель", model_html),
-                           ("настройки", settings)):
+        for name, page in (("главная", home), ("модель", model_html)):
             assert "method=" + '"POST"' not in page, f"{name}: осталась POST-форма"
             for ref in ('href="/edit', 'href="/add', 'action="/verdict"',
                         'action="/answer_flags"', 'action="/lookups',
                         'action="/task/'):
                 assert ref not in page, f"{name}: остался write-адрес {ref}"
 
-        assert "<fieldset disabled" in settings, "контролы настроек не обезврежены"
         assert 'id="verdictForm"' not in home, "формы вердикта нет и в слепке"
-        assert 'aria-disabled="true"' in model_html, "«Изменить» не обезврежена"
-        assert 'title="Запись доступна только администратору."' in model_html
-        assert 'title="Запись доступна только администратору."' in settings
     print("1.2 read-only inert controls: OK")
 
 
@@ -310,13 +323,14 @@ def test_export_output_and_determinism():
                 assert files_b[name] == data, f"содержимое различается: {name}"
             for expected in (
                 "index.html",
-                "settings/index.html", "model/alpha/index.html",
+                "model/alpha/index.html",
                 "model/gamma/index.html",
                 "static/css/console.css",
                 "static/js/theme.js", "static/js/mirror.js",
                 "static/js/filter-panel.js", "icon.png",
             ):
                 assert expected in files_a, f"нет файла вывода: {expected}"
+            assert "settings/index.html" not in files_a, "страницы настроек в слепке быть не должно"
             assert "history/index.html" not in files_a, "страница истории в слепке есть"
             assert "task/T-001/index.html" not in files_a, "страница задачи в слепке есть"
     print("2.1 export output and determinism: OK")
@@ -337,7 +351,7 @@ def test_export_links_and_markers():
             assert 'data-mirror-root="../../"' in model, \
                 "страница модели без корня слепка для клиентских ссылок"
 
-            # Кнопка «Настройки фильтра» и её скрипт есть на всех уровнях слепка
+            # Скрипт раскрывающихся блоков есть на всех уровнях слепка
             for name, page, src in (
                 ("главной", html, "static/js/filter-panel.js"),
                 ("модели", model, "../../static/js/filter-panel.js"),
@@ -396,10 +410,11 @@ def _island_of(html: str, island_id: str) -> dict:
 
 
 def test_export_mirror_layer():
-    """3.1–3.3: острова данных, шаблоны архива, скрипт зеркала, снятые onchange.
+    """3.1–3.3: остров данных, скрипт зеркала, снятые onchange.
 
-    Обычный рендер (без экспорта) автоприменение фильтров сохраняет — его
+    Обычный рендер (без экспорта) автоприменение поиска сохраняет — его
     снимает именно postprocess слепка, чью работу исполняет mirror.js.
+    Страницы настроек и шаблонов архива в слепке больше нет.
     """
     with _temp_storage():
         with tempfile.TemporaryDirectory(prefix="bench_mirror_layer_") as out:
@@ -407,47 +422,32 @@ def test_export_mirror_layer():
                 assert export_web.main(["--out", out]) == 0
             root = Path(out)
             index = (root / "index.html").read_text(encoding="utf-8")
-            settings = (root / "settings" / "index.html").read_text(encoding="utf-8")
 
             # Скрипт зеркала подключён относительной ссылкой, файл в сборке
             assert 'src="static/js/mirror.js"' in index
-            assert 'src="../static/js/mirror.js"' in settings
-            assert 'src="../static/js/filter-panel.js"' in settings
+            assert not (root / "settings" / "index.html").exists()
             script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
-            for marker in ("mirror-archived-rows", "mirror-table-wrap",
-                           "MIRROR_ROOT", "modelHref"):
+            for marker in ("MIRROR_ROOT", "modelHref"):
                 assert marker in script, f"mirror.js: нет маркера {marker}"
-            assert "matchesSearch(li.dataset.search" in script, (
-                "mirror.js: поиск не сужает секцию архива")
+            assert "mirror-archived-rows" not in script, (
+                "mirror.js: шаблон архива должен быть удалён")
             # Клиентский слой строит ссылки моделей от корня слепка, а не от
             # корня домена: на витрине «/model/…» уводит за пределы слепка.
             assert 'href="/model/' not in script, "mirror.js: корневая ссылка модели"
             assert 'data-mirror-root=""' in index, "главная без корня слепка"
 
-            # Навигационные onchange фильтров сняты (их роль играет mirror.js)
-            for name, page in (("главная", index), ("настройки", settings)):
-                assert "this.form.submit()" not in page, f"{name}: остался onchange фильтров"
+            # Навигационный onchange поиска снят postprocess-ом слепка
+            assert "this.form.submit()" not in index, "главная: остался onchange поиска"
 
-            # Остров реестра: полный состав, архивы отмечены
+            # Остров реестра: полный состав, без статусов и фасетных ключей
             island = _island_of(index, "mirror-models")
             assert set(island) == {"alpha", "beta", "gamma"}
-            assert island["alpha"]["s"] == "active" and island["gamma"]["s"] == "archived"
-            assert _island_of(settings, "mirror-models") == island
+            for gone_key in ("s", "d", "p", "h", "c"):
+                assert gone_key not in island["alpha"], f"остров: лишний ключ {gone_key}"
 
-            # 3.1: номера рангов выделены в span под клиентскую перенумерацию;
-            # без данных AA места нет — прочерк
-            assert '<span class="rank-num">—</span>' in index
-
-            # 3.1: шаблон архива главной несёт строку gamma (и только её)
-            assert '<template id="mirror-archived-rows">' in index
-            index_tpl = index.split('<template id="mirror-archived-rows">', 1)[1]
-            index_tpl = index_tpl.split("</template>", 1)[0]
-            assert "model/gamma/" in index_tpl, "в шаблоне архива нет ссылки на gamma"
-            assert 'class="archived' in index_tpl, "строка архива без статусной пометки"
-            assert "model/alpha/" not in index_tpl and "model/beta/" not in index_tpl
-
-            # Матрицы ответов в настройках больше нет — шаблона архива настроек нет
-            assert '<template id="mirror-archived-rows">' not in settings
+            # Оценённые строки имеют места; прочерков в рангах нет
+            assert '<span class="rank-num">—</span>' not in index
+            assert '<template id="mirror-archived-rows">' not in index
     print("3.x mirror data layer: OK")
 
 
@@ -501,43 +501,6 @@ def test_export_profile():
     print("wave4 export profile: OK")
 
 
-def test_export_captions_toggle():
-    """Слепок повторяет переключатель «Отражать атрибуты модели».
-
-    Подписи в статике предрендерены и видны по умолчанию; скрытие ведёт
-    клиентский слой по `?captions=hide` — как в живой консоли.
-    """
-    with _temp_storage():
-        with tempfile.TemporaryDirectory(prefix="bench_mirror_captions_") as out:
-            with _read_only():
-                assert export_web.main(["--out", out]) == 0
-            root = Path(out)
-            index = (root / "index.html").read_text(encoding="utf-8")
-            # Флажок «Отражать атрибуты модели» есть в панели настроек.
-            assert 'name="captions" value="show"' in index, "в слепке нет флажка подписи"
-
-            # Подписи предрендерены (данные) и видны по умолчанию.
-            assert "Dev · Prov · Harness" in index, "подписи не попали в статику"
-            assert 'class="captions-off"' not in index, "подписи скрыты по умолчанию"
-            css = (root / "static" / "css" / "console.css").read_text(encoding="utf-8")
-            assert "body.captions-off .model-caption" in css, "нет правила гашения подписи"
-
-            # В запечённых ссылках параметра нет: состояние ведёт клиент.
-            assert "captions=show" not in index, "в ссылках слепка остался параметр подписей"
-
-            # Клиентский слой знает про параметр и умеет его применять.
-            script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
-            assert 'input[name="captions"]' in script, "mirror.js не знает про флажок"
-            assert 'params.get("captions")' in script, "mirror.js не читает параметр"
-            assert "applyCaptions" in script, "mirror.js не применяет состояние подписей"
-            assert '!== "hide"' in script, "mirror.js не знает про дефолт «видны»"
-
-            # Остров реестра сохраняет подписи (это данные, а не вид).
-            island = _island_of(index, "mirror-models")
-            assert island["alpha"]["c"] == "Dev · Prov · Harness", "подпись не сохранена в острове"
-    print("export captions toggle: OK")
-
-
 def _visible_chips(html: str, name: str) -> list[str]:
     """Значения видимых чипов группы (без hidden)."""
     values = []
@@ -549,46 +512,6 @@ def _visible_chips(html: str, name: str) -> list[str]:
         if "hidden" not in match.group(1):
             values.append(match.group(2))
     return values
-
-
-def test_export_filter_facets():
-    """Слепок: чипы архивных значений скрыты, зеркало пересчитывает фасеты."""
-    with _temp_storage() as paths, \
-            tempfile.TemporaryDirectory(prefix="bench_mirror_facets_") as out:
-        _write(paths["models"], FACET_MODELS_YAML)
-        data_cache.clear()
-        assert export_web.main(["--out", out]) == 0
-        root = Path(out)
-        index = (root / "index.html").read_text(encoding="utf-8")
-
-        match = re.search(
-            r'<label class="chip"[^>]*>\s*<input[^>]*name="developers" '
-            r'value="Old"', index,
-        )
-        assert match and "hidden" in match.group(0), \
-            "в слепке не скрыт чип разработчика без активных моделей"
-
-        # Парная проверка: тот же фильтр по умолчанию даёт тот же набор
-        # доступных чипов в живой консоли и в собранном слепке.
-        server.app.config["TESTING"] = True
-        live = server.app.test_client().get("/").get_data(as_text=True)
-        for name in ("developers", "providers", "harnesses"):
-            assert _visible_chips(index, name) == _visible_chips(live, name), \
-                f"фасеты {name} расходятся между консолью и слепком"
-
-        script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
-        assert "refreshChipAvailability" in script, \
-            "mirror.js не пересчитывает доступность чипов"
-        for init_name in ("initRating", "initSettings"):
-            start = script.find("function " + init_name + "(")
-            assert start != -1, f"в mirror.js нет {init_name}"
-            end = script.find("\n  function ", start + 1)
-            block = script[start:end if end != -1 else len(script)]
-            assert "refreshChipAvailability(" in block, \
-                f"{init_name} не вызывает пересчёт доступности чипов"
-        assert "fetch(" not in script and "XMLHttpRequest" not in script, \
-            "зеркало не должно обращаться к серверу"
-    print("export filter facets: OK")
 
 
 def test_export_frozen_fresh_snapshot():
@@ -612,48 +535,38 @@ def test_export_frozen_fresh_snapshot():
         path.write_text(json.dumps({
             "fetched_at": "2026-01-02T00:00:00+00:00",
             "aa_index_version": "5.0.2",
-            "models": {"slug-alpha": entry},
+            "models": {"alpha": entry},
         }), encoding="utf-8")
 
     with _temp_storage() as paths:
         tmp = paths["tmp"]
-        amap = tmp / "aa_map.yaml"
-        amap.write_text("models:\n  alpha:\n    aa_slug: slug-alpha\n", encoding="utf-8")
-        snap = tmp / "aa_snapshot.json"
+        snap = paths["snapshot"]
         write_snap(snap, frozen=False)
-        old_snap, old_map = external_rating.SNAPSHOT_PATH, external_rating.AA_MAP_PATH
-        try:
-            external_rating.SNAPSHOT_PATH = snap
-            external_rating.AA_MAP_PATH = amap
-            data_cache.clear()
-            with tempfile.TemporaryDirectory(prefix="bench_frozen_") as out:
-                with _read_only():
-                    assert export_web.main(["--out", out]) == 0
-                index = (Path(out) / "index.html").read_text(encoding="utf-8")
-                island = _island_of(index, "mirror-models")
-                assert island["alpha"]["x"]["f"] == 0, island["alpha"]["x"]
-                assert island["alpha"]["x"]["p"] is not None
-                assert "ушла из AA" not in index
-            assert not paths["index"].exists(), "экспорт не должен писать index.json"
+        data_cache.clear()
+        with tempfile.TemporaryDirectory(prefix="bench_frozen_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            index = (Path(out) / "index.html").read_text(encoding="utf-8")
+            island = _island_of(index, "mirror-models")
+            assert island["alpha"]["x"]["f"] == 0, island["alpha"]["x"]
+            assert island["alpha"]["x"]["p"] is not None
+            assert "ушла из AA" not in index
+        assert not paths["index"].exists(), "экспорт не должен писать index.json"
 
-            # Новый снапшот (замороженная запись) без перегенерации индекса
-            write_snap(snap, frozen=True)
-            with tempfile.TemporaryDirectory(prefix="bench_frozen2_") as out:
-                with _read_only():
-                    assert export_web.main(["--out", out]) == 0
-                root = Path(out)
-                index = (root / "index.html").read_text(encoding="utf-8")
-                island = _island_of(index, "mirror-models")
-                assert island["alpha"]["x"]["f"] == 1, island["alpha"]["x"]
-                assert "ушла из AA" in index
-                profile = (root / "model" / "alpha" / "index.html").read_text(encoding="utf-8")
-                assert "ушла из AA" in profile
-                assert "последнее значение от 2026-01-01" in profile
-            assert not paths["index"].exists(), "экспорт не должен писать index.json"
-        finally:
-            external_rating.SNAPSHOT_PATH = old_snap
-            external_rating.AA_MAP_PATH = old_map
-            data_cache.clear()
+        # Новый снапшот (замороженная запись) без перегенерации индекса
+        write_snap(snap, frozen=True)
+        with tempfile.TemporaryDirectory(prefix="bench_frozen2_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            root = Path(out)
+            index = (root / "index.html").read_text(encoding="utf-8")
+            island = _island_of(index, "mirror-models")
+            assert island["alpha"]["x"]["f"] == 1, island["alpha"]["x"]
+            assert "ушла из AA" in index
+            profile = (root / "model" / "alpha" / "index.html").read_text(encoding="utf-8")
+            assert "ушла из AA" in profile
+            assert "последнее значение от 2026-01-01" in profile
+        assert not paths["index"].exists(), "экспорт не должен писать index.json"
     print("export frozen/fresh snapshot: OK")
 
 
@@ -665,8 +578,6 @@ if __name__ == "__main__":
     test_export_links_and_markers()
     test_export_mirror_layer()
     test_export_profile()
-    test_export_captions_toggle()
-    test_export_filter_facets()
     test_check_output_violations()
     test_export_frozen_fresh_snapshot()
     print("\nALL EXPORT TESTS PASSED")

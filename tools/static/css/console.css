@@ -447,24 +447,11 @@ h2 { font-size: var(--fs-lg); font-weight: 700; }
    а не растягивает страницу (иначе на мобильных горизонтальный скролл) */
 .content-grid > *,
 .main-column > *,
-.rating-card,
-.sidebar {
+.rating-card {
   min-width: 0;
 }
 
 .main-column { display: contents; }
-.rating-card { grid-area: rating; }
-
-.sidebar {
-  grid-area: sidebar;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  height: 100%;
-  min-width: 0;
-}
-
-.sidebar .card { margin-bottom: 0; }
 
 /* --- карточки ------------------------------------------------------------- */
 
@@ -644,6 +631,18 @@ tbody tr:hover { background: var(--surface-2); }
 .confidence { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
 .personal-cell { font-weight: 700; font-size: var(--fs-lg); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .personal-col { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+.num-cell { font-variant-numeric: tabular-nums; }
+.personal-cell { font-variant-numeric: tabular-nums; }
+
+.search-form { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+
+.about-block { margin-top: var(--sp-3); }
+.about-block > summary { cursor: pointer; font-weight: 600; color: var(--accent); padding: var(--sp-2) 0; }
+.about-body { margin-top: var(--sp-2); max-width: 860px; }
+.about-body p { margin: 0 0 var(--sp-3); color: var(--muted-foreground); }
+.about-table { width: auto; margin-bottom: var(--sp-3); }
+.about-table th, .about-table td { padding: var(--sp-2) var(--sp-3); text-align: left; }
 
 .wld { font-weight: 600; }
 .w { color: var(--pos-text); }
@@ -1720,7 +1719,6 @@ a.matchup-chip:hover {
 @media (max-width: 900px) {
   .content-grid {
     grid-template-columns: 1fr;
-    grid-template-areas: "rating" "sidebar";
   }
   .page { padding: var(--sp-4) var(--page-pad) var(--sp-8); }
   .site-header-inner { padding: var(--sp-3) var(--page-pad); }

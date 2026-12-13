@@ -13,11 +13,10 @@ from external_rating import (
     briefcase_norm_unclipped,
     external_digest,
     load_history_last_seen,
-    parse_aa_map,
     personal_and_categories,
     validate_evaluations,
 )
-from sync_aa import build_snapshot, parse_model_page
+from sync_aa import build_snapshot, parse_display_name, parse_model_page, parse_sitemap_slugs
 
 V = EXPECTED_AA_INDEX_VERSION
 
@@ -91,19 +90,22 @@ def test_missing_eval_is_null():
     print("missing/out-of-range evals: OK")
 
 
-def test_parse_aa_map():
-    text = (
-        "# комментарий\nmodels:\n"
-        "  cursor-sonnet-5-5-1m-max:\n"
-        "    aa_slug: claude-sonnet-5-5\n"
-        "  devin-gpt-6-astra-max-2:\n"
-        "    aa_slug: gpt-6-astra\n"
-        "    effort: low\n"
+def test_parse_display_name_and_sitemap():
+    page = "<html><head><title>Gemini 4 Neon Models - Intelligence, Performance & Price Comparison | Artificial Analysis</title></head></html>"
+    assert parse_display_name(page, "gemini-4-neon") == "Gemini 4 Neon"
+    assert parse_display_name("<p>без заголовка</p>", "some-model") == ""
+
+    sitemap = (
+        "<urlset>"
+        "<url><loc>https://artificialanalysis.ai/models/gemini-4-neon</loc>"
+        "<lastmod>2026-12-10</lastmod></url>"
+        "<url><loc>https://artificialanalysis.ai/models/deepseek-v4</loc></url>"
+        "<url><loc>https://artificialanalysis.ai/evaluations/x</loc></url>"
+        "</urlset>"
     )
-    parsed = parse_aa_map(text)
-    assert parsed["cursor-sonnet-5-5-1m-max"]["aa_slug"] == "claude-sonnet-5-5"
-    assert parsed["devin-gpt-6-astra-max-2"]["effort"] == "low"
-    print("parse_aa_map: OK")
+    parsed = parse_sitemap_slugs(sitemap)
+    assert parsed == {"gemini-4-neon": "2026-12-10", "deepseek-v4": None}, parsed
+    print("parse_display_name/sitemap: OK")
 
 
 def test_build_external_section():
@@ -118,17 +120,16 @@ def test_build_external_section():
             }
         },
     }
-    aa_map = {"cursor-fable-x": {"aa_slug": "claude-fable-5-2"}}
-    section = build_external_section(["cursor-fable-x", "unknown-id"], snapshot, aa_map)
+    section = build_external_section(["claude-fable-5-2", "unknown-id"], snapshot)
     assert section["fetched_at"] == "2026-12-11T00:00:00+00:00"
-    assert abs(section["models"]["cursor-fable-x"]["personal"] - 56.49) < 0.05
+    assert abs(section["models"]["claude-fable-5-2"]["personal"] - 56.49) < 0.05
     assert section["models"]["unknown-id"]["personal"] is None
     assert section["models"]["unknown-id"]["aa_index"] is None
 
-    empty = build_external_section(["cursor-fable-x"], None, aa_map)
+    empty = build_external_section(["claude-fable-5-2"], None)
     assert empty["fetched_at"] is None
-    assert empty["models"]["cursor-fable-x"]["personal"] is None
-    assert empty["models"]["cursor-fable-x"]["frozen"] is False
+    assert empty["models"]["claude-fable-5-2"]["personal"] is None
+    assert empty["models"]["claude-fable-5-2"]["frozen"] is False
 
     frozen_snapshot = {
         "fetched_at": "2026-12-12T00:00:00+00:00",
@@ -144,17 +145,17 @@ def test_build_external_section():
             }
         },
     }
-    frozen_section = build_external_section(["cursor-fable-x"], frozen_snapshot, aa_map)
-    frozen_model = frozen_section["models"]["cursor-fable-x"]
+    frozen_section = build_external_section(["claude-fable-5-2"], frozen_snapshot)
+    frozen_model = frozen_section["models"]["claude-fable-5-2"]
     assert frozen_model["frozen"] is True
     assert frozen_model["last_seen_at"] == "2026-12-11T00:00:00+00:00"
     assert frozen_model["aa_index_version"] == V
     assert abs(frozen_model["personal"] - 56.49) < 0.05
 
     unknown_snapshot = dict(snapshot, aa_index_version="9.9")
-    unknown_section = build_external_section(["cursor-fable-x"], unknown_snapshot, aa_map)
+    unknown_section = build_external_section(["claude-fable-5-2"], unknown_snapshot)
     assert unknown_section["aa_index_version"] == "9.9"
-    assert unknown_section["models"]["cursor-fable-x"]["personal"] is None
+    assert unknown_section["models"]["claude-fable-5-2"]["personal"] is None
     print("build_external_section: OK")
 
 
@@ -241,15 +242,17 @@ def test_clipping_warning_sync():
     try:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            map_path = tmp_path / "aa_map.yaml"
-            map_path.write_text(
-                "models:\n  model-x:\n    aa_slug: slug-x\n", encoding="utf-8"
+            models_path = tmp_path / "models.yaml"
+            models_path.write_text(
+                "models:\n  - id: slug-x\n    name: Model X\n    added: 2026-01-01\n",
+                encoding="utf-8",
             )
             snap_path = tmp_path / "aa_snapshot.json"
             stderr = io.StringIO()
             with contextlib.redirect_stderr(stderr):
                 code = sync_aa.main([
-                    "--map", str(map_path),
+                    "--models", str(models_path),
+                    "--no-discover",
                     "--snapshot", str(snap_path),
                     "--history", str(tmp_path / "aa_history.jsonl"),
                 ])
@@ -337,7 +340,8 @@ def test_history_and_freeze_sync():
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 code = sync_aa.main([
-                    "--map", str(tmp_path / "aa_map.yaml"),
+                    "--models", str(tmp_path / "models.yaml"),
+                    "--no-discover",
                     "--snapshot", str(tmp_path / "aa_snapshot.json"),
                     "--history", str(tmp_path / "aa_history.jsonl"),
                     *extra,
@@ -348,9 +352,9 @@ def test_history_and_freeze_sync():
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
-        (tmp_path / "aa_map.yaml").write_text(
-            "models:\n  model-a:\n    aa_slug: slug-a\n"
-            "  model-b:\n    aa_slug: slug-b\n",
+        (tmp_path / "models.yaml").write_text(
+            "models:\n  - id: slug-a\n    name: Model A\n    added: 2026-01-01\n"
+            "  - id: slug-b\n    name: Model B\n    added: 2026-01-01\n",
             encoding="utf-8",
         )
         snap_path = tmp_path / "aa_snapshot.json"
@@ -400,13 +404,74 @@ def test_history_and_freeze_sync():
     for dispatch in ({"slug-x": http_error(404)}, {"slug-x": http_error(403)}):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            (tmp_path / "aa_map.yaml").write_text(
-                "models:\n  model-x:\n    aa_slug: slug-x\n", encoding="utf-8"
+            (tmp_path / "models.yaml").write_text(
+                "models:\n  - id: slug-x\n    name: Model X\n    added: 2026-01-01\n",
+                encoding="utf-8",
             )
             code, _, _ = run_sync(tmp_path, dispatch)
             assert code == 1, dispatch
             assert not (tmp_path / "aa_snapshot.json").exists()
     print("history_and_freeze_sync: OK")
+
+
+def test_sync_discovery_new_model_and_rename():
+    """Sync добавляет новую модель AA в реестр и обновляет имя существующей."""
+    import contextlib
+    import io
+    import json
+    import tempfile
+    import sync_aa
+
+    def page(name: str, score: int) -> str:
+        return (
+            f"<html><head><title>{name} Models - Intelligence | Artificial Analysis</title></head>"
+            "<body>" + _page_for_score(score) + "</body></html>"
+        )
+
+    sitemap = (
+        "<urlset>"
+        "<url><loc>https://artificialanalysis.ai/models/slug-a</loc><lastmod>2026-12-01</lastmod></url>"
+        "<url><loc>https://artificialanalysis.ai/models/slug-new</loc><lastmod>2026-12-11</lastmod></url>"
+        "<url><loc>https://artificialanalysis.ai/models/slug-broken</loc><lastmod>2026-12-11</lastmod></url>"
+        "</urlset>"
+    )
+    pages = {
+        "slug-a": page("Renamed A", 60),
+        "slug-new": page("Brand New", 55),
+        "slug-broken": "<html><body>нет подоценок</body></html>",
+    }
+    original_fetch = sync_aa.fetch_page
+    original_sitemap = sync_aa.fetch_sitemap
+    sync_aa.fetch_page = lambda slug, timeout=30.0: pages[slug]
+    sync_aa.fetch_sitemap = lambda timeout=30.0: sitemap
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "models.yaml").write_text(
+                "models:\n  - id: slug-a\n    name: Model A\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = sync_aa.main([
+                    "--models", str(tmp_path / "models.yaml"),
+                    "--snapshot", str(tmp_path / "aa_snapshot.json"),
+                    "--history", str(tmp_path / "aa_history.jsonl"),
+                ])
+            assert code == 0, err.getvalue()
+            snap = json.loads((tmp_path / "aa_snapshot.json").read_text(encoding="utf-8"))
+            assert "slug-new" in snap["models"], snap["models"].keys()
+            assert "slug-broken" not in snap["models"]
+            assert "slug-broken" in err.getvalue(), err.getvalue()
+            registry = (tmp_path / "models.yaml").read_text(encoding="utf-8")
+            assert "- id: slug-new" in registry, registry
+            assert "name: Brand New" in registry, registry
+            assert "name: Renamed A" in registry, registry
+    finally:
+        sync_aa.fetch_page = original_fetch
+        sync_aa.fetch_sitemap = original_sitemap
+    print("sync discovery/rename: OK")
+
 
 
 def test_external_digest_crlf_canonical():
@@ -417,15 +482,11 @@ def test_external_digest_crlf_canonical():
         tmp_path = Path(tmp)
         snap_lf = tmp_path / "snap_lf.json"
         snap_crlf = tmp_path / "snap_crlf.json"
-        map_lf = tmp_path / "map_lf.yaml"
-        map_crlf = tmp_path / "map_crlf.yaml"
         snap_lf.write_bytes(b'{"models": {}}\n')
         snap_crlf.write_bytes(b'{"models": {}}\r\n')
-        map_lf.write_bytes(b"models: {}\n")
-        map_crlf.write_bytes(b"models: {}\r\n")
-        assert external_digest(snap_lf, map_lf) == external_digest(snap_crlf, map_crlf)
+        assert external_digest(snap_lf) == external_digest(snap_crlf)
         snap_crlf.write_bytes(b'{"models": {"x": {}}}\r\n')
-        assert external_digest(snap_lf, map_lf) != external_digest(snap_crlf, map_crlf)
+        assert external_digest(snap_lf) != external_digest(snap_crlf)
     print("external_digest CRLF canonical: OK")
 
 
@@ -433,11 +494,12 @@ if __name__ == "__main__":
     test_briefcase_norm()
     test_personal_and_categories()
     test_missing_eval_is_null()
-    test_parse_aa_map()
+    test_parse_display_name_and_sitemap()
     test_build_external_section()
     test_parse_model_page_and_snapshot_validation()
     test_version_pin_and_unknown_version()
     test_clipping_warning_sync()
     test_history_and_freeze_sync()
+    test_sync_discovery_new_model_and_rename()
     test_external_digest_crlf_canonical()
     print("test_external: ALL OK")

@@ -21,6 +21,7 @@ models (метаданные реестра), external (секция AA).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -33,10 +34,11 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import external_rating  # noqa: E402
 from external_rating import (  # noqa: E402
     build_external_section,
+    canonical_bytes,
     external_digest,
-    load_aa_map,
     load_snapshot,
     write_json_atomic,
 )
@@ -55,10 +57,10 @@ def _atomic_write_json(path: Path, data: dict) -> None:
     write_json_atomic(path, data)
 
 
-def load_models_yaml() -> list[dict]:
+def load_models_yaml(path: Path | None = None) -> list[dict]:
     """Парсит models.yaml — возвращает список моделей
-    (id, name, developer, provider, harness, released, added, status)."""
-    models_path = MODELS_PATH
+    (id, name, added)."""
+    models_path = path or MODELS_PATH
     if not models_path.exists():
         return []
 
@@ -96,7 +98,6 @@ def load_models_yaml() -> list[dict]:
                     val = val[1:-1]
                 model[key] = val
         if model.get("id"):
-            model.setdefault("status", "active")
             models.append(model)
     return models
 
@@ -111,19 +112,23 @@ def generate_index() -> dict:
         mid = m["id"]
         models_out[mid] = {
             "name": m.get("name", ""),
-            "developer": m.get("developer", ""),
-            "provider": m.get("provider", ""),
-            "harness": m.get("harness", ""),
             "added": m.get("added", ""),
-            "status": m.get("status", "active"),
         }
 
+    # Снапшот читается один раз: дайджест и секция строятся из одних байтов.
+    try:
+        snap_bytes = external_rating.SNAPSHOT_PATH.read_bytes()
+        digest = hashlib.sha256(canonical_bytes(snap_bytes)).hexdigest()
+        snapshot = json.loads(snap_bytes)
+    except OSError:
+        digest = external_digest()
+        snapshot = load_snapshot()
     return {
         "version": INDEX_VERSION,
         "updated": date.today().isoformat(),
-        "external_digest": external_digest(),
+        "external_digest": digest,
         "models": models_out,
-        "external": build_external_section(model_ids, load_snapshot(), load_aa_map()),
+        "external": build_external_section(model_ids, snapshot),
     }
 
 
@@ -156,12 +161,11 @@ def is_index_stale(idx: dict | None = None) -> bool:
     if indexed_models != yaml_models:
         return True
 
-    # Метаданные моделей (status, name, developer, provider, harness, added)
-    # тоже влияют на UI.
+    # Метаданные моделей (name, added) тоже влияют на UI.
     for m in models:
         mid = m["id"]
         info = idx.get("models", {}).get(mid, {})
-        for key in ("name", "developer", "provider", "harness", "status", "added"):
+        for key in ("name", "added"):
             if info.get(key, "") != m.get(key, ""):
                 return True
 

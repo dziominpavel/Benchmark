@@ -3,10 +3,9 @@
 data_cache.py — memo-слой производных структур консоли.
 
 DataKey — снимок входных данных:
-  * sha256 управляющих файлов: models.yaml, lookups.yaml — файлы
-    малы, хэшируются на каждый вызов;
-  * sha256 снапшота AA и карты соответствий — последним элементом
-    ключа (внешний контур).
+  * sha256 управляющего файла: models.yaml — файл мал, хэшируется
+    на каждый вызов;
+  * sha256 снапшота AA — последним элементом ключа (внешний контур).
 
 cached(name, builder) возвращает значение из мемо; при смене DataKey мемо
 сбрасывается целиком и builder вызывается заново. Сборка идёт под
@@ -16,7 +15,7 @@ threading.RLock (однократно даже при параллельных �
 управляющего файла или внешнего контура (в том числе другим процессом)
 видна следующему запросу: устаревших ответов дольше одного запроса не бывает.
 
-Зависимости: только stdlib + elo.py + lookups.py + external_rating.py.
+Зависимости: только stdlib + elo.py + external_rating.py.
 """
 
 from __future__ import annotations
@@ -26,7 +25,6 @@ from pathlib import Path
 
 import elo
 import external_rating
-import lookups
 
 
 _LOCK = threading.RLock()
@@ -43,7 +41,6 @@ def control_file_paths() -> tuple[Path, ...]:
     """Пути управляющих файлов, влияющих на производные консоли."""
     return (
         elo.MODELS_PATH,
-        lookups.LOOKUPS_PATH,
     )
 
 
@@ -61,8 +58,8 @@ def data_key() -> tuple:
 def cached(name: str, builder):
     """Возвращает значение мемо по имени; перестраивает при смене ключа."""
     global _key
-    key = data_key()
     with _LOCK:
+        key = data_key()
         if key != _key:
             _values.clear()
             _key = key
