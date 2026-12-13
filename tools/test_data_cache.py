@@ -198,13 +198,11 @@ def _temp_storage():
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
-            "server.MODELS_PATH": server.MODELS_PATH,
         }
         _er.SNAPSHOT_PATH = paths["snapshot"]
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
         server.INDEX_PATH = paths["index"]
-        server.MODELS_PATH = paths["models"]
         data_cache.clear()
         try:
             yield paths
@@ -214,7 +212,6 @@ def _temp_storage():
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
-            server.MODELS_PATH = saved["server.MODELS_PATH"]
 
 
 def test_key_changes_per_file():
@@ -845,11 +842,11 @@ def test_wave3_export_routes():
         lines = text.lstrip("\ufeff").rstrip("\r\n").split("\r\n")
         assert lines[0].startswith(
             "Место;id;Имя;Итоговый балл;"
-            "Программирование;Деловые задачи;Знания и точность;Заморожена"
+            "Программирование;Деловые задачи;Знания и точность;Заморожена;Briefcase вне шкалы"
         )
         assert "ELO" not in lines[0] and "Винрейт" not in lines[0]
         for line in lines[1:]:
-            assert line.count(";") == 7, line
+            assert line.count(";") == 8, line
         assert any(";beta;Beta;" in line for line in lines[1:])
 
         resp = client.get("/export/rating.json?sort=personal&dir=asc&q=beta")
@@ -858,10 +855,11 @@ def test_wave3_export_routes():
         assert payload["sort"] == "personal" and payload["dir"] == "asc"
         assert payload["filters"]["q"] == "beta"
         assert payload["generated_at"]
-        assert payload["external"]["personal_index_version"] == "p1"
+        assert payload["external"]["personal_index_version"] == "p2"
         assert set(payload["rows"][0]) == {
             "place", "id", "name",
             "personal", "coding", "knowledge", "general", "frozen",
+            "briefcase_out_of_range",
         }
 
         # Экспорт истории удалён (V2 фаза 2, шаг 4)

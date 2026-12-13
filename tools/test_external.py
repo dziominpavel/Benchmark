@@ -64,14 +64,15 @@ def test_briefcase_norm():
 
 def test_personal_and_categories():
     personal, cats, _ = personal_and_categories(FABLE_EVALS, 65, V)
-    assert abs(personal - 56.49) < 0.05, f"Fable personal: {personal}"
+    assert abs(personal - 55.82) < 0.05, f"Fable personal: {personal}"
     assert abs(cats["coding"] - 53.92) < 0.05, f"Fable coding: {cats}"
-    assert abs(cats["knowledge"] - 61.42) < 0.05, f"Fable knowledge: {cats}"
+    assert abs(cats["knowledge"] - 61.73) < 0.05, f"Fable knowledge: {cats}"
     assert abs(cats["general"] - 53.53) < 0.05, f"Fable general: {cats}"
 
     personal, cats, _ = personal_and_categories(DEEPSEEK_EVALS, 32, V)
-    assert abs(personal - 37.40) < 0.05, f"DeepSeek personal: {personal}"
-    assert abs(cats["coding"] - 29.80) < 0.05, f"DeepSeek coding: {cats}"
+    assert abs(personal - 36.08) < 0.05, f"DeepSeek personal: {personal}"
+    assert abs(cats["coding"] - 29.84) < 0.05, f"DeepSeek coding: {cats}"
+    assert abs(cats["knowledge"] - 50.42) < 0.05, f"DeepSeek knowledge: {cats}"
     print("personal_and_categories: OK")
 
 
@@ -92,8 +93,8 @@ def test_missing_eval_is_null():
 
 def test_parse_display_name_and_sitemap():
     page = "<html><head><title>Gemini 4 Neon Models - Intelligence, Performance & Price Comparison | Artificial Analysis</title></head></html>"
-    assert parse_display_name(page, "gemini-4-neon") == "Gemini 4 Neon"
-    assert parse_display_name("<p>без заголовка</p>", "some-model") == ""
+    assert parse_display_name(page) == "Gemini 4 Neon"
+    assert parse_display_name("<p>без заголовка</p>") == ""
 
     sitemap = (
         "<urlset>"
@@ -122,7 +123,7 @@ def test_build_external_section():
     }
     section = build_external_section(["claude-fable-5-2", "unknown-id"], snapshot)
     assert section["fetched_at"] == "2026-12-11T00:00:00+00:00"
-    assert abs(section["models"]["claude-fable-5-2"]["personal"] - 56.49) < 0.05
+    assert abs(section["models"]["claude-fable-5-2"]["personal"] - 55.82) < 0.05
     assert section["models"]["unknown-id"]["personal"] is None
     assert section["models"]["unknown-id"]["aa_index"] is None
 
@@ -150,7 +151,7 @@ def test_build_external_section():
     assert frozen_model["frozen"] is True
     assert frozen_model["last_seen_at"] == "2026-12-11T00:00:00+00:00"
     assert frozen_model["aa_index_version"] == V
-    assert abs(frozen_model["personal"] - 56.49) < 0.05
+    assert abs(frozen_model["personal"] - 55.82) < 0.05
 
     unknown_snapshot = dict(snapshot, aa_index_version="9.9")
     unknown_section = build_external_section(["claude-fable-5-2"], unknown_snapshot)
@@ -487,6 +488,19 @@ def test_index_staleness_guards():
     print("index_staleness_guards: OK")
 
 
+def test_briefcase_out_of_range_flag():
+    """p2: B_raw вне 0–100 -> briefcase_out_of_range в секции; в шкале — нет."""
+    import json
+
+    from external_rating import build_external_section
+
+    snap = json.load(open("data/external/aa_snapshot.json", encoding="utf-8"))
+    section = build_external_section(["kimi-k3", "gemini-4-neon"], snap)
+    assert section["models"]["kimi-k3"]["briefcase_out_of_range"] is True
+    assert section["models"]["gemini-4-neon"]["briefcase_out_of_range"] is False
+    print("briefcase_out_of_range_flag: OK")
+
+
 def test_history_and_freeze_sync():
     import contextlib
     import io
@@ -709,6 +723,7 @@ if __name__ == "__main__":
     test_effort_segments()
     test_sync_review_fixes()
     test_index_staleness_guards()
+    test_briefcase_out_of_range_flag()
     test_history_and_freeze_sync()
     test_sync_discovery_new_model_and_rename()
     test_external_digest_crlf_canonical()

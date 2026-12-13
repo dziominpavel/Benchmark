@@ -69,14 +69,14 @@ Data API v2 без ключа аккаунта отвечает 401 даже н�
 оценок, четыре категории по 25% ([состав и веса](https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5),
 [методология](https://artificialanalysis.ai/methodology/intelligence-benchmarking),
 [страница индекса](https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index)).
-Personal Index перевзвешивает их так (версия весов `p1`):
+Personal Index перевзвешивает их так (версия весов `p2`, ревью — `docs/index-math-review.md`):
 
 | Подоценка | Вес AA | Вес Personal | Категория на доске | Источник |
 |---|---|---|---|---|
-| FrontierCode-AA 2.0 | 15 | 30 | Coding | [AA FrontierCode 2.0](https://artificialanalysis.ai/evaluations/frontiercode-2-0) |
-| Terminal-Bench 4.1 | 10 | 20 | Coding | [AA Terminal-Bench 4.1](https://artificialanalysis.ai/evaluations/terminalbench-4-1) |
-| AA-Briefcase v1.1 | 15 | 25 | Knowledge Work | [AA-Briefcase](https://artificialanalysis.ai/evaluations/aa-briefcase) |
-| AutomationBench-AA | 5 | 5 | Knowledge Work | [AutomationBench-AA](https://artificialanalysis.ai/evaluations/automationbench-aa) |
+| FrontierCode-AA 2.0 | 15 | 36 | Coding | [AA FrontierCode 2.0](https://artificialanalysis.ai/evaluations/frontiercode-2-0) |
+| Terminal-Bench 4.1 | 10 | 24 | Coding | [AA Terminal-Bench 4.1](https://artificialanalysis.ai/evaluations/terminalbench-4-1) |
+| AA-Briefcase v1.1 | 15 | 10 | Knowledge Work | [AA-Briefcase](https://artificialanalysis.ai/evaluations/aa-briefcase) |
+| AutomationBench-AA | 5 | 10 | Knowledge Work | [AutomationBench-AA](https://artificialanalysis.ai/evaluations/automationbench-aa) |
 | GDP.pdf | 5 | 5 | Knowledge Work | [GDP.pdf](https://artificialanalysis.ai/evaluations/gdp-pdf) |
 | AA-Omniscience Accuracy | 10 | 5 | General | [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) |
 | AA-Omniscience Non-Hallucination | 5 | 10 | General | [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) |
@@ -84,16 +84,18 @@ Personal Index перевзвешивает их так (версия весов
 | Terminal-Bench-Science 0.1 | 15 | 0 | — | [Terminal-Bench-Science](https://artificialanalysis.ai/evaluations/terminal-bench-science) |
 | CritPt v2 (Hard Subset) | 10 | 0 | — | [CritPt v2](https://artificialanalysis.ai/evaluations/critpt-v2) |
 
-Итог p1: Coding 50 / Knowledge Work 35 / General 15 / Science 0.
-Вариант «Coding 60» — смена константы весов и версии `p2`, код не меняется.
+Итог p2: Coding 60 / Knowledge Work 25 / General 15. В p1 было
+50/35/15 с весом Briefcase 25 — доля восстановленной оценки в деловой
+категории упала с 71% до 40%, чувствительность итога к AA Index
+снизилась в 2.5 раза (1.667 → 0.667 балла на балл).
 
 Формулы:
 
 ```text
 Personal = Σ(weight_i · score_i) / 100        # веса из таблицы, score в 0..100
 
-Coding        = 0.6·FrontierCode + 0.4·Terminal-Bench
-Knowledge     = (25·Briefcase + 5·AutomationBench + 5·GDP.pdf) / 35
+Coding        = (36·FrontierCode + 24·Terminal-Bench) / 60
+Knowledge     = (10·Briefcase + 10·AutomationBench + 5·GDP.pdf) / 25
 General       = (5·OmniscienceAccuracy + 10·OmniscienceNonHallucination) / 15
 ```
 
@@ -116,6 +118,11 @@ implied-нормировки различаются, значит AA норми�
 преобразование печатного Elo. Knowledge Work из-за этого — приближение;
 детерминированность формулы при этом полная: один вход — один выход.
 
+Если восстановленное значение выходит за 0–100, запись модели в секции
+`external` (и в зеркале) несёт флаг `briefcase_out_of_range`, а UI показывает
+«Briefcase вне шкалы, оценка ненадёжна» — клемп не трактуется как измеренная
+оценка. Реальный случай: Kimi K3 на снимке 2026-12-12 (`B_raw ≈ −21.8`).
+
 ## Effort и отсутствующие данные
 
 - Все 9 подоценок берутся от одной конфигурации страницы AA
@@ -137,11 +144,11 @@ implied-нормировки различаются, значит AA норми�
 AutomationBench 76.4·0.05 + GDP.pdf 24.2·0.05 + FrontierCode 48.8·0.15 +
 Terminal-Bench 61.6·0.10 + TB-Science 73.3·0.15 + CritPt 76.5·0.10 +
 Omniscience Acc 79.13·0.10 + Non-Hallucination 40.73·0.05 + HLE 80.2·0.10
-= **55.12**. Тогда Briefcase_norm = (65 − 55.12) / 0.15 ≈ **65.9**
+= **55.12**. Тогда Briefcase_norm = (65 − 55.12) / 0.15 ≈ **65.8**
 (исходный Elo — 1779).
 
-Personal = (30·48.8 + 20·61.6 + 25·65.9 + 5·76.4 + 5·24.2 + 5·79.13 +
-10·40.73) / 100 ≈ **56.5**. Категории: Coding 53.9, Knowledge Work 61.4,
+Personal (p2) = (36·48.8 + 24·61.6 + 10·65.8 + 10·76.4 + 5·24.2 + 5·79.13 +
+10·40.73) / 100 ≈ **55.8**. Категории: Coding 53.9, Knowledge Work 61.7,
 General 53.5. Исход: [страница модели на AA](https://artificialanalysis.ai/models/claude-fable-5-2).
 
 ### DeepSeek V4.1 Flash 1017 (Max, официальный индекс 32)
@@ -149,13 +156,13 @@ General 53.5. Исход: [страница модели на AA](https://artifi
 Взвешенная сумма остальных восьми = **24.37**; Briefcase_norm =
 (32 − 24.37) / 0.15 ≈ **50.9** (исходный Elo — 1570).
 
-Personal = (30·28.2 + 20·32.3 + 25·50.9 + 5·66.6 + 5·17.2 + 5·39.6 +
-10·35.93) / 100 ≈ **37.4**. Категории: Coding 29.8, Knowledge Work 48.3,
+Personal (p2) = (36·28.2 + 24·32.3 + 10·50.9 + 10·66.6 + 5·17.2 + 5·39.6 +
+10·35.93) / 100 ≈ **36.1**. Категории: Coding 29.8, Knowledge Work 50.4,
 General 37.2. Исход: [страница модели на AA](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017).
 
 ## Происхождение и версии
 
-В `index.json` секция `external` хранит `personal_index_version` (`p1`),
+В `index.json` секция `external` хранит `personal_index_version` (`p2`),
 `aa_index_version` (например `5.0.2`) и `fetched_at` снапшота. Снапшот
 одного забора всегда одной версии индекса AA; смена мажорной версии
 у AA требует пересмотра весов отдельным изменением, а не молча.
@@ -165,7 +172,7 @@ General 37.2. Исход: [страница модели на AA](https://artifi
 sync останавливается с ошибкой (fail-closed), снапшот и история не
 меняются, workflow красный. Процедура принятия новой версии:
 изучить изменения AA → обновить pin и карту весов → при смене своих
-весов повысить `PERSONAL_INDEX_VERSION` (`p1 → p2`) → обновить этот
+весов повысить `PERSONAL_INDEX_VERSION` на следующую версию → обновить этот
 документ. Замороженная запись при этом продолжает считаться по
 весам своей версии, а не молча пересчитывается по новой.
 Первый снапшот: 2026-12-11, 15 моделей AA, покрытие 18 из 57 записей

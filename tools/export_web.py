@@ -60,6 +60,7 @@ _MIRROR_ASSETS = (
     "static/js/theme.js",
     "static/js/mirror.js",
     "static/js/filter-panel.js",
+    "static/js/finish.js",
 )
 _ROOT_URL_IN_ASSET_RE = re.compile(
     r"""(?:
@@ -80,7 +81,6 @@ _TABLE_WRAP_RE = re.compile(r'<div class="table-wrap">.*?</table>\s*</div>', re.
 # Строка рейтинга (первая ячейка — ранг)
 _RATING_ROW_RE = re.compile(r'<tr class="[^"]*"[^>]*>\s*<td class="rank">.*?</tr>', re.S)
 # Навигационный onchange поиска: его роль в слепке исполняет mirror.js
-_FORM_SUBMIT_RE = re.compile(r'\s+onchange="this\.form\.submit\(\)"')
 
 # Тег body: класс «captions-off» в разметку не ставится — подписи видны
 # по умолчанию, как в живой консоли; скрытие включает клиентский слой.
@@ -108,27 +108,21 @@ def _rel_target(cur_file: str, target: str, as_dir: bool) -> str:
     as_dir — ссылка на страницу-каталог (со слэшем на конце): статический
     сервер отдаёт из него index.html.
     """
-    cur_dir = PurePosixPath(cur_file).parent
+    cur_dir = str(PurePosixPath(cur_file).parent)
     target_path = PurePosixPath(target)
     if as_dir:
         target_path = target_path.parent
-    t = () if str(target_path) == "." else target_path.parts
-    s = () if str(cur_dir) == "." else cur_dir.parts
-    i = 0
-    while i < len(t) and i < len(s) and t[i] == s[i]:
-        i += 1
-    rel = "/".join([".."] * (len(s) - i) + list(t[i:])) or "."
+    rel = posixpath.relpath(str(target_path), cur_dir)
     if as_dir:
         return rel + "/" if rel != "." else "./"
-    return rel if rel != "." else target_path.name
+    return rel
 
 
 def postprocess(html: str, out_file: str, urls: dict, catalog_depth: int) -> str:
-    """Маркеры по глубине файла, снятые onchange и относительные ссылки."""
+    """Маркеры по глубине файла и относительные ссылки."""
     depth = len(PurePosixPath(out_file).parent.parts)
     html = html.replace(ROOT_MARKER, "../" * depth)
     html = html.replace(CATALOG_MARKER, "../" * (catalog_depth + depth))
-    html = _FORM_SUBMIT_RE.sub("", html)
     return _rewrite_links(html, out_file, urls)
 
 
@@ -193,6 +187,11 @@ class MirrorData:
             + build_meta_island(index_data, "mirror-meta")
         )
         self.rated = _rated_count(index_data)
+        self.rated_ids = set(
+            external_rating.rated_model_ids(
+                (index_data.get("external") or {}).get("models", {})
+            )
+        )
 
     def validate_index_base(self, html: str) -> None:
         """Сверяет базовый рендер главной: строки ровно по оценённым id.
@@ -210,11 +209,7 @@ class MirrorData:
                     "разметка главной изменилась, требуется правка экспорта"
                 )
             row_ids = set(re.findall(r'data-model-id="([^"]+)"', wrap.group(0)))
-            rated_ids = set(
-                external_rating.rated_model_ids(
-                    (self.index_data.get("external") or {}).get("models", {})
-                )
-            )
+            rated_ids = self.rated_ids
             if row_ids != rated_ids:
                 raise ExportError(
                     f"/: data-model-id строк не совпадают с оценёнными острова "
@@ -232,12 +227,22 @@ def _rated_count(index_data: dict) -> int:
     return len(external_rating.rated_model_ids(external))
 
 
+def _island_script(island_id: str, payload: dict) -> str:
+    """JSON-остров как script-тег (`</` экранируется от обрыва блока)."""
+    data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return (
+        f'<script type="application/json" id="{island_id}">'
+        + data.replace("</", "<\\/")
+        + "</script>"
+    )
+
+
 def build_models_island(index_data: dict, island_id: str) -> str:
     """JSON-остров состава реестра для клиентского слоя зеркала.
 
     Компактные ключи: n — имя, x — внешний рейтинг
     объектом {p: personal, c: coding, k: knowledge, g: general, f: frozen 1/0,
-    l: last_seen_at, v: версия записи AA} (null — нет данных AA,
+    b: briefcase вне шкалы 1/0, l: last_seen_at, v: версия записи AA} (null — нет данных AA,
     порядок ключей задаёт EXTERNAL_SORT_KEYS).
     `</` экранируется, чтобы JSON не оборвал script-блок.
     """
@@ -254,33 +259,24 @@ def build_models_island(index_data: dict, island_id: str) -> str:
                 "k": ext_cats.get("knowledge"),
                 "g": ext_cats.get("general"),
                 "f": 1 if ext.get("frozen") else 0,
+                "b": 1 if ext.get("briefcase_out_of_range") else 0,
                 "l": ext.get("last_seen_at"),
                 "v": ext.get("aa_index_version"),
             },
         }
-    data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return (
-        f'<script type="application/json" id="{island_id}">'
-        + data.replace("</", "<\\/")
-        + "</script>"
-    )
+    return _island_script(island_id, payload)
 
 
 def build_meta_island(index_data: dict, island_id: str) -> str:
     """JSON-остров метаданных снимка для зеркального экспорта (U4 ревью):
     fetched_at и версии — структурированно, не регэкспом из текста."""
     external = index_data.get("external") or {}
-    payload = {
-        "fetched_at": external.get("fetched_at"),
-        "personal_index_version": external.get("personal_index_version"),
-        "aa_index_version": external.get("aa_index_version"),
-    }
-    data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return (
-        f'<script type="application/json" id="{island_id}">'
-        + data.replace("</", "<\\/")
-        + "</script>"
+    payload = external_rating.section_meta(external)
+    payload["sort_defaults"] = dict(server.RATING_SORT_DEFAULTS)
+    payload["ext_keys"] = dict(
+        zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g"))
     )
+    return _island_script(island_id, payload)
 
 
 
@@ -342,7 +338,7 @@ _EXTERNAL_LINK_HOSTS = ("artificialanalysis.ai",)
 
 
 def _check_file(html: str, out_file: str, out_root: Path, catalog_href: str,
-                file_cache: dict[str, bool] | None = None) -> list[str]:
+                file_cache: dict[str, bool]) -> list[str]:
     errors: list[str] = []
     if ROOT_MARKER in html or CATALOG_MARKER in html:
         errors.append(f"{out_file}: остаточный маркер {ROOT_MARKER}/{CATALOG_MARKER}")
@@ -376,10 +372,10 @@ def _check_file(html: str, out_file: str, out_root: Path, catalog_href: str,
         if target.startswith(".."):
             errors.append(f'{out_file}: {attr}="{value}" — вне слепка')
             continue
-        exists = file_cache.get(target) if file_cache is not None else None
+        exists = file_cache.get(target)
         if exists is None:
             exists = (out_root / target).is_file()
-            if file_cache is not None:
+            if True:
                 file_cache[target] = exists
         if not exists:
             errors.append(f'{out_file}: {attr}="{value}" — файл не найден ({target})')

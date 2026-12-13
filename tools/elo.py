@@ -21,7 +21,6 @@ models (метаданные реестра), external (секция AA).
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import sys
@@ -37,7 +36,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import external_rating  # noqa: E402
 from external_rating import (  # noqa: E402
     build_external_section,
-    canonical_bytes,
     external_digest,
     load_snapshot,
     write_json_atomic,
@@ -49,12 +47,6 @@ INDEX_PATH = DATA_DIR / "index.json"
 MODELS_PATH = DATA_DIR / "models.yaml"
 
 INDEX_VERSION = 3
-
-
-def _atomic_write_json(path: Path, data: dict) -> None:
-    # Каноническая реализация — external_rating.write_json_atomic
-    # (тот же tmp+replace, indent=2, без sort_keys и trailing newline).
-    write_json_atomic(path, data)
 
 
 def load_models_yaml(path: Path | None = None) -> list[dict]:
@@ -118,7 +110,7 @@ def generate_index() -> dict:
     # Снапшот читается один раз: дайджест и секция строятся из одних байтов.
     try:
         snap_bytes = external_rating.SNAPSHOT_PATH.read_bytes()
-        digest = hashlib.sha256(canonical_bytes(snap_bytes)).hexdigest()
+        digest = external_rating.digest_bytes(snap_bytes)
         snapshot = json.loads(snap_bytes)
     except OSError:
         digest = external_digest()
@@ -134,7 +126,7 @@ def generate_index() -> dict:
 
 def save_index(data: dict) -> None:
     """Записывает index.json (атомарно)."""
-    _atomic_write_json(INDEX_PATH, data)
+    write_json_atomic(INDEX_PATH, data)
 
 
 def is_index_stale(idx: dict | None = None) -> bool:

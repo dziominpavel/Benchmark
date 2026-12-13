@@ -164,13 +164,11 @@ def _temp_storage():
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
-            "server.MODELS_PATH": server.MODELS_PATH,
         }
         _er.SNAPSHOT_PATH = paths["snapshot"]
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
         server.INDEX_PATH = paths["index"]
-        server.MODELS_PATH = paths["models"]
         data_cache.clear()
         try:
             yield paths
@@ -180,7 +178,6 @@ def _temp_storage():
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
-            server.MODELS_PATH = saved["server.MODELS_PATH"]
 
 
 @contextmanager
@@ -426,8 +423,7 @@ def test_export_mirror_layer():
             assert 'src="static/js/mirror.js"' in index
             assert not (root / "settings" / "index.html").exists()
             script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
-            for marker in ("MIRROR_ROOT", "modelHref"):
-                assert marker in script, f"mirror.js: нет маркера {marker}"
+            assert "dataset.modelId" in script, "mirror.js: id из data-атрибута строки"
             assert "mirror-archived-rows" not in script, (
                 "mirror.js: шаблон архива должен быть удалён")
             # Клиентский слой строит ссылки моделей от корня слепка, а не от
@@ -561,10 +557,10 @@ def test_export_frozen_fresh_snapshot():
             index = (root / "index.html").read_text(encoding="utf-8")
             island = _island_of(index, "mirror-models")
             assert island["alpha"]["x"]["f"] == 1, island["alpha"]["x"]
-            assert "ушла из AA" in index
+            assert "Ушла из AA" in index
             profile = (root / "model" / "alpha" / "index.html").read_text(encoding="utf-8")
-            assert "ушла из AA" in profile
-            assert "последнее значение от 2026-01-01" in profile
+            assert "Ушла из AA" in profile
+            assert "последнее значение от 1 янв 2026" in profile
         assert not paths["index"].exists(), "экспорт не должен писать index.json"
     print("export frozen/fresh snapshot: OK")
 

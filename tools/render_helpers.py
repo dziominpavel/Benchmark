@@ -16,11 +16,18 @@ def format_external_score(value) -> str:
     return f"{float(value):.1f}"
 
 
+def format_score_pct(value) -> str:
+    """Процент ширины шкалы 0–100 с одним знаком; None — «0.0»."""
+    if value is None:
+        return "0.0"
+    return f"{float(value):.1f}"
+
+
 def get_model_detail(index_data: dict, model_id: str) -> dict | None:
     """Агрегирует данные страницы модели из кэша index.json.
 
     Возвращает None для неизвестного id.
-    Иначе: id, name, added, meta (только дата добавления, если задана).
+    Иначе: id, name, meta (только дата добавления, если задана).
     """
     models = index_data.get("models", {})
     info = models.get(model_id)
@@ -35,6 +42,5 @@ def get_model_detail(index_data: dict, model_id: str) -> dict | None:
     return {
         "id": model_id,
         "name": info.get("name", model_id),
-        "added": added,
         "meta": meta,
     }

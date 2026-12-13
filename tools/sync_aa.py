@@ -40,6 +40,7 @@ from external_rating import (  # noqa: E402
     SNAPSHOT_PATH,
     append_history_if_changed,
     briefcase_norm_unclipped,
+    file_sha256,
     load_history_last_seen,
     load_snapshot,
     official_weights,
@@ -112,7 +113,7 @@ def strip_text(page_html: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(text))
 
 
-def parse_display_name(page_html: str, slug: str) -> str:
+def parse_display_name(page_html: str) -> str:
     """Имя модели со страницы AA: <title> вида «<Name> Models - ...»."""
     m = re.search(r"<title>([^<]+)</title>", page_html)
     if m:
@@ -157,15 +158,33 @@ def _pick_aa_version(text: str) -> str | None:
     return versions[0]
 
 
-def _parse_segment(segment: str, effort: str) -> tuple[dict, list[str]]:
-    """(частичная запись, список отсутствующих ключей) одного сегмента."""
+def _collect_evaluations(text: str) -> tuple[dict, list[str]]:
+    """(оценки, отсутствующие ключи) из текста блока/страницы."""
     evaluations, missing = {}, []
     for key in EVALUATION_KEYS:
-        m = re.search(PATTERNS[key], segment)
+        m = re.search(PATTERNS[key], text)
         if not m:
             missing.append(key)
         else:
             evaluations[key] = float(m.group(1))
+    return evaluations, missing
+
+
+def _resolve_aa_index(text: str, effort: str | None) -> int | None:
+    """Официальный индекс: сначала по effort-метке, затем generic."""
+    if effort and effort != "headline":
+        m = re.search(rf"scores (\d+) \({effort}\)", text, re.IGNORECASE)
+        if m:
+            return int(m.group(1))
+    m = re.search(
+        r"scores (\d+) on the Artificial Analysis Intelligence Index", text
+    )
+    return int(m.group(1)) if m else None
+
+
+def _parse_segment(segment: str, effort: str) -> tuple[dict, list[str]]:
+    """(частичная запись, список отсутствующих ключей) одного сегмента."""
+    evaluations, missing = _collect_evaluations(segment)
     # Только effort-метка внутри сегмента: generic «scores … Index»
     # в огромных сегментах ловит чужие значения (Low-эффорт той же
     # модели, новости других моделей) — глобальный fallback ниже.
@@ -232,15 +251,9 @@ def parse_model_page(text: str, slug: str) -> dict:
         # (первое «scores … Index» страницы) — legacy-семантика страниц
         # без effort-индекса (напр. Kimi K3): сегментные generic-совпадения
         # из хвостов страниц не используем.
-        effort_name = entry["effort_used"]
-        m = re.search(rf"scores (\d+) \({effort_name}\)", text, re.IGNORECASE)
-        if not m:
-            m = re.search(
-                r"scores (\d+) on the Artificial Analysis Intelligence Index", text
-            )
-        if not m:
+        entry["aa_index"] = _resolve_aa_index(text, entry["effort_used"])
+        if entry["aa_index"] is None:
             raise ValueError(f"{slug}: не найден официальный индекс AA")
-        entry["aa_index"] = int(m.group(1))
     if entry["aa_index_version"] is None:
         version = _pick_aa_version(text)
         if version is None:
@@ -251,39 +264,20 @@ def parse_model_page(text: str, slug: str) -> dict:
 
 def _parse_headline(text: str, slug: str) -> dict:
     """Legacy-путь страницы без объявлений effort (один блок)."""
-    evaluations = {}
-    for key in EVALUATION_KEYS:
-        pattern = PATTERNS[key]
-        m = re.search(pattern, text)
-        if not m:
-            raise ValueError(f"{slug}: не найдена подоценка {key}")
-        evaluations[key] = float(m.group(1))
+    evaluations, missing = _collect_evaluations(text)
+    if missing:
+        raise ValueError(f"{slug}: не найдена подоценка {missing[0]}")
 
-    m = re.search(
-        r"has evaluated .{0,120}?\((Max|Xhigh|High|Medium|Low)(?:,|\))", text
-    )
-    if not m:
-        m = re.search(r"Default effort (Max|Xhigh|High|Medium|Low)\b", text)
-    effort_used = m.group(1).lower() if m else "headline"
+    m = EFFORT_MARKER_RE.search(text)
+    effort_used = (m.group(1) or m.group(2)).lower() if m else "headline"
 
-    aa_index = None
-    if effort_used != "headline":
-        m = re.search(rf"scores (\d+) \({effort_used}\)", text, re.IGNORECASE)
-        if m:
-            aa_index = int(m.group(1))
-    if aa_index is None:
-        m = re.search(
-            r"scores (\d+) on the Artificial Analysis Intelligence Index", text
-        )
-        if m:
-            aa_index = int(m.group(1))
+    aa_index = _resolve_aa_index(text, effort_used)
     if aa_index is None:
         raise ValueError(f"{slug}: не найден официальный индекс AA")
 
-    m = re.search(r"Intelligence Index v(\d+(?:\.\d+)*)", text)
-    if not m:
+    aa_index_version = _pick_aa_version(text)
+    if aa_index_version is None:
         raise ValueError(f"{slug}: не найдена версия Intelligence Index")
-    aa_index_version = m.group(1)
 
     return {
         "effort_used": effort_used,
@@ -346,12 +340,23 @@ def registry_entries(path: Path | None = None) -> list[dict]:
 
 
 def _file_digest(path: Path) -> str:
-    import hashlib
-
-    try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-    except OSError:
+    if not path.is_file():
         return ""
+    return file_sha256(path)
+
+
+def _registry_key(entries: list[dict]) -> list[tuple[str, str, str]]:
+    return sorted(
+        (e["id"], e.get("name", ""), e.get("added", "")) for e in entries
+    )
+
+
+def _is_gone_code(code: int) -> bool:
+    return code in (404, 410)
+
+
+def _is_retryable_code(code: int) -> bool:
+    return code == 429 or code >= 500
 
 
 def format_registry(entries: list[dict]) -> str:
@@ -382,8 +387,7 @@ def write_registry_if_changed(
         )
         return "conflict"
     current = registry_entries(path)
-    key = lambda es: sorted((e["id"], e.get("name", ""), e.get("added", "")) for e in es)
-    if key(current) == key(entries):
+    if _registry_key(current) == _registry_key(entries):
         return "unchanged"
     text = format_registry(entries)
     tmp = path.with_suffix(".tmp")
@@ -392,10 +396,15 @@ def write_registry_if_changed(
     return "written"
 
 
-def write_snapshot_atomic(payload: dict, path: Path = SNAPSHOT_PATH) -> None:
-    write_json_atomic(
-        path, payload, sort_keys=True, trailing_newline=True, mkdir=True
-    )
+
+
+def _candidate_fields(entry: dict) -> dict:
+    """Проекция записи снимка/истории в поля кандидата заморозки."""
+    return {
+        "effort_used": entry.get("effort_used"),
+        "aa_index": entry.get("aa_index"),
+        "evaluations": entry.get("evaluations", {}),
+    }
 
 
 def _frozen_candidate_valid(fields: dict) -> bool:
@@ -418,22 +427,14 @@ def _frozen_entry(slug: str, prev_snapshot: dict | None, history_last_seen: dict
     if slug in prev_models:
         entry = prev_models[slug]
         candidates.append((
-            {
-                "effort_used": entry.get("effort_used"),
-                "aa_index": entry.get("aa_index"),
-                "evaluations": entry.get("evaluations", {}),
-            },
+            _candidate_fields(entry),
             entry.get("last_seen_at") or (prev_snapshot or {}).get("fetched_at"),
             record_aa_version(entry, (prev_snapshot or {}).get("aa_index_version")),
         ))
     if slug in history_last_seen:
         seen = history_last_seen[slug]
         candidates.append((
-            {
-                "effort_used": seen.get("effort_used"),
-                "aa_index": seen.get("aa_index"),
-                "evaluations": seen.get("evaluations", {}),
-            },
+            _candidate_fields(seen),
             seen.get("last_seen_at"),
             seen.get("aa_index_version"),
         ))
@@ -459,10 +460,7 @@ def _resolve_gone(gone, prev_snapshot, history_path):
         entry = prev_models.get(slug)
         if entry is None:
             return False
-        return _frozen_candidate_valid({
-            "aa_index": entry.get("aa_index"),
-            "evaluations": entry.get("evaluations", {}),
-        })
+        return _frozen_candidate_valid(_candidate_fields(entry))
     needed = {slug for slug in gone if not _prev_valid(slug)}
     history_last_seen = (
         load_history_last_seen(history_path, only=needed) if needed else {}
@@ -501,9 +499,7 @@ def _fetch_page_resilient(slug: str, timeout: float, stats: dict) -> str:
         try:
             return fetch_page(slug, timeout)
         except urllib.error.HTTPError as exc:
-            if exc.code in (404, 410) or attempt == 2 or not (
-                exc.code == 429 or exc.code >= 500
-            ):
+            if _is_gone_code(exc.code) or attempt == 2 or not _is_retryable_code(exc.code):
                 raise
             retry_after = exc.headers.get("Retry-After") if exc.headers else None
             wait = delay
@@ -540,7 +536,7 @@ def _candidate_verdict(exc: Exception) -> str:
     """Сетевая ошибка кандидата — 'error' (повтор в следующий запуск),
     всё остальное (парсинг/неполнота) — 'incomplete'."""
     if isinstance(exc, urllib.error.HTTPError):
-        return "error" if exc.code == 429 or exc.code >= 500 else "incomplete"
+        return "error" if _is_retryable_code(exc.code) else "incomplete"
     if isinstance(exc, (urllib.error.URLError, TimeoutError, OSError)):
         return "error"
     return "incomplete"
@@ -608,7 +604,7 @@ def main(argv: list[str] | None = None) -> int:
             page_html = _fetch_page_resilient(slug, args.timeout, stats)
             entry = parse_model_page(strip_text(page_html), slug)
             entries[slug] = entry
-            display_names[slug] = parse_display_name(page_html, slug)
+            display_names[slug] = parse_display_name(page_html)
             print(f"ok {slug}: aa={entry['aa_index']} effort={entry['effort_used']}")
             if official_weights(entry.get("aa_index_version")) is not None:
                 raw_norm = briefcase_norm_unclipped(
@@ -620,7 +616,7 @@ def main(argv: list[str] | None = None) -> int:
                         file=sys.stderr,
                     )
         except urllib.error.HTTPError as exc:
-            if exc.code in (404, 410):
+            if _is_gone_code(exc.code):
                 gone.append(slug)
                 print(f"gone {slug}: HTTP {exc.code} — кандидат на заморозку", file=sys.stderr)
             else:
@@ -708,7 +704,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             candidates_state.pop(slug, None)
             entries[slug] = entry
-            name = parse_display_name(page_html, slug) or slug
+            name = parse_display_name(page_html) or slug
             display_names[slug] = name
             new_reg_entries.append({"id": slug, "name": name, "added": today})
             print(f"new {slug}: добавлена в реестр и снапшот")
@@ -756,10 +752,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             by_id[slug] = {"id": slug, "name": name or slug, "added": today}
     updated_entries = list(by_id.values())
-    _key = lambda es: sorted(  # noqa: E731
-        (e["id"], e.get("name", ""), e.get("added", "")) for e in es
-    )
-    registry_changed = _key(updated_entries) != _key(reg_entries)
+    registry_changed = _registry_key(updated_entries) != _registry_key(reg_entries)
     candidates_changed = candidates_state != candidates_before
     snapshot_unchanged = (
         prev_snapshot is not None
@@ -793,7 +786,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"без изменений: снимок не перезаписан ({stats_line})")
         return 0
 
-    write_snapshot_atomic(payload, args.snapshot)
+    write_json_atomic(args.snapshot, payload, sort_keys=True, trailing_newline=True, mkdir=True)
     appended = append_history_if_changed(
         fetched_models, payload["aa_index_version"], fetched_at, args.history
     )

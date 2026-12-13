@@ -5,7 +5,7 @@
 // поэтому вспышки не-тёмной темы нет.
 (function () {
   var KEY = 'theme';
-  var COLOR = { dark: '#0a0b10', light: '#f4f6fa' };
+  var COLOR = { dark: '#101214', light: '#F3F2EB' };
 
   function read() {
     var value = null;

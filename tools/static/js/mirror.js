@@ -29,46 +29,31 @@
 
   const MODELS = readIsland("mirror-models") || {};
   const META = readIsland("mirror-meta") || {};
-  const MODEL_IDS = Object.keys(MODELS);
-
-  // Корень слепка относительно текущей страницы: экспорт подставляет «../»
-  // нужной глубины. Клиентские ссылки обязаны быть относительными — корневые
-  // «/model/…» на витрине уводят за пределы слепка и дают 404.
-  const MIRROR_ROOT = document.body
-    ? document.body.getAttribute("data-mirror-root") || ""
-    : "";
-
-  function modelHref(mid) {
-    return MIRROR_ROOT + "model/" + encodeURIComponent(mid) + "/";
-  }
-
   function modelName(mid) {
     const info = MODELS[mid];
     return info && info.n ? info.n : mid;
   }
 
-  function modelPersonal(mid) {
-    const info = MODELS[mid];
-    const value = info && info.x ? info.x.p : null;
-    return typeof value === "number" ? value : null;
-  }
-
   function casefold(value) {
-    return String(value || "").toLowerCase();
+    const text = String(value || "");
+    try {
+      return text.normalize("NFKC").toLowerCase();
+    } catch (err) {
+      return text.toLowerCase();
+    }
   }
 
   function matchesSearch(haystack, needle) {
     return !needle || casefold(haystack).indexOf(needle) !== -1;
   }
 
-  const SORT_DEFAULTS = {
+  // Реестры сортировки/острова — из мета-острова (export_web), фолбэки
+  // на случай старого слепка.
+  const SORT_DEFAULTS = META.sort_defaults || {
     rank: "asc", name: "asc",
     personal: "desc", coding: "desc", knowledge: "desc", general: "desc",
   };
-
-  // Соответствие sort-ключей компактным ключам x в острове моделей
-  // (export_web.build_models_island): p/c/k/g = personal/coding/knowledge/general.
-  const EXT_KEYS = { personal: "p", coding: "c", knowledge: "k", general: "g" };
+  const EXT_KEYS = META.ext_keys || { personal: "p", coding: "c", knowledge: "k", general: "g" };
 
   function pad2(value) {
     return String(value).padStart(2, "0");
@@ -133,6 +118,7 @@
   }
 
   function modelIdFromLink(node) {
+    if (node.dataset && node.dataset.modelId) return node.dataset.modelId;
     const link = node.querySelector ? node.querySelector('a.edit-link[href*="model/"]') : null;
     if (!link) return "";
     let href = link.getAttribute("href") || "";
@@ -253,6 +239,10 @@
     }
 
     function syncSortUi(st) {
+      const sel = card.querySelector("[data-sort-select]");
+      const dirBtn = card.querySelector("[data-sort-dir]");
+      if (sel && st.sort) sel.value = st.sort + ":" + (st.dir || SORT_DEFAULTS[st.sort] || "desc");
+      if (dirBtn) dirBtn.textContent = (st.dir || SORT_DEFAULTS[st.sort] || "desc") === "asc" ? "▲" : "▼";
       for (const th of card.querySelectorAll("th[data-sort-col]")) {
         th.removeAttribute("aria-sort");
         const old = th.querySelector(".sort-arrow");
@@ -334,6 +324,7 @@
             knowledge: numOrNull(ext.k),
             general: numOrNull(ext.g),
             frozen: Boolean(ext.f),
+            briefcase_out_of_range: Boolean(ext.b),
           };
           if (row.frozen) {
             row.last_seen_at = ext.l || null;
@@ -345,7 +336,8 @@
       if (format === "csv") {
         const header = ["Место", "id", "Имя",
                         "Итоговый балл", "Программирование",
-                        "Деловые задачи", "Знания и точность", "Заморожена"];
+                        "Деловые задачи", "Знания и точность", "Заморожена",
+                        "Briefcase вне шкалы"];
         downloadFile(
           "rating-" + today + ".csv",
           "text/csv;charset=utf-8",
@@ -357,6 +349,7 @@
             row.knowledge === null ? "" : row.knowledge,
             row.general === null ? "" : row.general,
             row.frozen ? "да" : "",
+            row.briefcase_out_of_range ? "да" : "",
           ]))
         );
         return;
@@ -385,6 +378,9 @@
 
     const apply = () => {
       const st = state();
+      // «Фотофиниш»: лента прячется при поиске, лидер остаётся.
+      const hero = document.querySelector(".finish-hero");
+      if (hero) hero.classList.toggle("compact", st.qRaw.length > 0);
       render(st);
       writeUrl([
         ["q", st.qRaw],
@@ -426,6 +422,25 @@
       event.preventDefault();
       apply();
     });
+    // Компактная сортировка узкого экрана: состояние то же, что у
+    // заголовков; select синхронизируется в syncSortUi.
+    const sortSelect = card.querySelector("[data-sort-select]");
+    if (sortSelect) {
+      sortSelect.addEventListener("change", () => {
+        const parts = sortSelect.value.split(":");
+        sortKey = parts[0];
+        sortDir = parts[1] || SORT_DEFAULTS[sortKey] || "desc";
+        apply();
+      });
+    }
+    const sortDirBtn = card.querySelector("[data-sort-dir]");
+    if (sortDirBtn) {
+      sortDirBtn.addEventListener("click", () => {
+        if (!sortKey) return;
+        sortDir = sortDir === "desc" ? "asc" : "desc";
+        apply();
+      });
+    }
     apply();
   }
 

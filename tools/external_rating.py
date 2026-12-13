@@ -14,7 +14,7 @@ import hashlib
 import json
 from pathlib import Path
 
-PERSONAL_INDEX_VERSION = "p1"
+PERSONAL_INDEX_VERSION = "p2"
 
 # Закреплённая версия Intelligence Index AA: sync останавливается при
 # любом отклонении (fail-closed) — владелец после ревью изменений AA
@@ -58,12 +58,13 @@ OFFICIAL_WEIGHTS_BY_AA_VERSION = {
     },
 }
 
-# Веса Personal Index p1 (проценты, сумма 100).
+# Веса Personal Index p2 (проценты, сумма 100): программирование 60,
+# деловые задачи 25, знания и точность 15 (docs/index-math-review.md).
 PERSONAL_WEIGHTS = {
-    "frontier_code": 30,
-    "terminal_bench": 20,
-    "aa_briefcase": 25,
-    "automation_bench": 5,
+    "frontier_code": 36,
+    "terminal_bench": 24,
+    "aa_briefcase": 10,
+    "automation_bench": 10,
     "gdp_pdf": 5,
     "omniscience_accuracy": 5,
     "omniscience_non_hallucination": 10,
@@ -103,6 +104,20 @@ BENCHMARK_META = {
 }
 
 
+# Группы категорий выводятся из BENCHMARK_META (единственный реестр
+# принадлежности бенчмарка категории): категории считаются нормировкой
+# PERSONAL_WEIGHTS внутри группы; нулевые веса в Personal
+# (HLE/Science/CritPt) в метаданных UI отсутствуют и в группы не входят.
+CATEGORY_GROUPS = {
+    cat: tuple(
+        key
+        for key, (_label, _desc, _url, c) in BENCHMARK_META.items()
+        if c == cat and PERSONAL_WEIGHTS[key] > 0
+    )
+    for cat in CATEGORY_KEYS
+}
+
+
 def rated_model_ids(external_models: dict) -> list[str]:
     """Оценённые модели (personal не null) по убыванию балла, затем id."""
     return sorted(
@@ -133,6 +148,16 @@ def briefcase_norm_unclipped(aa_index: float, evaluations: dict, aa_version: str
         if k != "aa_briefcase"
     )
     return (float(aa_index) - others) / weights["aa_briefcase"]
+
+
+def briefcase_is_out_of_range(evaluations, aa_index, aa_version) -> bool:
+    """Восстановленный Briefcase вне шкалы 0–100 (флаг p2) или False при null-полях."""
+    if aa_index is None or official_weights(aa_version) is None:
+        return False
+    if any(evaluations.get(k) is None for k in EVALUATION_KEYS):
+        return False
+    raw = briefcase_norm_unclipped(aa_index, evaluations, aa_version)
+    return not (0.0 <= raw <= 100.0)
 
 
 def briefcase_norm(aa_index: float, evaluations: dict, aa_version: str | None) -> float:
@@ -182,16 +207,10 @@ def personal_and_categories(evaluations: dict, aa_index, aa_version: str | None)
     bnorm = briefcase_norm(aa_index, ev, aa_version)
     ev["aa_briefcase"] = bnorm
     personal = sum(PERSONAL_WEIGHTS[k] * ev[k] for k in EVALUATION_KEYS) / 100.0
-    categories = {
-        "coding": 0.6 * ev["frontier_code"] + 0.4 * ev["terminal_bench"],
-        "knowledge": (
-            25 * ev["aa_briefcase"] + 5 * ev["automation_bench"] + 5 * ev["gdp_pdf"]
-        ) / 35.0,
-        "general": (
-            5 * ev["omniscience_accuracy"]
-            + 10 * ev["omniscience_non_hallucination"]
-        ) / 15.0,
-    }
+    categories = {}
+    for cat, keys in CATEGORY_GROUPS.items():
+        total = sum(PERSONAL_WEIGHTS[k] for k in keys)
+        categories[cat] = sum(PERSONAL_WEIGHTS[k] * ev[k] for k in keys) / total
     return personal, categories, bnorm
 
 
@@ -235,6 +254,11 @@ def record_aa_version(entry: dict, snapshot_version=None):
     return entry.get("aa_index_version") or snapshot_version
 
 
+def digest_bytes(data: bytes) -> str:
+    """sha256 канонических (LF) байтов — единый способ дайджеста снимка."""
+    return hashlib.sha256(canonical_bytes(data)).hexdigest()
+
+
 def external_digest(snapshot_path: Path | None = None) -> str:
     """sha256 канонических байтов снапшота AA.
 
@@ -247,7 +271,7 @@ def external_digest(snapshot_path: Path | None = None) -> str:
     return h.hexdigest()
 
 
-def _iter_history_records(path: Path):
+def iter_history_records(path: Path):
     """Поток валидных dict-строк истории; битые и не-object строки пропускаются."""
     try:
         fh = path.open("r", encoding="utf-8")
@@ -275,7 +299,7 @@ def load_history_last_seen(path: Path | None = None, only: set[str] | None = Non
     `only` ограничивает набор slug (sync запрашивает только ушедшие).
     """
     result: dict = {}
-    for obj in _iter_history_records(path or HISTORY_PATH):
+    for obj in iter_history_records(path or HISTORY_PATH):
         models = obj.get("models")
         if not isinstance(models, dict):
             continue
@@ -307,7 +331,7 @@ def append_history_if_changed(
     """
     path = path or HISTORY_PATH
     last: dict | None = None
-    for obj in _iter_history_records(path):
+    for obj in iter_history_records(path):
         if isinstance(obj.get("models"), dict):
             last = obj
     if (
@@ -370,6 +394,7 @@ def _null_entry() -> dict:
         "aa_index": None,
         "effort_used": None,
         "briefcase_norm": None,
+        "briefcase_out_of_range": False,
         "frozen": False,
         "last_seen_at": None,
         "aa_index_version": None,
@@ -401,12 +426,18 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
         personal, categories, bnorm = personal_and_categories(
             evaluations, entry.get("aa_index"), entry_version
         )
+        # Флаг ненадёжности: восстановленный Briefcase за шкалой 0–100 —
+        # UI показывает пометку вместо трактовки клемпа как оценки (p2).
+        b_out = briefcase_is_out_of_range(
+            evaluations, entry.get("aa_index"), entry_version
+        )
         section["models"][mid] = {
             "personal": personal,
             "categories": categories,
             "aa_index": entry.get("aa_index"),
             "effort_used": entry.get("effort_used"),
             "briefcase_norm": bnorm,
+            "briefcase_out_of_range": b_out,
             "frozen": bool(entry.get("frozen")),
             "last_seen_at": entry.get("last_seen_at"),
             "aa_index_version": entry_version,

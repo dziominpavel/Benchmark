@@ -241,16 +241,16 @@ slug модели равен `id` записи реестра — таблицы
 
 ## 5. Как считаются рейтинги
 
-### 5.1. Итоговый балл (p1)
+### 5.1. Итоговый балл (p2)
 
 Веса владельца (`PERSONAL_WEIGHTS`, сумма 100):
 
 | Подоценка AA | Ключ | Вес |
 |---|---|---|
-| FrontierCode-AA 2.0 | frontier_code | 30 |
-| Terminal-Bench 4.1 | terminal_bench | 20 |
-| AA-Briefcase v1.1 (нормировка) | aa_briefcase | 25 |
-| AutomationBench-AA | automation_bench | 5 |
+| FrontierCode-AA 2.0 | frontier_code | 36 |
+| Terminal-Bench 4.1 | terminal_bench | 24 |
+| AA-Briefcase v1.1 (нормировка) | aa_briefcase | 10 |
+| AutomationBench-AA | automation_bench | 10 |
 | GDP.pdf | gdp_pdf | 5 |
 | AA-Omniscience Accuracy | omniscience_accuracy | 5 |
 | AA-Omniscience Non-Hallucination | omniscience_non_hallucination | 10 |
@@ -283,8 +283,8 @@ hle_diamond 0.10 (сумма 1.00).
   молча по новой формуле после смены версии AA.
 - `aa_version` — обязательный аргумент расчёта (без дефолта).
 - Хранение float без округления; отображение — 1 знак.
-- Версионирование: `PERSONAL_INDEX_VERSION = "p1"` (смена своих весов
-  = p2 отдельным изменением); `EXPECTED_AA_INDEX_VERSION = "5.0.2"`
+- Версионирование: `PERSONAL_INDEX_VERSION = "p2"` (смена своих весов
+  = следующая версия отдельным изменением); `EXPECTED_AA_INDEX_VERSION = "5.0.2"`
   обязан быть ключом карты весов (тест проверяет).
 
 ### 5.2. Рейтинга кроме Personal в V2 нет

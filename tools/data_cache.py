@@ -32,11 +32,6 @@ _key: tuple | None = None
 _values: dict[str, object] = {}
 
 
-def _file_sha256(path: Path) -> str:
-    """sha256 файла; отсутствующий/недоступный файл — sha256 пустых данных."""
-    return external_rating.file_sha256(path)
-
-
 def control_file_paths() -> tuple[Path, ...]:
     """Пути управляющих файлов, влияющих на производные консоли."""
     return (
@@ -51,7 +46,7 @@ def data_key() -> tuple:
     соответствий): его смена инвалидирует memo так же, как правка
     реестра.
     """
-    files_key = tuple(_file_sha256(p) for p in control_file_paths())
+    files_key = tuple(external_rating.file_sha256(p) for p in control_file_paths())
     return files_key + (external_rating.external_digest(),)
 
 
@@ -76,7 +71,3 @@ def clear() -> None:
         _key = None
 
 
-def peek_key() -> tuple | None:
-    """Текущий запомненный ключ (диагностика/тесты)."""
-    with _LOCK:
-        return _key

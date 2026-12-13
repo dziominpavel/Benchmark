@@ -122,10 +122,10 @@ Knowledge Work, General, — а на странице модели видна п
 
 ## 5. Как считаются рейтинги
 
-### Итоговый балл (p1) и разбивка по стеку
+### Итоговый балл (p2) и разбивка по стеку
 
-Шкала 0–100. Веса владельца: FrontierCode-AA 2.0 — 30,
-Terminal-Bench 4.1 — 20, AA-Briefcase — 25, AutomationBench-AA — 5,
+Шкала 0–100. Веса владельца: FrontierCode-AA 2.0 — 36,
+Terminal-Bench 4.1 — 24, AA-Briefcase — 10, AutomationBench-AA — 10,
 GDP.pdf — 5, AA-Omniscience Accuracy — 5, Non-Hallucination — 10.
 HLE-Diamond, Terminal-Bench-Science и CritPt в Personal не входят
 (вес 0), но участвуют в residual-формуле ниже.
@@ -149,8 +149,8 @@ Knowledge Work = Briefcase 25/35 + AutomationBench 5/35 + GDP.pdf
 зависящие категории `null`; вектор берётся целиком от одного effort;
 замороженная запись считается по официальным весам своей версии AA.
 Хранится float без округления, показывается с 1 знаком. Версии
-пишутся рядом: версия Personal (p1) и версия индекса AA снимка;
-смена весов владельца — новый p2 отдельным изменением.
+пишутся рядом: версия Personal (p2) и версия индекса AA снимка;
+- смена весов владельца — новая версия отдельным изменением.
 
 ### Что моду в V2 нет
 

@@ -62,8 +62,8 @@
 
 ## 5. Как считаются рейтинги
 
-- **Итоговый балл (p1)** — главный балл, 0–100: FrontierCode 30 +
-  Terminal-Bench 20 + Briefcase 25 + AutomationBench 5 + GDP.pdf 5 +
+- **Итоговый балл (p2)** — главный балл, 0–100: FrontierCode 36 +
+  Terminal-Bench 24 + Briefcase 10 + AutomationBench 10 + GDP.pdf 5 +
   Omniscience Accuracy 5 + Non-Hallucination 10.
 - **Разбивка по стеку** рядом с главным баллом: Coding
   (FrontierCode/Terminal-Bench), Knowledge Work

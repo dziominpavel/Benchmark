@@ -65,216 +65,231 @@
     }
   },
   "external": {
-    "personal_index_version": "p1",
+    "personal_index_version": "p2",
     "aa_index_version": "5.0.2",
     "fetched_at": "2026-12-12T22:47:17.950366+00:00",
     "models": {
       "claude-fable-5-1": {
-        "personal": 45.09433333333333,
+        "personal": 43.52133333333333,
         "categories": {
-          "coding": 40.24,
-          "knowledge": 53.023809523809526,
+          "coding": 40.239999999999995,
+          "knowledge": 51.84533333333333,
           "general": 42.77333333333333
         },
         "aa_index": 49,
         "effort_used": "max",
         "briefcase_norm": 57.11333333333334,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "claude-haiku-5-5": {
-        "personal": 42.516333333333336,
+        "personal": 39.15283333333333,
         "categories": {
           "coding": 34.26,
-          "knowledge": 48.78809523809524,
+          "knowledge": 41.145333333333326,
           "general": 55.40333333333333
         },
         "aa_index": 37,
         "effort_used": "max",
         "briefcase_norm": 57.06333333333333,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "claude-sonnet-5-5": {
-        "personal": 55.580666666666666,
+        "personal": 54.186166666666665,
         "categories": {
           "coding": 51.22,
-          "knowledge": 62.0690476190476,
+          "knowledge": 60.83066666666666,
           "general": 54.97666666666667
         },
         "aa_index": 55,
         "effort_used": "max",
         "briefcase_norm": 67.37666666666665,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "deepseek-v4-1-flash-1017": {
-        "personal": 37.397166666666664,
+        "personal": 36.08266666666666,
         "categories": {
           "coding": 29.839999999999996,
-          "knowledge": 48.297619047619044,
+          "knowledge": 50.422666666666665,
           "general": 37.15333333333333
         },
         "aa_index": 32,
         "effort_used": "max",
         "briefcase_norm": 50.85666666666666,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "gemini-4-argon": {
-        "personal": 49.447333333333326,
+        "personal": 49.29033333333333,
         "categories": {
           "coding": 38.66,
-          "knowledge": 51.795238095238076,
+          "knowledge": 56.42133333333332,
           "general": 79.92666666666668
         },
         "aa_index": 51,
         "effort_used": "high",
         "briefcase_norm": 52.65333333333331,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "gemini-4-neon": {
-        "personal": 59.05483333333333,
+        "personal": 58.84283333333333,
         "categories": {
           "coding": 52.72,
-          "knowledge": 60.323809523809516,
+          "knowledge": 62.51733333333333,
           "general": 77.21000000000001
         },
         "aa_index": 62,
         "effort_used": "xhigh",
         "briefcase_norm": 62.993333333333325,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "gpt-6-astra": {
-        "personal": 51.21883333333333,
+        "personal": 51.389833333333335,
         "categories": {
-          "coding": 49.08,
-          "knowledge": 53.080952380952375,
+          "coding": 49.080000000000005,
+          "knowledge": 55.365333333333325,
           "general": 54.00333333333333
         },
         "aa_index": 57,
         "effort_used": "max",
         "briefcase_norm": 54.41333333333333,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "grok-4-6": {
-        "personal": 35.05916666666667,
+        "personal": 32.40616666666667,
         "categories": {
-          "coding": 18.76,
-          "knowledge": 49.54761904761906,
+          "coding": 18.759999999999998,
+          "knowledge": 51.250666666666675,
           "general": 55.583333333333336
         },
         "aa_index": 31,
         "effort_used": "xhigh",
         "briefcase_norm": 52.52666666666668,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "grok-4-7": {
-        "personal": 41.783166666666666,
+        "personal": 39.449666666666666,
         "categories": {
-          "coding": 27.02,
-          "knowledge": 51.826190476190476,
+          "coding": 27.019999999999996,
+          "knowledge": 52.41466666666667,
           "general": 67.56
         },
         "aa_index": 35,
         "effort_used": "xhigh",
         "briefcase_norm": 55.43666666666667,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "kimi-k3": {
-        "personal": 14.269,
+        "personal": 18.342,
         "categories": {
           "coding": 11.58,
-          "knowledge": 11.471428571428572,
+          "knowledge": 27.72,
           "general": 29.759999999999998
         },
         "aa_index": 17,
         "effort_used": "max",
         "briefcase_norm": 0.0,
+        "briefcase_out_of_range": true,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "kimi-k3-1-pro": {
-        "personal": 50.68583333333333,
+        "personal": 49.33983333333334,
         "categories": {
-          "coding": 42.58,
-          "knowledge": 59.09523809523809,
+          "coding": 42.580000000000005,
+          "knowledge": 60.31733333333332,
           "general": 58.08333333333333
         },
         "aa_index": 47,
         "effort_used": "headline",
         "briefcase_norm": 61.79333333333332,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "mimo-v2-6-flash": {
-        "personal": 33.781,
+        "personal": 31.567999999999998,
         "categories": {
           "coding": 22.44,
-          "knowledge": 46.92857142857143,
+          "knowledge": 47.872,
           "general": 40.90666666666666
         },
         "aa_index": 27,
         "effort_used": "headline",
         "briefcase_norm": 51.08,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "minimax-m3-1-flash": {
-        "personal": 31.045333333333332,
+        "personal": 29.692833333333333,
         "categories": {
           "coding": 22.8,
-          "knowledge": 47.88809523809524,
+          "knowledge": 52.51333333333334,
           "general": 19.23
         },
         "aa_index": 29,
         "effort_used": "headline",
         "briefcase_norm": 48.38333333333334,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "qwen3-8-max": {
-        "personal": 42.38883333333333,
+        "personal": 39.28583333333333,
         "categories": {
-          "coding": 29.72,
-          "knowledge": 53.59523809523809,
+          "coding": 29.719999999999995,
+          "knowledge": 50.73333333333333,
           "general": 58.47
         },
         "aa_index": 34,
         "effort_used": "headline",
         "briefcase_norm": 59.23333333333332,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
       },
       "qwen4-max": {
-        "personal": 46.90133333333333,
+        "personal": 44.92033333333333,
         "categories": {
           "coding": 34.9,
-          "knowledge": 57.45238095238095,
+          "knowledge": 58.54933333333334,
           "general": 62.28666666666666
         },
         "aa_index": 43,
         "effort_used": "headline",
         "briefcase_norm": 60.67333333333333,
+        "briefcase_out_of_range": false,
         "frozen": false,
         "last_seen_at": null,
         "aa_index_version": "5.0.2"
