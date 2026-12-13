@@ -713,16 +713,15 @@ def test_wave3_rating_search_sort():
         assert 'data-live-empty="search"' in html
         assert 'data-live-empty="search" hidden' not in html
 
-        # Невалидный sort игнорируется
+        # Невалидный sort игнорируется -> дефолт Personal desc (U9 ревью)
         html = client.get("/?sort=hack").get_data(as_text=True)
-        assert "aria-sort" not in html
+        assert html.count('aria-sort="descending"') == 1
         assert len(_rating_rows(html)) == 2
 
-        # Сортировка по ELO больше не поддерживается: порядок по умолчанию
+        # Сортировка по ELO больше не поддерживается: дефолт Personal
         html = client.get("/?sort=elo&dir=asc").get_data(as_text=True)
         rows = _rating_rows(html)
         assert "model/alpha" in rows[0], "sort=elo деградирует в порядок по умолчанию"
-        assert "aria-sort" not in html
         assert 'href="/?sort=elo' not in html, "колонки ELO больше нет"
         assert 'href="/?sort=trend' not in html, "колонки «Тренд» больше нет"
         # Сортировка по «Итоговый балл»: aria-sort только у активной колонки
@@ -734,10 +733,10 @@ def test_wave3_rating_search_sort():
         assert 'href="/?q=alpha&amp;sort=name&amp;dir=desc"' in html
         assert 'href="/?q=alpha&amp;sort=personal&amp;dir=desc"' in html
 
-        # По умолчанию — по месту, без aria-sort и стрелок
+        # По умолчанию — Personal по убыванию, помечен aria-sort (U9 ревью)
         html = client.get("/").get_data(as_text=True)
-        assert "aria-sort" not in html
-        assert "sort-arrow" not in html
+        assert html.count('aria-sort="descending"') == 1
+        assert "sort-arrow" in html
         assert 'id="verdictForm"' not in html, "формы вердикта на главной нет"
         assert "Как считается итоговый балл" in html, "нет блока про итоговый балл"
     print("wave3 rating search and sort: OK")

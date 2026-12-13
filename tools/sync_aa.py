@@ -125,12 +125,132 @@ def parse_display_name(page_html: str, slug: str) -> str:
     return ""
 
 
+EFFORT_RANK = {"low": 1, "medium": 2, "high": 3, "xhigh": 4, "max": 5}
+
+EFFORT_MARKER_RE = re.compile(
+    r"has evaluated .{0,120}?\((Max|Xhigh|High|Medium|Low)(?:,|\))"
+    r"|Default effort (Max|Xhigh|High|Medium|Low)\b"
+)
+
+def _check_segment(segment: str, slug: str) -> None:
+    """Неоднозначность внутри выбранного effort-сегмента: одна счётная
+    метрика с двумя разными значениями в одном блоке — сигнал смены
+    формата страницы. (AA легитимно приводит старые и новые версии
+    бенчмарков рядом — паттерны закрепляют нужную версию.)"""
+    for key in EVALUATION_KEYS:
+        values = set(re.findall(PATTERNS[key], segment))
+        if len(values) > 1:
+            raise ValueError(
+                f"{slug}: неоднозначная подоценка {key} в блоке effort "
+                f"(значения {sorted(values)})"
+            )
+
+
+def _pick_aa_version(text: str) -> str | None:
+    """Версия Intelligence Index в тексте: закреплённая — приоритетно
+    (страницы AA упоминают исторические версии рядом), иначе первая."""
+    versions = re.findall(r"Intelligence Index v(\d+(?:\.\d+)*)", text)
+    if not versions:
+        return None
+    if EXPECTED_AA_INDEX_VERSION in versions:
+        return EXPECTED_AA_INDEX_VERSION
+    return versions[0]
+
+
+def _parse_segment(segment: str, effort: str) -> tuple[dict, list[str]]:
+    """(частичная запись, список отсутствующих ключей) одного сегмента."""
+    evaluations, missing = {}, []
+    for key in EVALUATION_KEYS:
+        m = re.search(PATTERNS[key], segment)
+        if not m:
+            missing.append(key)
+        else:
+            evaluations[key] = float(m.group(1))
+    # Только effort-метка внутри сегмента: generic «scores … Index»
+    # в огромных сегментах ловит чужие значения (Low-эффорт той же
+    # модели, новости других моделей) — глобальный fallback ниже.
+    aa_index = None
+    m = re.search(rf"scores (\d+) \({effort}\)", segment, re.IGNORECASE)
+    if m:
+        aa_index = int(m.group(1))
+    return {
+        "effort_used": effort,
+        "aa_index": aa_index,
+        "aa_index_version": _pick_aa_version(segment),
+        "evaluations": evaluations,
+    }, missing
+
+
 def parse_model_page(text: str, slug: str) -> dict:
     """Снапшот-запись одной модели из очищенного текста страницы.
 
+    Effort-осведомлённо: индекс и все подоценки берутся из одного
+    сегмента старшего доступного effort; неполный старший сегмент —
+    ошибка, значения разных effort не смешиваются (D1 ревью).
     Поднимает ValueError с именем slug и поля при любой отсутствующей
-    величине — вызывающий код трактует это как невалидный ответ.
+    или неоднозначной величине — вызывающий трактует как невалидный ответ.
     """
+    markers = [
+        (m.start(), (m.group(1) or m.group(2)).lower())
+        for m in EFFORT_MARKER_RE.finditer(text)
+    ]
+    if not markers:
+        return _parse_headline(text, slug)
+
+    bounds = [pos for pos, _ in markers] + [len(text)]
+    segments = [
+        (effort, text[bounds[i]:bounds[i + 1]])
+        for i, (_, effort) in enumerate(markers)
+    ]
+    top_rank = max(EFFORT_RANK[e] for e, _ in segments)
+    top = [(e, s) for e, s in segments if EFFORT_RANK[e] == top_rank]
+
+    # Кандидат — сегмент старшего effort с полным набором метрик;
+    # выбирается кратчайший (FAQ-блок, а не хвост страницы с таблицами
+    # и новостями). Индекс резолвится после выбора сегмента.
+    best: dict | None = None
+    best_segment = ""
+    for effort, segment in top:
+        parsed, missing = _parse_segment(segment, effort)
+        if not missing and (
+            best is None or len(segment) < len(best_segment)
+        ):
+            best, best_segment = parsed, segment
+    if best is None:
+        effort_name = top[0][0]
+        _, missing = _parse_segment(top[0][1], effort_name)
+        raise ValueError(
+            f"{slug}: неполный вектор старшего effort {effort_name}: "
+            f"отсутствуют {missing}"
+        )
+
+    entry = best
+    _check_segment(best_segment, slug)
+    if entry["aa_index"] is None:
+        # Индекс иногда напечатан до блока effort («scores 65 (max)»);
+        # метка effort делает этот поиск однозначным. Generic-fallback
+        # (первое «scores … Index» страницы) — legacy-семантика страниц
+        # без effort-индекса (напр. Kimi K3): сегментные generic-совпадения
+        # из хвостов страниц не используем.
+        effort_name = entry["effort_used"]
+        m = re.search(rf"scores (\d+) \({effort_name}\)", text, re.IGNORECASE)
+        if not m:
+            m = re.search(
+                r"scores (\d+) on the Artificial Analysis Intelligence Index", text
+            )
+        if not m:
+            raise ValueError(f"{slug}: не найден официальный индекс AA")
+        entry["aa_index"] = int(m.group(1))
+    if entry["aa_index_version"] is None:
+        version = _pick_aa_version(text)
+        if version is None:
+            raise ValueError(f"{slug}: не найдена версия Intelligence Index")
+        entry["aa_index_version"] = version
+    return entry
+
+
+def _parse_headline(text: str, slug: str) -> dict:
+    """Legacy-путь страницы без объявлений effort (один блок)."""
     evaluations = {}
     for key in EVALUATION_KEYS:
         pattern = PATTERNS[key]
@@ -143,8 +263,6 @@ def parse_model_page(text: str, slug: str) -> dict:
         r"has evaluated .{0,120}?\((Max|Xhigh|High|Medium|Low)(?:,|\))", text
     )
     if not m:
-        # Одноконфигурационные страницы AA effort в FAQ не называют;
-        # он указан в таблице модели («Default effort max»).
         m = re.search(r"Default effort (Max|Xhigh|High|Medium|Low)\b", text)
     effort_used = m.group(1).lower() if m else "headline"
 
@@ -249,28 +367,29 @@ def format_registry(entries: list[dict]) -> str:
 
 def write_registry_if_changed(
     entries: list[dict], path: Path, expected_digest: str | None = None
-) -> bool:
+) -> str:
     """Перезаписывает models.yaml только при различиях с диском.
 
-    Если файл менялся с начала прогона (expected_digest не совпал) —
-    запись пропускается с предупреждением: правки владельца не затираются,
-    реестр подхватится следующим sync.
+    Возвращает "written" / "unchanged" / "conflict". Конфликт (файл
+    менялся с начала прогона) — отдельный исход: вызывающий обязан
+    отменить публикацию до записи снимка, чтобы правки владельца
+    не затирались, а рассинхрон реестра/снимка не накапливался (D4).
     """
     if expected_digest is not None and _file_digest(path) != expected_digest:
         print(
-            f"WARNING: {path} изменился во время sync — запись реестра пропущена",
+            f"ERROR: {path} изменился во время sync — публикация отменена до записи снимка",
             file=sys.stderr,
         )
-        return False
+        return "conflict"
     current = registry_entries(path)
     key = lambda es: sorted((e["id"], e.get("name", ""), e.get("added", "")) for e in es)
     if key(current) == key(entries):
-        return False
+        return "unchanged"
     text = format_registry(entries)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(text, encoding="utf-8")
     tmp.replace(path)
-    return True
+    return "written"
 
 
 def write_snapshot_atomic(payload: dict, path: Path = SNAPSHOT_PATH) -> None:
@@ -279,49 +398,72 @@ def write_snapshot_atomic(payload: dict, path: Path = SNAPSHOT_PATH) -> None:
     )
 
 
+def _frozen_candidate_valid(fields: dict) -> bool:
+    """Замороженная запись пригодна только валидная (D6 ревью):
+    типы/диапазоны подоценок и целочисленный индекс."""
+    if not isinstance(fields.get("aa_index"), int):
+        return False
+    return not validate_evaluations(fields.get("evaluations") or {}, fields["aa_index"])
+
+
 def _frozen_entry(slug: str, prev_snapshot: dict | None, history_last_seen: dict) -> dict | None:
     """Замороженная запись ушедшей модели из прошлого снимка или истории.
 
     Сохраняет исходные last_seen_at/версию, если запись уже была
-    заморожена; None — модель никогда не попадала в снимок/историю.
+    заморожена; невалидная запись снимка не блокирует валидную историю;
+    None — валидного последнего значения нет нигде.
     """
     prev_models = (prev_snapshot or {}).get("models") or {}
+    candidates = []
     if slug in prev_models:
         entry = prev_models[slug]
-        fields = {
-            "effort_used": entry.get("effort_used"),
-            "aa_index": entry.get("aa_index"),
-            "evaluations": entry.get("evaluations", {}),
-        }
-        last_seen_at = entry.get("last_seen_at") or (prev_snapshot or {}).get("fetched_at")
-        version = record_aa_version(entry, (prev_snapshot or {}).get("aa_index_version"))
-    elif slug in history_last_seen:
+        candidates.append((
+            {
+                "effort_used": entry.get("effort_used"),
+                "aa_index": entry.get("aa_index"),
+                "evaluations": entry.get("evaluations", {}),
+            },
+            entry.get("last_seen_at") or (prev_snapshot or {}).get("fetched_at"),
+            record_aa_version(entry, (prev_snapshot or {}).get("aa_index_version")),
+        ))
+    if slug in history_last_seen:
         seen = history_last_seen[slug]
-        fields = {
-            "effort_used": seen.get("effort_used"),
-            "aa_index": seen.get("aa_index"),
-            "evaluations": seen.get("evaluations", {}),
-        }
-        last_seen_at = seen.get("last_seen_at")
-        version = seen.get("aa_index_version")
-    else:
-        return None
-    return {
-        **fields,
-        "frozen": True,
-        "last_seen_at": last_seen_at,
-        "aa_index_version": version,
-    }
+        candidates.append((
+            {
+                "effort_used": seen.get("effort_used"),
+                "aa_index": seen.get("aa_index"),
+                "evaluations": seen.get("evaluations", {}),
+            },
+            seen.get("last_seen_at"),
+            seen.get("aa_index_version"),
+        ))
+    for fields, last_seen_at, version in candidates:
+        if _frozen_candidate_valid(fields):
+            return {
+                **fields,
+                "frozen": True,
+                "last_seen_at": last_seen_at,
+                "aa_index_version": version,
+            }
+    return None
 
 
 def _resolve_gone(gone, prev_snapshot, history_path):
     """(замороженные записи, неразрешённые slug) для slug с HTTP 404/410.
 
-    История читается только ради slug, отсутствующих в прошлом снимке,
-    и только по ним (`only=`).
+    История читается только ради slug, у которых нет валидной записи
+    в прошлом снимке (`only=`).
     """
     prev_models = (prev_snapshot or {}).get("models") or {}
-    needed = {slug for slug in gone if slug not in prev_models}
+    def _prev_valid(slug: str) -> bool:
+        entry = prev_models.get(slug)
+        if entry is None:
+            return False
+        return _frozen_candidate_valid({
+            "aa_index": entry.get("aa_index"),
+            "evaluations": entry.get("evaluations", {}),
+        })
+    needed = {slug for slug in gone if not _prev_valid(slug)}
     history_last_seen = (
         load_history_last_seen(history_path, only=needed) if needed else {}
     )
@@ -345,10 +487,74 @@ def _valid_candidate(entry: dict) -> bool:
     return not validate_evaluations(entry.get("evaluations", {}), entry.get("aa_index"))
 
 
+def _fetch_page_resilient(slug: str, timeout: float, stats: dict) -> str:
+    """Страница известной модели с повторами временных ошибок (D9).
+
+    404/410 пробрасываются сразу (семантика «ушла»); 429/5xx и сетевые
+    ошибки — до 2 повторов с паузой 2/4 с (Retry-After — до 30 с).
+    """
+    import time
+
+    delay = 2.0
+    for attempt in range(3):
+        stats["requests"] += 1
+        try:
+            return fetch_page(slug, timeout)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (404, 410) or attempt == 2 or not (
+                exc.code == 429 or exc.code >= 500
+            ):
+                raise
+            retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            wait = delay
+            if retry_after:
+                try:
+                    wait = min(float(retry_after), 30.0)
+                except ValueError:
+                    pass
+            stats["retries"] += 1
+            time.sleep(wait)
+            delay *= 2
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if attempt == 2:
+                raise
+            stats["retries"] += 1
+            time.sleep(delay)
+            delay *= 2
+    raise AssertionError("unreachable")
+
+
+def _load_candidates(path: Path) -> dict:
+    """Состояние кандидатов discovery: {slug: {lastmod, verdict, checked_at}}."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(data, dict):
+        print(f"WARNING: {path} не объект — состояние кандидатов сброшено", file=sys.stderr)
+        return {}
+    return {k: v for k, v in data.items() if isinstance(v, dict)}
+
+
+def _candidate_verdict(exc: Exception) -> str:
+    """Сетевая ошибка кандидата — 'error' (повтор в следующий запуск),
+    всё остальное (парсинг/неполнота) — 'incomplete'."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return "error" if exc.code == 429 or exc.code >= 500 else "incomplete"
+    if isinstance(exc, (urllib.error.URLError, TimeoutError, OSError)):
+        return "error"
+    return "incomplete"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Синхронизация снапшота AA")
     parser.add_argument("--snapshot", type=Path, default=SNAPSHOT_PATH)
     parser.add_argument("--history", type=Path, default=HISTORY_PATH)
+    parser.add_argument(
+        "--candidates", type=Path,
+        default=SNAPSHOT_PATH.parent / "aa_candidates.json",
+        help="файл состояния кандидатов discovery",
+    )
     parser.add_argument("--models", type=Path, default=None,
                         help="путь к реестру (по умолчанию elo.MODELS_PATH)")
     parser.add_argument("--timeout", type=float, default=30.0)
@@ -396,9 +602,10 @@ def main(argv: list[str] | None = None) -> int:
     gone: list[str] = []
     errors: list[str] = []
     display_names: dict[str, str] = {}
+    stats = {"requests": 0, "retries": 0}
     for slug in slugs:
         try:
-            page_html = fetch_page(slug, args.timeout)
+            page_html = _fetch_page_resilient(slug, args.timeout, stats)
             entry = parse_model_page(strip_text(page_html), slug)
             entries[slug] = entry
             display_names[slug] = parse_display_name(page_html, slug)
@@ -437,34 +644,69 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     # Обнаружение новых моделей AA (best-effort: ошибки кандидатов не фатальны).
+    # Состояние кандидатов хранится в aa_candidates.json: кап применяется
+    # после отбора требующих проверки (новые / lastmod изменился / error),
+    # поэтому 101-й кандидат не теряет очередь (D3).
     new_reg_entries: list[dict] = []
+    candidates_state = _load_candidates(args.candidates)
+    candidates_before = dict(candidates_state)
+    candidates_checked = 0
+    candidates_waiting = 0
     if not args.no_discover:
         try:
             sitemap = parse_sitemap_slugs(fetch_sitemap(args.timeout))
+            stats["requests"] += 1
         except Exception as exc:  # noqa: BLE001
             print(f"WARNING: sitemap недоступен, обнаружение пропущено: {exc}", file=sys.stderr)
             sitemap = {}
-        skipped: list[str] = []
-        candidates = [
-            slug for slug in sitemap
-            if slug not in known_ids and slug not in prev_models
-        ]
-        candidates.sort(key=lambda s: sitemap.get(s) or "", reverse=True)
+        if not sitemap:
+            print("WARNING: sitemap пуст — обнаружение пропущено", file=sys.stderr)
+        else:
+            candidates_state = {
+                slug: rec for slug, rec in candidates_state.items() if slug in sitemap
+            }
+        def _needs_check(slug: str) -> bool:
+            rec = candidates_state.get(slug)
+            if rec is None:
+                return True
+            if rec.get("lastmod") != sitemap.get(slug):
+                return True
+            return rec.get("verdict") == "error"
+
+        queued = sorted(
+            (slug for slug in sitemap
+             if slug not in known_ids and slug not in prev_models and _needs_check(slug)),
+            key=lambda s: sitemap.get(s) or "",
+            reverse=True,
+        )
         if args.discover_limit >= 0:
-            candidates = candidates[: args.discover_limit]
-        for slug in candidates:
+            candidates_waiting = max(0, len(queued) - args.discover_limit)
+            queued = queued[: args.discover_limit]
+        skipped: list[str] = []
+        for slug in queued:
+            candidates_checked += 1
             lastmod = sitemap.get(slug)
-            if prev_fetched_at and lastmod and lastmod <= prev_fetched_at[:10]:
-                continue  # страница не менялась с прошлого sync — уже проверялась
             try:
+                stats["requests"] += 1
                 page_html = fetch_page(slug, args.timeout)
                 entry = parse_model_page(strip_text(page_html), slug)
             except Exception as exc:  # noqa: BLE001 - кандидат неполон/недоступен: пропуск
+                candidates_state[slug] = {
+                    "lastmod": lastmod,
+                    "verdict": _candidate_verdict(exc),
+                    "checked_at": today,
+                }
                 skipped.append(f"{slug}: {exc}")
                 continue
             if not _valid_candidate(entry):
+                candidates_state[slug] = {
+                    "lastmod": lastmod,
+                    "verdict": "incomplete",
+                    "checked_at": today,
+                }
                 skipped.append(slug)
                 continue
+            candidates_state.pop(slug, None)
             entries[slug] = entry
             name = parse_display_name(page_html, slug) or slug
             display_names[slug] = name
@@ -501,16 +743,8 @@ def main(argv: list[str] | None = None) -> int:
     }
     payload["models"].update(frozen_entries)
 
-    if args.skip_if_unchanged:
-        if prev_snapshot is not None and (
-            prev_snapshot.get("models") == payload["models"]
-            and prev_snapshot.get("aa_index_version") == payload["aa_index_version"]
-        ):
-            print("без изменений: снапшот не перезаписан")
-            return 0
-
-    # Реестр пишется раньше снимка: при сбое между записями следующий sync
-    # просто перезапросит slug из реестра, а не потеряет его в снимке без записи.
+    # Целевой реестр считается независимо от снимка (D2): rename-only
+    # изменение применяется, даже если оценки не изменились.
     updated_entries = list(reg_entries)
     by_id = {e["id"]: e for e in updated_entries}
     for e in new_reg_entries:
@@ -522,20 +756,54 @@ def main(argv: list[str] | None = None) -> int:
         else:
             by_id[slug] = {"id": slug, "name": name or slug, "added": today}
     updated_entries = list(by_id.values())
-    if write_registry_if_changed(updated_entries, models_path, registry_digest_at_start):
-        print(f"реестр обновлён: {models_path}")
+    _key = lambda es: sorted(  # noqa: E731
+        (e["id"], e.get("name", ""), e.get("added", "")) for e in es
+    )
+    registry_changed = _key(updated_entries) != _key(reg_entries)
+    candidates_changed = candidates_state != candidates_before
+    snapshot_unchanged = (
+        prev_snapshot is not None
+        and prev_snapshot.get("models") == payload["models"]
+        and prev_snapshot.get("aa_index_version") == payload["aa_index_version"]
+    )
 
+    # Порядок публикаций: реестр → состояние кандидатов → снимок → история.
+    # Crash между снимком и историей чинится следующим запуском
+    # (append_history_if_changed сравнит модели), а реестр раньше снимка
+    # не теряет slug (orphan-adoption). Конфликт реестра отменяет всё (D4).
+    reg_status = write_registry_if_changed(
+        updated_entries, models_path, registry_digest_at_start
+    )
+    if reg_status == "conflict":
+        return 1
+    if reg_status == "written":
+        print(f"реестр обновлён: {models_path}")
+    if candidates_changed:
+        write_json_atomic(args.candidates, candidates_state, sort_keys=True)
+        print(f"состояние кандидатов обновлено: {args.candidates}")
+
+    stats_line = (
+        f"запросов: {stats['requests']} (повторов: {stats['retries']}), "
+        f"кандидатов проверено: {candidates_checked}, ожидают: {candidates_waiting}"
+    )
+    if args.skip_if_unchanged and snapshot_unchanged:
+        if registry_changed or candidates_changed:
+            print(f"без изменений оценок: снимок не перезаписан ({stats_line})")
+        else:
+            print(f"без изменений: снимок не перезаписан ({stats_line})")
+        return 0
+
+    write_snapshot_atomic(payload, args.snapshot)
     appended = append_history_if_changed(
         fetched_models, payload["aa_index_version"], fetched_at, args.history
     )
     if appended:
         print(f"история дополнена: {args.history}")
-    write_snapshot_atomic(payload, args.snapshot)
 
     print(
         f"снапшот записан: {args.snapshot} "
         f"(моделей AA: {len(payload['models'])}, версия индекса "
-        f"{payload['aa_index_version']}, fetched_at {fetched_at})"
+        f"{payload['aa_index_version']}, fetched_at {fetched_at}; {stats_line})"
     )
     return 0
 

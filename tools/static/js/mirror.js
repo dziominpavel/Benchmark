@@ -22,11 +22,13 @@
     try {
       return JSON.parse(node.textContent);
     } catch (err) {
+      console.error("mirror: остров " + id + " не читается, таблица остаётся серверной", err);
       return null;
     }
   }
 
   const MODELS = readIsland("mirror-models") || {};
+  const META = readIsland("mirror-meta") || {};
   const MODEL_IDS = Object.keys(MODELS);
 
   // Корень слепка относительно текущей страницы: экспорт подставляет «../»
@@ -168,12 +170,13 @@
     if (!card || !form) return;
 
     const body = card.querySelector("table tbody");
-    if (!body) return;
 
     const rowsById = new Map();
-    for (const row of [...body.rows]) {
-      const mid = modelIdFromLink(row);
-      if (mid && !rowsById.has(mid)) rowsById.set(mid, row.outerHTML);
+    if (body) {
+      for (const row of [...body.rows]) {
+        const mid = modelIdFromLink(row);
+        if (mid && !rowsById.has(mid)) rowsById.set(mid, row);
+      }
     }
 
     // Сортировка — read-only: состояние живёт в адресе, как в консоли.
@@ -188,6 +191,8 @@
 
     const statsEl = document.querySelector(".controls .stats");
     const qInput = form.querySelector('input[name="q"]');
+    const urlQ = urlParams.get("q");
+    if (qInput && urlQ) qInput.value = urlQ;
     const statsTailEl = document.querySelector("[data-stats-tail]");
     const statsTail = statsTailEl ? statsTailEl.textContent.trim() : "";
 
@@ -200,7 +205,7 @@
 
     // Места — из серверного рендера строк (data-rank), как в консоли.
     const ranks = new Map();
-    for (const row of body.rows) {
+    for (const row of body ? body.rows : []) {
       const mid = modelIdFromLink(row);
       const rank = Number(row.dataset.rank);
       if (mid && Number.isFinite(rank) && rank > 0) ranks.set(mid, rank);
@@ -268,16 +273,14 @@
 
     function render(st) {
       const ids = orderIds([...rowsById.keys()], st);
-      body.innerHTML = ids.map((mid) => rowsById.get(mid)).join("\n");
-      for (const row of body.rows) {
-        const mid = modelIdFromLink(row);
-        const num = row.querySelector(".rank-num");
-        if (num && ranks.has(mid)) num.textContent = String(ranks.get(mid));
+      if (body) {
+        for (const mid of ids) body.appendChild(rowsById.get(mid));
       }
       syncSortUi(st);
 
       let visible = 0;
-      for (const row of body.rows) {
+      for (const mid of ids) {
+        const row = rowsById.get(mid);
         const found = matchesSearch(row.dataset.search || "", st.q);
         setShown(row, found);
         if (found) visible += 1;
@@ -290,7 +293,7 @@
 
       const empty = emptyBox(card);
       let message = "";
-      if (!body.rows.length) {
+      if (!ids.length) {
         message = "Нет оценённых моделей.";
       } else if (!visible) {
         message = st.q
@@ -302,17 +305,27 @@
       if (message) empty.textContent = message;
     }
 
+    let qTimer = null;
+
     // Экспорт выборки: тот же состав, что видно в таблице, и тот же порядок.
+    // Сначала сбрасываем отложенный debounce — иначе строки и состояние
+    // разойдутся при быстром скачивании после ввода (U5).
     function exportRating(format) {
+      if (qTimer) {
+        window.clearTimeout(qTimer);
+        qTimer = null;
+        apply();
+      }
       const st = state();
-      const rows = [...body.rows]
-        .filter((row) => row.style.display !== "none")
-        .map((row) => {
-          const mid = modelIdFromLink(row);
+      const numOrNull = (value) => (typeof value === "number" ? value : null);
+      const rows = orderIds([...rowsById.keys()], st)
+        .filter((mid) =>
+          matchesSearch(rowsById.get(mid).dataset.search || "", st.q)
+        )
+        .map((mid) => {
           const info = MODELS[mid] || {};
           const ext = info.x || {};
-          const numOrNull = (value) => (typeof value === "number" ? value : null);
-          return {
+          const row = {
             place: ranks.get(mid) || null,
             id: mid,
             name: modelName(mid),
@@ -322,6 +335,11 @@
             general: numOrNull(ext.g),
             frozen: Boolean(ext.f),
           };
+          if (row.frozen) {
+            row.last_seen_at = ext.l || null;
+            row.aa_index_version = ext.v || null;
+          }
+          return row;
         });
       const today = isoToday();
       if (format === "csv") {
@@ -343,11 +361,6 @@
         );
         return;
       }
-      const hintText = (card.querySelector(".hint") || {}).textContent || "";
-      const versionMatch = hintText.match(
-        /Итоговый балл (\S+) \(AA Index v([^\s)]+)\)/
-      );
-      const dateMatch = hintText.match(/снимок (\d{4}-\d{2}-\d{2})/);
       const payload = {
         generated_at: isoNow(),
         filters: {
@@ -356,9 +369,9 @@
         sort: st.sort || "rank",
         dir: st.dir || "asc",
         external: {
-          fetched_at: dateMatch ? dateMatch[1] : null,
-          personal_index_version: versionMatch ? versionMatch[1] : null,
-          aa_index_version: versionMatch ? versionMatch[2] : null,
+          fetched_at: META.fetched_at || null,
+          personal_index_version: META.personal_index_version || null,
+          aa_index_version: META.aa_index_version || null,
         },
         count: rows.length,
         rows: rows,
@@ -403,7 +416,6 @@
 
     // Живой поиск: локальная фильтрация без сервера, как `data-live-input`
     // консоли. Перерисовка отложена, чтобы не дёргать DOM на каждый символ.
-    let qTimer = null;
     if (qInput) {
       qInput.addEventListener("input", () => {
         window.clearTimeout(qTimer);
@@ -417,142 +429,7 @@
     apply();
   }
 
-  /* ── Страница модели: поиск в «Личных встречах» ──────────────────── */
-
-  function initModelH2H() {
-    const card = document.getElementById("h2h");
-    if (!card) return;
-    const form = card.querySelector("form.h2h-controls");
-    const input = form ? form.querySelector('input[name="h2h_q"]') : null;
-    const tableWrap = card.querySelector(".table-wrap");
-    const body = tableWrap ? tableWrap.querySelector("tbody") : null;
-    if (!form || !input || !body) return;
-
-    const rows = [...body.rows];
-    const empty = card.querySelector("[data-h2h-empty]");
-    const reset = form.querySelector("[data-h2h-reset]");
-    const params = new URLSearchParams(location.search);
-    input.value = params.get("h2h_q") || "";
-    const H2H_KEYS = ["games", "w", "l", "d", "winrate"];
-    let sortKey = (params.get("h2h_sort") || "games").toLowerCase();
-    if (H2H_KEYS.indexOf(sortKey) === -1) sortKey = "games";
-    let sortDir = (params.get("h2h_dir") || "desc").toLowerCase();
-    if (sortDir !== "asc" && sortDir !== "desc") sortDir = "desc";
-
-    function sortValue(row) {
-      if (sortKey === "winrate") {
-        const games = Number(row.dataset.games) || 0;
-        if (!games) return null;
-        const raw = (row.dataset.winrate || "").replace("%", "").replace(",", ".");
-        const value = Number(raw);
-        return Number.isNaN(value) ? null : value / 100;
-      }
-      return Number(row.dataset[sortKey]) || 0;
-    }
-
-    function orderRows() {
-      const sign = sortDir === "desc" ? -1 : 1;
-      const valued = [];
-      const nones = [];
-      for (const row of rows) {
-        const value = sortValue(row);
-        if (value === null || Number.isNaN(value)) nones.push(row);
-        else valued.push([row, value]);
-      }
-      const key = (row) => {
-        const link = row.querySelector("a.edit-link");
-        return ((link && link.textContent) || "").toLowerCase();
-      };
-      valued.sort((a, b) => {
-        if (a[1] !== b[1]) return sign * (a[1] < b[1] ? -1 : 1);
-        const ka = key(a[0]);
-        const kb = key(b[0]);
-        return ka < kb ? -1 : ka > kb ? 1 : 0;
-      });
-      nones.sort((a, b) => {
-        const ka = key(a);
-        const kb = key(b);
-        return ka < kb ? -1 : ka > kb ? 1 : 0;
-      });
-      for (const pair of valued) body.appendChild(pair[0]);
-      for (const row of nones) body.appendChild(row);
-    }
-
-    function syncSortUi() {
-      for (const th of card.querySelectorAll("th[data-sort-col]")) {
-        const col = th.dataset.sortCol;
-        th.removeAttribute("aria-sort");
-        const old = th.querySelector(".sort-arrow");
-        if (old) old.remove();
-        if (col !== sortKey) continue;
-        th.setAttribute("aria-sort", sortDir === "asc" ? "ascending" : "descending");
-        const link = th.querySelector("a.sort-link");
-        if (!link) continue;
-        const span = document.createElement("span");
-        span.className = "sort-arrow";
-        span.setAttribute("aria-hidden", "true");
-        span.textContent = sortDir === "asc" ? "▲" : "▼";
-        link.appendChild(span);
-      }
-    }
-
-    function render() {
-      const needle = casefold(input.value.trim());
-      orderRows();
-      let shown = 0;
-      for (const row of rows) {
-        const ok = matchesSearch(row.dataset.search || "", needle);
-        setShown(row, ok);
-        if (ok) shown += 1;
-      }
-      syncSortUi();
-      setShown(tableWrap, shown > 0);
-      setShown(empty, shown === 0);
-      setShown(reset, Boolean(needle));
-      writeUrl([
-        ["h2h_q", needle ? input.value.trim() : ""],
-        ["h2h_sort", sortKey],
-        ["h2h_dir", sortDir],
-      ]);
-    }
-
-    let timer = null;
-    input.addEventListener("input", () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(render, 120);
-    });
-    // В слепке нет сервера: «Найти» и Enter не должны перезагружать страницу.
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      render();
-    });
-    card.addEventListener("click", (event) => {
-      const sortLink = event.target.closest("th[data-sort-col] a.sort-link");
-      if (sortLink) {
-        event.preventDefault();
-        const col = sortLink.closest("th").dataset.sortCol;
-        if (sortKey === col) sortDir = sortDir === "desc" ? "asc" : "desc";
-        else {
-          sortKey = col;
-          sortDir = "desc";
-        }
-        render();
-        return;
-      }
-      const link = event.target.closest("[data-h2h-reset]");
-      if (!link) return;
-      event.preventDefault();
-      input.value = "";
-      render();
-      input.focus();
-    });
-    render();
-  }
-
-  /* ── Страница «Настройки» ───────────────────────────────────────── */
-
   /* ── Запуск: страница сама выбирает, что инициализировать ───────── */
 
   initRating();
-  initModelH2H();
 })();

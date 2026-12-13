@@ -255,6 +255,7 @@ def test_clipping_warning_sync():
                     "--no-discover",
                     "--snapshot", str(snap_path),
                     "--history", str(tmp_path / "aa_history.jsonl"),
+                    "--candidates", str(tmp_path / "aa_candidates.json"),
                 ])
             assert code == 0, stderr.getvalue()
             assert "WARNING slug-x" in stderr.getvalue(), stderr.getvalue()
@@ -280,6 +281,210 @@ def _page_for_score(score: int) -> str:
         f"AA-Omniscience v1.1 Non-Hallucination Rate ({e['omniscience_non_hallucination']}%) "
         f"HLE-Diamond ({e['hle_diamond']}%)"
     )
+
+
+def test_effort_segments():
+    """Effort-aware парсинг: старший полный сегмент; неполный старший и
+    неоднозначный сегмент — ошибки (D1/D7 ревью)."""
+    import re
+
+    import sync_aa
+
+    low_block = _page_for_score(10).replace("(Max,", "(Low,").replace(
+        "scores 10 (max)", "scores 10 (low)"
+    )
+    page = low_block + " " + _page_for_score(65)
+    entry = sync_aa.parse_model_page(page, "seg-model")
+    assert entry["effort_used"] == "max", entry
+    assert entry["aa_index"] == 65, entry
+    assert entry["evaluations"]["frontier_code"] == FABLE_EVALS["frontier_code"]
+
+    incomplete_max = _page_for_score(65).replace("GDP.pdf (29.6%) ", "")
+    # у FABLE_EVALS gdp_pdf может отличаться; режем по фактическому значению
+    if "GDP.pdf" in incomplete_max:
+        incomplete_max = re.sub(r"GDP\.pdf \([\d.]+%\) ", "", incomplete_max)
+    page2 = low_block + " " + incomplete_max
+    try:
+        sync_aa.parse_model_page(page2, "seg-model")
+        raise AssertionError("неполный Max должен отклоняться")
+    except ValueError as exc:
+        assert "неполный вектор старшего effort max" in str(exc), exc
+
+    ambiguous = _page_for_score(65) + " Terminal-Bench 4.1 (99%)"
+    try:
+        sync_aa.parse_model_page(ambiguous, "seg-model")
+        raise AssertionError("неоднозначный сегмент должен отклоняться")
+    except ValueError as exc:
+        assert "неоднозначная подоценка terminal_bench" in str(exc), exc
+    print("effort_segments: OK")
+
+
+def test_sync_review_fixes():
+    """D2 rename-only, D4 конфликт реестра, D3 кандидаты, D6 заморозка (ревью)."""
+    import contextlib
+    import io
+    import json
+    import tempfile
+    import urllib.error
+    import sync_aa
+
+    page65 = _page_for_score(65)
+
+    def run(tmp_path, extra=()):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = sync_aa.main([
+                "--models", str(tmp_path / "models.yaml"),
+                "--snapshot", str(tmp_path / "aa_snapshot.json"),
+                "--history", str(tmp_path / "aa_history.jsonl"),
+                "--candidates", str(tmp_path / "aa_candidates.json"),
+                *extra,
+            ])
+        return code, out.getvalue(), err.getvalue()
+
+    orig_fetch, orig_sitemap = sync_aa.fetch_page, sync_aa.fetch_sitemap
+    try:
+        # --- D2: rename-only при --skip-if-unchanged
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "models.yaml").write_text(
+                "models:\n  - id: m-x\n    name: Old Name\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            sync_aa.fetch_page = lambda slug, timeout=30.0: (
+                f"<title>Old Name Models - AA</title>{page65}"
+            )
+            code, _, err = run(tmp_path, ["--no-discover"])
+            assert code == 0, err
+            snap_before = (tmp_path / "aa_snapshot.json").read_text(encoding="utf-8")
+            sync_aa.fetch_page = lambda slug, timeout=30.0: (
+                f"<title>New Name Models - AA</title>{page65}"
+            )
+            code, out, err = run(
+                tmp_path, ["--no-discover", "--skip-if-unchanged"]
+            )
+            assert code == 0, err
+            assert "без изменений оценок" in out, out
+            assert "New Name" in (tmp_path / "models.yaml").read_text(encoding="utf-8")
+            assert (tmp_path / "aa_snapshot.json").read_text(encoding="utf-8") == snap_before
+
+        # --- D4: правка реестра во время sync -> exit 1, снимка нет
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            models = tmp_path / "models.yaml"
+            models.write_text(
+                "models:\n  - id: m-x\n    name: Keep Me\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            def tamper(slug, timeout=30.0):
+                models.write_text(
+                    "models:\n  - id: m-x\n    name: Manual Edit\n    added: 2026-01-01\n",
+                    encoding="utf-8",
+                )
+                return page65
+            sync_aa.fetch_page = tamper
+            code, _, err = run(tmp_path, ["--no-discover"])
+            assert code == 1, (code, err)
+            assert "изменился во время sync" in err, err
+            assert not (tmp_path / "aa_snapshot.json").exists()
+            assert "Manual Edit" in models.read_text(encoding="utf-8")
+
+        # --- D3: состояние кандидатов, error перепроверяется, incomplete — нет
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "models.yaml").write_text(
+                "models:\n  - id: m-x\n    name: Model X\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            sitemap_xml = (
+                "<url><loc>https://artificialanalysis.ai/models/m-x</loc>"
+                "<lastmod>2026-12-01</lastmod></url>"
+                "<url><loc>https://artificialanalysis.ai/models/cand-bad</loc>"
+                "<lastmod>2026-12-10</lastmod></url>"
+                "<url><loc>https://artificialanalysis.ai/models/cand-err</loc>"
+                "<lastmod>2026-12-09</lastmod></url>"
+            )
+            sync_aa.fetch_sitemap = lambda timeout=30.0: sitemap_xml
+            def fetch_cand(slug, timeout=30.0):
+                if slug == "m-x":
+                    return page65
+                if slug == "cand-err":
+                    raise urllib.error.URLError("boom")
+                return "no metrics here"
+            sync_aa.fetch_page = fetch_cand
+            code, out, err = run(tmp_path, ["--skip-if-unchanged"])
+            assert code == 0, err
+            state = json.loads(
+                (tmp_path / "aa_candidates.json").read_text(encoding="utf-8")
+            )
+            assert state["cand-bad"]["verdict"] == "incomplete", state
+            assert state["cand-err"]["verdict"] == "error", state
+            code, out, err = run(tmp_path, ["--skip-if-unchanged"])
+            assert code == 0, err
+            assert "кандидатов проверено: 1" in out, out  # только error повторно
+
+        # --- D6: невалидный снимок не блокирует валидную историю
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "models.yaml").write_text(
+                "models:\n"
+                "  - id: m-x\n    name: Model X\n    added: 2026-01-01\n"
+                "  - id: m-y\n    name: Model Y\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            sync_aa.fetch_page = lambda slug, timeout=30.0: page65
+            code, _, err = run(tmp_path, ["--no-discover"])
+            assert code == 0, err
+            snap = json.loads((tmp_path / "aa_snapshot.json").read_text(encoding="utf-8"))
+            broken = json.loads(json.dumps(snap))
+            broken["models"]["m-x"]["evaluations"]["frontier_code"] = 140
+            (tmp_path / "aa_snapshot.json").write_text(
+                json.dumps(broken), encoding="utf-8"
+            )
+            def gone(slug, timeout=30.0):
+                if slug == "m-y":
+                    return page65
+                raise urllib.error.HTTPError(
+                    "https://x/m-x", 404, "Not Found", {}, None
+                )
+            sync_aa.fetch_page = gone
+            code, _, err = run(tmp_path, ["--no-discover"])
+            assert code == 0, err
+            snap2 = json.loads(
+                (tmp_path / "aa_snapshot.json").read_text(encoding="utf-8")
+            )
+            entry = snap2["models"]["m-x"]
+            assert entry["frozen"] is True, entry
+            assert entry["evaluations"]["frontier_code"] == FABLE_EVALS["frontier_code"]
+    finally:
+        sync_aa.fetch_page = orig_fetch
+        sync_aa.fetch_sitemap = orig_sitemap
+    print("sync_review_fixes: OK")
+
+
+def test_index_staleness_guards():
+    """I1/I4: версия схемы, версия Personal, состав external, битый тип."""
+    import copy
+
+    import elo
+
+    fresh = elo.generate_index()
+    assert elo.is_index_stale(copy.deepcopy(fresh)) is False
+    assert elo.is_index_stale("junk") is True  # type: ignore[arg-type]
+    assert elo.is_index_stale({}) is True
+
+    old_schema = copy.deepcopy(fresh)
+    old_schema["version"] = 2
+    assert elo.is_index_stale(old_schema) is True
+
+    old_personal = copy.deepcopy(fresh)
+    old_personal["external"]["personal_index_version"] = "p0"
+    assert elo.is_index_stale(old_personal) is True
+
+    dropped = copy.deepcopy(fresh)
+    dropped["external"]["models"].pop(next(iter(dropped["external"]["models"])))
+    assert elo.is_index_stale(dropped) is True
+    print("index_staleness_guards: OK")
 
 
 def test_history_and_freeze_sync():
@@ -344,6 +549,7 @@ def test_history_and_freeze_sync():
                     "--no-discover",
                     "--snapshot", str(tmp_path / "aa_snapshot.json"),
                     "--history", str(tmp_path / "aa_history.jsonl"),
+                    "--candidates", str(tmp_path / "aa_candidates.json"),
                     *extra,
                 ])
             return code, out.getvalue(), err.getvalue()
@@ -457,6 +663,7 @@ def test_sync_discovery_new_model_and_rename():
                     "--models", str(tmp_path / "models.yaml"),
                     "--snapshot", str(tmp_path / "aa_snapshot.json"),
                     "--history", str(tmp_path / "aa_history.jsonl"),
+                    "--candidates", str(tmp_path / "aa_candidates.json"),
                 ])
             assert code == 0, err.getvalue()
             snap = json.loads((tmp_path / "aa_snapshot.json").read_text(encoding="utf-8"))
@@ -499,6 +706,9 @@ if __name__ == "__main__":
     test_parse_model_page_and_snapshot_validation()
     test_version_pin_and_unknown_version()
     test_clipping_warning_sync()
+    test_effort_segments()
+    test_sync_review_fixes()
+    test_index_staleness_guards()
     test_history_and_freeze_sync()
     test_sync_discovery_new_model_and_rename()
     test_external_digest_crlf_canonical()

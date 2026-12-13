@@ -634,6 +634,10 @@ tbody tr:hover { background: var(--surface-2); }
 
 .num-cell { font-variant-numeric: tabular-nums; }
 .personal-cell { font-variant-numeric: tabular-nums; }
+.num-cell, .personal-cell { text-align: right; }
+.rating-card th { white-space: normal; }
+.about-body { overflow-x: auto; }
+.stat-card.hero .stat-value { font-size: calc(var(--fs-lg) * 1.7); }
 
 .search-form { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
 
@@ -1075,25 +1079,6 @@ tr[data-search][hidden],
 .settings-nav a:hover { color: var(--text); background: var(--surface); }
 
 .card[id] { scroll-margin-top: 84px; }
-
-.tasks-table input[type="checkbox"],
-.tasks-table input[type="radio"],
-.flags-table input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.tasks-table td { text-align: left; vertical-align: middle; }
-.tasks-table .id-col { font-weight: 600; white-space: nowrap; padding-right: var(--sp-3); }
-.tasks-table .title-col { width: 99%; white-space: normal; }
-.tasks-table .title-col .status-pill { margin-left: var(--sp-2); white-space: nowrap; }
-.tasks-table .actions-col {
-  text-align: right;
-  white-space: nowrap;
-  padding-left: var(--sp-3);
-}
 
 .model-groups > .model-row { border-bottom: 1px solid var(--border); }
 

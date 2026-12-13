@@ -394,8 +394,7 @@ def test_export_links_and_markers():
             # Клиентский слой ищет те же поля локально, без сервера
             mirror_js = (Path(out) / "static" / "js" / "mirror.js").read_text(
                 encoding="utf-8")
-            for marker in ('input[name="q"]',
-                           'input[name="h2h_q"]', "dataset.search"):
+            for marker in ('input[name="q"]', "dataset.search"):
                 assert marker in mirror_js, f"mirror.js: нет поиска {marker}"
     print("2.2 links and markers: OK")
 

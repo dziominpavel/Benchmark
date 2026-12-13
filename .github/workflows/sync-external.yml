@@ -31,14 +31,26 @@ jobs:
       - name: Синхронизация снапшота AA
         run: uv run python tools/sync_aa.py --skip-if-unchanged
       - name: Генерация индекса и коммит при изменениях
+        id: commit
         run: |
-          if git diff --quiet -- data/external/aa_snapshot.json data/external/aa_history.jsonl data/models.yaml; then
-            echo "Снапшот и история AA не изменились — коммит не нужен."
+          echo "pushed=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$(git status --porcelain -- data/external/aa_snapshot.json data/external/aa_history.jsonl data/external/aa_candidates.json data/models.yaml)" ]; then
+            echo "Снапшот, история, кандидаты и реестр не изменились — коммит не нужен."
             exit 0
           fi
           uv run python tools/elo.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/external/aa_snapshot.json data/external/aa_history.jsonl data/models.yaml data/index.json
+          git add -A data/external data/models.yaml data/index.json
           git commit -m "chore(external): обновить снапшот AA и индекс"
           git push
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      - name: Явное оповещение витрины после push бота
+        # Push с GITHUB_TOKEN не запускает другие workflow по событию push,
+        # поэтому notify-store дёргаем dispatch'ом вместо надежды на событие (D10).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ steps.commit.outputs.pushed }}" = "true" ]; then
+            gh workflow run notify-store.yml --ref main
+          fi

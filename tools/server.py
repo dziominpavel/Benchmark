@@ -61,7 +61,9 @@ from external_rating import (  # noqa: E402
     PERSONAL_WEIGHTS,
     build_external_section,
     load_snapshot,
+    official_weights,
     rated_model_ids,
+    record_aa_version,
     section_meta,
     snapshot_entry_for,
 )
@@ -283,7 +285,8 @@ def parse_rating_sort(args) -> tuple[str, str]:
     """Разбирает `sort`/`dir` рейтинга; невалидные — как без сортировки."""
     sort = (args.get("sort") or "").strip().lower()
     if sort not in RATING_SORT_KEYS:
-        return "", ""
+        # По умолчанию активна сортировка по итоговому баллу (U9 ревью).
+        return "personal", RATING_SORT_DEFAULTS["personal"]
     direction = (args.get("dir") or "").strip().lower()
     if direction not in ("asc", "desc"):
         direction = RATING_SORT_DEFAULTS[sort]
@@ -488,9 +491,10 @@ def _about_block_html() -> str:
         {body}
       </tbody>
     </table>
-    <p>Вес Briefcase ({PERSONAL_WEIGHTS["aa_briefcase"]}) — остаток после остальных
-    оценок: его балл нормируется по Elo Briefcase модели относительно
-    официального индекса AA, чтобы шкалы были совместимы. HLE-Diamond,
+    <p>Вес Briefcase ({PERSONAL_WEIGHTS["aa_briefcase"]}) — фиксированный вес нашей формулы.
+    AA публикует для Briefcase только Elo, поэтому его оценку 0–100 мы приближённо
+    восстанавливаем из официального индекса AA и остальных оценок модели
+    (residual-нормировка), чтобы шкалы были совместимы. HLE-Diamond,
     Terminal-Bench-Science и CritPt в итоговый балл не входят (вес 0).
     Категории считаются взвешенно по своим бенчмаркам. Подробно:
     <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a> и
@@ -513,7 +517,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
 
   <div class="controls">
     <div class="stats stats-summary"{% if not read_only() %} data-live-count{% endif %}>
-      Моделей: <span{% if not read_only() %} data-live-count-value{% endif %}>{{ filtered_count }}</span><span data-stats-tail> · Обновлено: {{ updated }}</span>
+      Моделей: <span{% if not read_only() %} data-live-count-value{% endif %}>{{ filtered_count }}</span><span data-stats-tail>{% if external_meta.fetched_at %} · Снимок AA от {{ external_meta.fetched_at[:10] }}{% endif %} · Обновлено: {{ updated }}</span>
     </div>
     {% if not read_only() %}
     <span class="visually-hidden" data-live-status role="status" aria-live="polite"></span>
@@ -523,6 +527,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
     <form method="GET" action="/" class="search-form">
       <span class="filter-label">Поиск</span>
       <input type="search" name="q" value="{{ search_query }}" class="filter-search" placeholder="имя или id" aria-label="Поиск по имени или id"{% if not read_only() %} data-live-input onchange="this.form.submit()"{% endif %}>
+      {% if not read_only() %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ sort_dir }}">{% endif %}
     </form>
   </div>
 
@@ -559,7 +564,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
             </thead>
             <tbody>
               {% for m in models_pool %}
-              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}"{% if not read_only() %}{% if not m.matches_query %} hidden{% endif %}{% endif %}>
+              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals }}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}"{% if not read_only() %}{% if not m.matches_query %} hidden{% endif %}{% endif %}>
                 <td class="rank">{% if m.id in medals %}<span class="medal">{{ medal_icons[medals[m.id] - 1] }}</span>{% endif %}<span class="rank-num">{{ m.rank if m.rank is not none else '—' }}</span></td>
                 <td class="model-cell">
                   <div>
@@ -618,7 +623,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
   <div class="card" id="external-rating">
     <h2>Внешний рейтинг AA</h2>
     <div class="stats-grid">
-      <div class="stat-card"><div class="stat-value">{{ format_external_score(detail.external.personal) }}</div><div class="stat-label">Итоговый балл</div></div>
+      <div class="stat-card hero"><div class="stat-value">{{ format_external_score(detail.external.personal) }}</div><div class="stat-label">Итоговый балл</div></div>
       <div class="stat-card"><div class="stat-value">{{ format_external_score(detail.external.categories.coding) }}</div><div class="stat-label">Программирование</div></div>
       <div class="stat-card"><div class="stat-value">{{ format_external_score(detail.external.categories.knowledge) }}</div><div class="stat-label">Деловые задачи</div></div>
       <div class="stat-card"><div class="stat-value">{{ format_external_score(detail.external.categories.general) }}</div><div class="stat-label">Знания и точность</div></div>
@@ -631,6 +636,11 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
       {% endfor %}
     </ul>
     <div class="hint">Методология AA: <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">artificialanalysis.ai/methodology</a></div>
+  </div>
+  {% elif external_missing_note %}
+  <div class="card" id="external-missing">
+    <h2>Нет данных AA</h2>
+    <p class="hint">{{ external_missing_note }}</p>
   </div>
   {% endif %}
 
@@ -648,23 +658,18 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
 """
 
 
-# ─── HTML: Add model page ───────────────────────────────────────────
 
 
 
-# ─── HTML: Edit model page ──────────────────────────────────────────
 
 
 
-# ─── HTML: Add task page ────────────────────────────────────────────
 
 
 
-# ─── HTML: Edit task page ───────────────────────────────────────────
 
 
 
-# ─── HTML: Settings page ────────────────────────────────────────────
 
 
 
@@ -690,13 +695,15 @@ def model_page(model_id: str):
             '<p><a href="/">Назад к рейтингу</a></p>'
         ), 404
 
-    # Внешний рейтинг AA (Personal Index): свежий снапшот, без записи в кэш.
-    # Снапшот читается один раз — секция строится один раз на все модели:
-    # деталь, мета и место считаются из неё же.
+    # Внешний рейтинг AA: секция и места — из мемо-индекса (свежесть
+    # гарантирует ключ с external_digest); сырые подоценки профиля —
+    # из снимка напрямую, один раз (I2 ревью).
     _snapshot = load_snapshot()
     models = index_data.get("models", {})
     all_ids = list(models.keys())
-    full_section = build_external_section(all_ids, _snapshot)
+    full_section = index_data.get("external") or build_external_section(
+        all_ids, _snapshot
+    )
     detail["external"] = full_section["models"].get(model_id)
     external_meta = section_meta(full_section)
     external_evals = snapshot_entry_for(model_id, _snapshot).get(
@@ -720,6 +727,28 @@ def model_page(model_id: str):
         rated_ids.index(model_id) + 1 if model_id in rated_ids else None
     )
 
+    # Профиль без Personal объясняет причину, а не молчит (U2 ревью).
+    external_missing_note = ""
+    if not detail["external"] or detail["external"].get("personal") is None:
+        snap_entry = (_snapshot or {}).get("models", {}).get(model_id)
+        if not snap_entry:
+            external_missing_note = (
+                "Эта модель ещё не попала в снимок Artificial Analysis: "
+                "sync добавит её, когда AA опубликует полный набор подоценок."
+            )
+        elif official_weights(record_aa_version(
+            snap_entry, (_snapshot or {}).get("aa_index_version")
+        )) is None:
+            external_missing_note = (
+                "Запись AA имеет версию индекса вне поддерживаемой карты весов: "
+                "итоговый балл будет посчитан после обновления формулы."
+            )
+        else:
+            external_missing_note = (
+                "В снимке AA нет полного набора подоценок для итогового балла "
+                "этой модели."
+            )
+
     return MODEL_TEMPLATE.render(
         detail=detail,
         benchmarks=benchmarks,
@@ -727,6 +756,7 @@ def model_page(model_id: str):
         personal_pool_size=len(rated_ids),
         external_meta=external_meta,
         external_evals=external_evals,
+        external_missing_note=external_missing_note,
         format_external_score=format_external_score,
         error=request.args.get("error", ""),
         success=request.args.get("success", ""),

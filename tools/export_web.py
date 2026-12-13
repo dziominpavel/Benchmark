@@ -188,11 +188,19 @@ class MirrorData:
 
     def __init__(self, index_data: dict) -> None:
         self.index_data = index_data
-        self.models_island = build_models_island(index_data, "mirror-models")
+        self.models_island = (
+            build_models_island(index_data, "mirror-models")
+            + build_meta_island(index_data, "mirror-meta")
+        )
         self.rated = _rated_count(index_data)
 
     def validate_index_base(self, html: str) -> None:
-        """Сверяет базовый рендер главной: строк ровно по числу оценённых."""
+        """Сверяет базовый рендер главной: строки ровно по оценённым id.
+
+        Множество `data-model-id` строк таблицы должно равняться
+        множеству оценённых острова (I4 ревью) — расхождение ловится
+        на экспорте, а не тихо уезжает в слепок.
+        """
         wrap = _TABLE_WRAP_RE.search(html)
         if wrap:
             rows = _RATING_ROW_RE.findall(wrap.group(0))
@@ -200,6 +208,18 @@ class MirrorData:
                 raise ExportError(
                     f"/: строк рейтинга {len(rows)} вместо {self.rated} — "
                     "разметка главной изменилась, требуется правка экспорта"
+                )
+            row_ids = set(re.findall(r'data-model-id="([^"]+)"', wrap.group(0)))
+            rated_ids = set(
+                external_rating.rated_model_ids(
+                    (self.index_data.get("external") or {}).get("models", {})
+                )
+            )
+            if row_ids != rated_ids:
+                raise ExportError(
+                    f"/: data-model-id строк не совпадают с оценёнными острова "
+                    f"(строки без острова: {sorted(row_ids - rated_ids)}, "
+                    f"остров без строк: {sorted(rated_ids - row_ids)})"
                 )
         elif self.rated:
             raise ExportError(
@@ -216,8 +236,9 @@ def build_models_island(index_data: dict, island_id: str) -> str:
     """JSON-остров состава реестра для клиентского слоя зеркала.
 
     Компактные ключи: n — имя, x — внешний рейтинг
-    объектом {p: personal, c: coding, k: knowledge, g: general, f: frozen 1/0}
-    (null — нет данных AA, порядок ключей задаёт EXTERNAL_SORT_KEYS).
+    объектом {p: personal, c: coding, k: knowledge, g: general, f: frozen 1/0,
+    l: last_seen_at, v: версия записи AA} (null — нет данных AA,
+    порядок ключей задаёт EXTERNAL_SORT_KEYS).
     `</` экранируется, чтобы JSON не оборвал script-блок.
     """
     external_models = (index_data.get("external") or {}).get("models", {})
@@ -233,8 +254,27 @@ def build_models_island(index_data: dict, island_id: str) -> str:
                 "k": ext_cats.get("knowledge"),
                 "g": ext_cats.get("general"),
                 "f": 1 if ext.get("frozen") else 0,
+                "l": ext.get("last_seen_at"),
+                "v": ext.get("aa_index_version"),
             },
         }
+    data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return (
+        f'<script type="application/json" id="{island_id}">'
+        + data.replace("</", "<\\/")
+        + "</script>"
+    )
+
+
+def build_meta_island(index_data: dict, island_id: str) -> str:
+    """JSON-остров метаданных снимка для зеркального экспорта (U4 ревью):
+    fetched_at и версии — структурированно, не регэкспом из текста."""
+    external = index_data.get("external") or {}
+    payload = {
+        "fetched_at": external.get("fetched_at"),
+        "personal_index_version": external.get("personal_index_version"),
+        "aa_index_version": external.get("aa_index_version"),
+    }
     data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return (
         f'<script type="application/json" id="{island_id}">'

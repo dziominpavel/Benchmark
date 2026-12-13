@@ -151,7 +151,22 @@ def is_index_stale(idx: dict | None = None) -> bool:
         except (json.JSONDecodeError, OSError):
             return True
 
-    # Внешний контур: снапшот/карта изменились без перегенерации — устарел
+    # Битый/пустой индекс и чужая схема — контролируемо устарел (I1/I4).
+    if not isinstance(idx, dict):
+        return True
+    if idx.get("version") != INDEX_VERSION:
+        return True
+    external = idx.get("external")
+    if not isinstance(external, dict):
+        return True
+    if external.get("personal_index_version") != external_rating.PERSONAL_INDEX_VERSION:
+        return True
+    if not isinstance(idx.get("models"), dict) or not isinstance(
+        external.get("models"), dict
+    ):
+        return True
+
+    # Внешний контур: снапшот изменился без перегенерации — устарел
     if idx.get("external_digest") != external_digest():
         return True
 
@@ -159,6 +174,8 @@ def is_index_stale(idx: dict | None = None) -> bool:
     indexed_models = set(idx.get("models", {}).keys())
     yaml_models = {m["id"] for m in models}
     if indexed_models != yaml_models:
+        return True
+    if set(external.get("models", {}).keys()) != yaml_models:
         return True
 
     # Метаданные моделей (name, added) тоже влияют на UI.
