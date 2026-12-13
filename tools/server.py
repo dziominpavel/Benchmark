@@ -46,6 +46,7 @@ from elo import (
 
 from render_helpers import (
     format_external_score,
+    format_price,
     format_score_pct,
     get_model_detail,
 )
@@ -53,11 +54,15 @@ from render_helpers import (
 
 
 from external_rating import (  # noqa: E402
+    BENCHMARK_DETAILS,
     BENCHMARK_META,
+    CATEGORY_DESCRIPTIONS,
     CATEGORY_KEYS,
     CATEGORY_LABELS,
+    EXPECTED_AA_INDEX_VERSION,
     EXTERNAL_SORT_KEYS,
     PERSONAL_WEIGHTS,
+    PRICE_BLEND_VERSION,
     build_external_section,
     HISTORY_PATH,
     iter_history_records,
@@ -246,7 +251,54 @@ RATING_SORT_KEYS = ("rank", "name") + EXTERNAL_SORT_KEYS
 RATING_SORT_DEFAULTS = {
     "rank": "asc", "name": "asc",
     **{key: "desc" for key in EXTERNAL_SORT_KEYS},
+    "price": "asc",
 }
+
+BOARD_PAGE_SIZE = 50
+
+
+def parse_board_page(args) -> int:
+    """Номер страницы главной доски из `page`; невалидное — первая."""
+    try:
+        page = int(str(args.get("page") or "1").strip())
+    except (ValueError, AttributeError):
+        return 1
+    return max(1, page)
+
+
+def board_page_items(current: int, total: int) -> list:
+    """Элементы виджета пагинации: номера страниц; None — провал одним
+    пропущенным диапазоном. Разрыв ровно в одну страницу закрывается
+    её номером, не маркером."""
+    if total <= 10:
+        return list(range(1, total + 1))
+    shown = sorted(
+        {1, total}
+        | {n for n in range(current - 2, current + 3) if 1 <= n <= total}
+    )
+    items: list = []
+    prev = None
+    for n in shown:
+        if prev is not None:
+            if n - prev == 2:
+                items.append(prev + 1)
+            elif n - prev > 2:
+                items.append(None)
+        items.append(n)
+        prev = n
+    return items
+
+
+def board_page_url(page: int) -> str:
+    """Ссылка страницы доски с сохранением остальных параметров;
+    страница 1 параметр не несёт."""
+    base = {
+        key: value for key, value in request.args.items()
+        if key != "page" and value
+    }
+    if page > 1:
+        base["page"] = page
+    return url_for("leaderboard", **base)
 
 
 def parse_rating_sort(args) -> tuple[str, str]:
@@ -271,6 +323,8 @@ def rating_request_state() -> dict:
         "query": (request.args.get("q") or "").strip(),
         "sort": sort,
         "direction": direction,
+        # Экспорт выборки страницу игнорирует: поле читается только доской.
+        "page": parse_board_page(request.args),
     }
 
 
@@ -294,6 +348,8 @@ def _rating_sort_value(m: dict, sort: str):
         ext = m.get("external") or {}
         if sort == "personal":
             return ext.get("personal")
+        if sort == "price":
+            return ext.get("price")
         return (ext.get("categories") or {}).get(sort)
     return None
 
@@ -378,6 +434,7 @@ def rating_selection(index_data: dict, query: str) -> dict:
         r["external"] = ext
         ext_cats = ext.get("categories") or {}
         r["ext_personal"] = ext.get("personal")
+        r["ext_price"] = ext.get("price")
         r["ext_frozen"] = bool(ext.get("frozen"))
         r["ext_briefcase_out_of_range"] = bool(ext.get("briefcase_out_of_range"))
         for key in CATEGORY_KEYS:
@@ -420,6 +477,27 @@ def _snapshot_date_label(fetched_at: str | None) -> str:
         return ""
     year, month, day = date10.split("-")
     return f"{int(day)} {_RU_MONTHS_SHORT[int(month) - 1]} {year}"
+
+
+SNAPSHOT_STALE_DAYS = 8
+
+
+def _snapshot_is_stale(fetched_at: str | None, now: datetime | None = None) -> bool:
+    """Снимок не обновлялся дольше недельного цикла sync: AA, по-видимому,
+    остановил приём (смена версии индекса или формата страниц) — на доске
+    нужен явный сигнал администратору, а не молчаливая дата."""
+    if not fetched_at:
+        return True
+    try:
+        fetched = datetime.fromisoformat(fetched_at.replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    if fetched.tzinfo is None:
+        fetched = fetched.replace(tzinfo=timezone.utc)
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return (current - fetched).total_seconds() > SNAPSHOT_STALE_DAYS * 86400
 
 
 _PREV_CACHE: dict = {}
@@ -600,7 +678,8 @@ def rating_sort_context(state: dict | None = None) -> dict:
     sort, direction = state["sort"], state["direction"]
     base = {
         key: value for key, value in request.args.items()
-        if key not in ("sort", "dir") and value
+        # Смена сортировки возвращает на первую страницу (пагинация доски).
+        if key not in ("sort", "dir", "page") and value
     }
 
     def sort_url(col: str) -> str:
@@ -682,6 +761,11 @@ def _about_block_html() -> str:
     Категории считаются взвешенно по своим бенчмаркам. Подробно:
     <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a> и
     <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" target="_blank" rel="noopener">состав Intelligence Index</a>.</p>
+    <p>Колонка «Цена» — blended-цена за 1M токенов по пропорции
+    кэш : вход : выход {PRICE_BLEND_VERSION} из цен страницы AA у провайдера
+    по умолчанию; у open-weights моделей цена другого провайдера может
+    отличаться. Это list price за токены, а не стоимость задачи в контуре владельца.</p>
+    <p><a href="/methodology">Подробная методика итогового балла</a> — категории простым языком и каждый бенчмарк подробно.</p>
   </div>
 </details>"""
 
@@ -706,6 +790,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
     <h1>Рейтинг моделей</h1>
     {% if snapshot_date_label %}<span class="finish-date">Снимок AA · <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time></span>{% endif %}
   </div>
+  {% if snapshot_stale %}<div class="alert alert-error" role="alert">Данные не обновлялись с <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time> — синхронизация AA, по-видимому, остановлена. Требуется ручное вмешательство.</div>{% endif %}
   <section class="finish-hero" aria-label="Лидер рейтинга">
     <div class="finish-hero-top">
       <div class="finish-hero-id">
@@ -800,6 +885,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
               <option value="coding:desc"{% if sort == 'coding' %} selected{% endif %}>Программирование</option>
               <option value="knowledge:desc"{% if sort == 'knowledge' %} selected{% endif %}>Деловые задачи</option>
               <option value="general:desc"{% if sort == 'general' %} selected{% endif %}>Знания и точность</option>
+              <option value="price:asc"{% if sort == 'price' %} selected{% endif %}>Цена</option>
             </select>
           </label>
           <button type="button" data-sort-dir aria-label="Направление сортировки">{% if sort_dir == 'asc' %}▲{% else %}▼{% endif %}</button>
@@ -814,29 +900,39 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <th scope="col" data-sort-col="coding"{% if sort == 'coding' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('coding') }}" title="Сортировать по категории «Программирование»">Программирование{% if sort == 'coding' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="knowledge"{% if sort == 'knowledge' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('knowledge') }}" title="Сортировать по категории «Деловые задачи»">Деловые задачи{% if sort == 'knowledge' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="general"{% if sort == 'general' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('general') }}" title="Сортировать по категории «Знания и точность»">Знания и точность{% if sort == 'general' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+                <th scope="col" data-sort-col="price"{% if sort == 'price' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('price') }}" title="Сортировать по blended-цене за 1M токенов (кэш/вход/выход 7:2:1)">Цена{% if sort == 'price' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
               </tr>
             </thead>
             <tbody>
               {% for m in models_pool %}
-              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals }}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-frozen="{{ '1' if m.ext_frozen else '0' }}"{% if not read_only() %}{% if not m.matches_query %} hidden{% endif %}{% endif %}>
+              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals else '' }}{% if m.ext_frozen %} frozen-row{% endif %}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-price="{{ m.ext_price if m.ext_price is not none else '' }}" data-frozen="{{ '1' if m.ext_frozen else '0' }}"{% if not read_only() %}{% if not m.matches_query or not m.in_page %} hidden{% endif %}{% endif %}>
                 <td class="rank"><span class="rank-num">{{ ('%02d' % m.rank) if m.rank is not none else '—' }}</span></td>
                 <td class="model-cell">
-                  <div>
-                    <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
-                    <button type="button" class="compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать остальные модели с {{ m.name }}"><span class="compare-check" aria-hidden="true">✓</span>Сравнить</button>
-                    <div class="compare-ref-label" hidden>Эталон</div>
-                    {% if m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
+                  <div class="model-head">
+                    <button type="button" class="compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать остальные модели с {{ m.name }}" title="Сравнивать остальные модели с {{ m.name }}"><svg class="compare-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="M12 3v18"/><path d="M7 21h10"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/></svg></button>
+                    <div class="model-name">
+                      <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
+                      {% if m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
+                    </div>
                   </div>
                 </td>
                 <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.prev_personal is not none %}<span class="visually-hidden prev-caption">На {{ prev_date_label }} — {{ format_external_score(m.prev_personal) }}</span>{% endif %}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Код</span>{{ format_external_score(m.ext_coding) }}<span class="compare-gap" data-gap="coding"></span>{{ score_bar(m.ext_coding, 'var(--coding)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Дела</span>{{ format_external_score(m.ext_knowledge) }}<span class="compare-gap" data-gap="knowledge"></span>{{ score_bar(m.ext_knowledge, 'var(--knowledge)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Знания</span>{{ format_external_score(m.ext_general) }}<span class="compare-gap" data-gap="general"></span>{{ score_bar(m.ext_general, 'var(--general)', none) }}</td>
+                <td class="num-cell"><span class="num-label" aria-hidden="true">Цена</span>{{ format_price(m.ext_price) }}</td>
               </tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
+        {% if board_pages > 1 %}
+        <nav class="pagination board-pagination" data-board-pagination aria-label="Страницы рейтинга">
+          {% if board_page > 1 %}<a href="{{ board_page_url(board_page - 1) }}" data-board-page-link data-board-page="{{ board_page - 1 }}" aria-label="Предыдущая страница">←</a>{% else %}<span class="pagination-arrow disabled" aria-disabled="true">←</span>{% endif %}
+          {% for _n in board_page_items %}{% if _n is none %}<span class="pagination-ellipsis" aria-hidden="true">...</span>{% elif _n == board_page %}<span class="current" aria-current="page">{{ _n }}</span>{% else %}<a href="{{ board_page_url(_n) }}" data-board-page-link data-board-page="{{ _n }}">{{ _n }}</a>{% endif %}{% endfor %}
+          {% if board_page < board_pages %}<a href="{{ board_page_url(board_page + 1) }}" data-board-page-link data-board-page="{{ board_page + 1 }}" aria-label="Следующая страница">→</a>{% else %}<span class="pagination-arrow disabled" aria-disabled="true">→</span>{% endif %}
+        </nav>
+        {% endif %}
         {% if not read_only() %}
         <div class="empty-state" data-live-empty="search"{% if filtered_count %} hidden{% endif %}>
           <span data-live-empty-text>{% if search_query %}Ничего не найдено по запросу «{{ search_query }}».{% else %}Ничего не найдено.{% endif %}</span>
@@ -863,6 +959,78 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
 
 
 # ─── HTML: Model page ─────────────────────────────────────────────
+
+METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
+{% block title %}Методика итогового балла — Benchmark{% endblock %}
+{% block nav_attrs %}{% endblock %}
+{% block content %}
+<div class="method-page">
+  <h1>Как считается итоговый балл</h1>
+  <p class="method-lead">Итоговый балл — взвешенный результат публичных оценок
+  Artificial Analysis по шкале 0–100. Каждая модель оценивается на одной
+  конфигурации усилия (effort): все подоценки берутся из одного снимка
+  страницы AA. Подробно о методологии AA —
+  <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">artificialanalysis.ai/methodology</a>.</p>
+
+  <h2>Формула и веса</h2>
+  <p>Балл — взвешенная сумма оценок бенчмарков с ненулевым весом. Категории —
+  те же оценки, перенормированные внутри своей группы весов.</p>
+  <table class="about-table">
+    <thead><tr><th scope="col">Бенчмарк</th><th scope="col">Что измеряет</th><th scope="col">Вес</th><th scope="col">Категория</th></tr></thead>
+    <tbody>
+      {% for b in benchmarks %}<tr><td><a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.label }}</a></td><td>{{ b.desc }}</td><td>{{ b.weight }}</td><td>{{ b.cat_label }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Категории</h2>
+  {% for cat in categories %}
+  <section class="card method-cat">
+    <h3>{{ cat.label }} · {{ cat.weight }} из 100</h3>
+    <p>{{ cat.desc }}</p>
+    <p class="hint">Включает: {% for b in cat.benchmarks %}{{ b.label }} ({{ b.weight }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+  </section>
+  {% endfor %}
+
+  <h2>Бенчмарки подробно</h2>
+  {% for b in benchmarks %}
+  <section class="card method-bench" id="bench-{{ b.key }}">
+    <h3>{{ b.label }} <span class="hint">вес {{ b.weight }} · {{ b.cat_label }}</span></h3>
+    <p><strong>Что измеряет.</strong> {{ b.what }}</p>
+    <p><strong>Как устроен.</strong> {{ b.how }}</p>
+    <p><a href="{{ b.url }}" target="_blank" rel="noopener">Страница бенчмарка на Artificial Analysis</a></p>
+  </section>
+  {% endfor %}
+
+  <h2>Нюансы формулы</h2>
+  <h3>AA-Briefcase: восстановление оценки</h3>
+  <p>AA публикует для Briefcase только Elo, а не оценку 0–100. Поэтому мы
+  восстанавливаем её из официального индекса AA и остальных оценок модели
+  (остаточная нормировка): известный вклад остальных бенчмарков вычитается
+  из индекса, остаток делится на вес Briefcase. Если восстановленное значение
+  выходит за шкалу 0–100, модель на доске помечается «Briefcase вне шкалы» —
+  такая деловая категория менее надёжна.</p>
+  <h3>Effort: одна конфигурация на модель</h3>
+  <p>Все подоценки берутся из одного старшего доступного effort на странице AA.
+  Смешивать оценки разных усилий нельзя: это разные режимы работы модели.
+  На странице каждой модели effort указан явно.</p>
+  <h3>Версии запинены</h3>
+  <p>Версия индекса AA (v{{ aa_index_version }}) и версии счётных метрик
+  закреплены в синхронизации. Если AA меняет индекс, веса или версии метрик,
+  синхронизация останавливается, а сайт продолжает показывать последний
+  успешный снимок — до ручного обновления пинов. Дата снимка в шапке доски
+  показывает свежесть данных; при остановленной синхронизации на доске
+  появляется красное предупреждение.</p>
+  <h3>Почему в рейтинге не все модели AA</h3>
+  <p>В рейтинг попадают только модели с полным набором подоценок текущего
+  набора бенчмарков: без какой-либо оценки итоговый балл посчитать нельзя.
+  Сейчас таких моделей {{ rated_count }}. Остальные подтянутся автоматически,
+  когда AA добавит недостающие оценки, — синхронизация идёт каждую неделю.</p>
+
+  <p class="hint">Снимок AA{% if snapshot_date_label %} от <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% endif %} · Итоговый балл {{ personal_version }} (AA Index v{{ aa_index_version }})</p>
+</div>
+{% endblock %}
+"""
+
 
 MODEL_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}{{ detail.name }} — Benchmark{% endblock %}
@@ -973,6 +1141,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
 
 INDEX_TEMPLATE = app.jinja_env.from_string(INDEX_TEMPLATE)
 MODEL_TEMPLATE = app.jinja_env.from_string(MODEL_TEMPLATE)
+METHODOLOGY_TEMPLATE = app.jinja_env.from_string(METHODOLOGY_TEMPLATE)
 
 
 # ─── Routes ─────────────────────────────────────────────────────────
@@ -1118,6 +1287,7 @@ def model_page(model_id: str):
         external_meta=external_meta,
         external_missing_note=external_missing_note,
         format_external_score=format_external_score,
+        format_price=format_price,
         score_pct=format_score_pct,
         error=request.args.get("error", ""),
         success=request.args.get("success", ""),
@@ -1154,6 +1324,21 @@ def leaderboard():
     external_meta = selection.get("external_meta", {})
     medals = selection.get("medals", {})
 
+    # Пагинация доски: срез после выборки и сортировки; места, медали
+    # и счётчики остаются по полной выборке, строки вне страницы
+    # рендерятся скрытыми (клиентские слои пересчитают срез сами).
+    board_pages = max(
+        1, (len(models_visible) + BOARD_PAGE_SIZE - 1) // BOARD_PAGE_SIZE
+    )
+    board_page = min(state["page"], board_pages)
+    _page_start = (board_page - 1) * BOARD_PAGE_SIZE
+    _page_ids = {
+        m["id"]
+        for m in models_visible[_page_start:_page_start + BOARD_PAGE_SIZE]
+    }
+    for _m in models_pool:
+        _m["in_page"] = _m["id"] in _page_ids
+
     return INDEX_TEMPLATE.render(
         models_pool=models_pool,
         filtered_count=len(models_visible),
@@ -1165,12 +1350,59 @@ def leaderboard():
         about_block=ABOUT_BLOCK,
         finish=finish,
         snapshot_date_label=_snapshot_date_label(external_meta.get("fetched_at")),
+        snapshot_stale=_snapshot_is_stale(external_meta.get("fetched_at")),
         prev_date_label=_snapshot_date_label(prev_date_iso),
         **rating_sort_context(state),
+        board_page=board_page,
+        board_pages=board_pages,
+        board_page_items=board_page_items(board_page, board_pages),
+        board_page_url=board_page_url,
         export_rating_urls=rating_export_urls(),
         format_external_score=format_external_score,
+        format_price=format_price,
         score_pct=format_score_pct,
         external_meta=external_meta,
+    )
+
+
+@app.route("/methodology")
+def methodology_page():
+    index_data = ensure_index()
+    full_section = _external_section(
+        index_data, list(index_data.get("models", {}).keys())
+    )
+    external_meta = section_meta(full_section)
+    benchmarks = []
+    for key, (label, desc, url, cat) in BENCHMARK_META.items():
+        weight = PERSONAL_WEIGHTS[key]
+        if weight <= 0:
+            continue
+        what, how = BENCHMARK_DETAILS[key]
+        benchmarks.append({
+            "key": key, "label": label, "desc": desc, "url": url,
+            "category": cat, "cat_label": CATEGORY_LABELS[cat],
+            "weight": weight, "what": what, "how": how,
+        })
+    categories = []
+    for cat in CATEGORY_KEYS:
+        items = [b for b in benchmarks if b["category"] == cat]
+        categories.append({
+            "key": cat,
+            "label": CATEGORY_LABELS[cat],
+            "weight": sum(b["weight"] for b in items),
+            "desc": CATEGORY_DESCRIPTIONS[cat],
+            "benchmarks": items,
+        })
+    return METHODOLOGY_TEMPLATE.render(
+        benchmarks=benchmarks,
+        categories=categories,
+        external_meta=external_meta,
+        snapshot_date_label=_snapshot_date_label(external_meta.get("fetched_at")),
+        rated_count=len(rated_model_ids(full_section.get("models", {}))),
+        aa_index_version=(
+            external_meta.get("aa_index_version") or EXPECTED_AA_INDEX_VERSION
+        ),
+        personal_version=external_meta.get("personal_index_version", ""),
     )
 
 

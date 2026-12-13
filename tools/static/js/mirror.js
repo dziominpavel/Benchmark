@@ -51,9 +51,9 @@
   // на случай старого слепка.
   const SORT_DEFAULTS = META.sort_defaults || {
     rank: "asc", name: "asc",
-    personal: "desc", coding: "desc", knowledge: "desc", general: "desc",
+    personal: "desc", coding: "desc", knowledge: "desc", general: "desc", price: "asc",
   };
-  const EXT_KEYS = META.ext_keys || { personal: "p", coding: "c", knowledge: "k", general: "g" };
+  const EXT_KEYS = META.ext_keys || { personal: "p", coding: "c", knowledge: "k", general: "g", price: "pr" };
 
   function pad2(value) {
     return String(value).padStart(2, "0");
@@ -107,6 +107,66 @@
       "",
       location.pathname + (query ? "?" + query : "") + location.hash
     );
+  }
+
+  const BOARD_PAGE_SIZE = 50;
+
+  function escAttr(text) {
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Элементы виджета: номера страниц; null — провал одним диапазоном.
+  // Разрыв ровно в одну страницу закрывается её номером, не маркером.
+  function boardPageItems(current, total) {
+    if (total <= 10) {
+      const all = [];
+      for (let n = 1; n <= total; n += 1) all.push(n);
+      return all;
+    }
+    const shown = new Set([1, total]);
+    for (let n = current - 2; n <= current + 2; n += 1) {
+      if (n >= 1 && n <= total) shown.add(n);
+    }
+    const sorted = [...shown].sort((a, b) => a - b);
+    const items = [];
+    let prev = null;
+    for (const n of sorted) {
+      if (prev !== null) {
+        if (n - prev === 2) items.push(prev + 1);
+        else if (n - prev > 2) items.push(null);
+      }
+      items.push(n);
+      prev = n;
+    }
+    return items;
+  }
+
+  function boardPaginationHtml(current, total, hrefFor) {
+    let html = "";
+    if (current > 1) {
+      html += `<a href="${hrefFor(current - 1)}" data-board-page-link data-board-page="${current - 1}" aria-label="Предыдущая страница">←</a>`;
+    } else {
+      html += '<span class="pagination-arrow disabled" aria-disabled="true">←</span>';
+    }
+    for (const item of boardPageItems(current, total)) {
+      if (item === null) {
+        html += '<span class="pagination-ellipsis" aria-hidden="true">...</span>';
+      } else if (item === current) {
+        html += `<span class="current" aria-current="page">${item}</span>`;
+      } else {
+        html += `<a href="${hrefFor(item)}" data-board-page-link data-board-page="${item}">${item}</a>`;
+      }
+    }
+    if (current < total) {
+      html += `<a href="${hrefFor(current + 1)}" data-board-page-link data-board-page="${current + 1}" aria-label="Следующая страница">→</a>`;
+    } else {
+      html += '<span class="pagination-arrow disabled" aria-disabled="true">→</span>';
+    }
+    return html;
   }
 
   function setShown(el, shown) {
@@ -174,6 +234,11 @@
     let sortDir = (urlParams.get("dir") || "").toLowerCase();
     if (sortDir !== "asc" && sortDir !== "desc") sortDir = "";
     if (sortKey && !sortDir) sortDir = SORT_DEFAULTS[sortKey];
+    let boardPage = 1;
+    {
+      const parsed = parseInt(urlParams.get("page") || "1", 10);
+      if (Number.isFinite(parsed) && parsed > 1) boardPage = parsed;
+    }
 
     const statsEl = document.querySelector(".controls .stats");
     const qInput = form.querySelector('input[name="q"]');
@@ -261,6 +326,35 @@
       link.appendChild(span);
     }
 
+    function renderBoardPagination(totalPages, st) {
+      let nav = card.querySelector("[data-board-pagination]");
+      const wrap = card.querySelector(".table-wrap");
+      if (!nav && wrap && totalPages > 1) {
+        nav = document.createElement("nav");
+        nav.className = "pagination board-pagination";
+        nav.setAttribute("data-board-pagination", "");
+        nav.setAttribute("aria-label", "Страницы рейтинга");
+        wrap.after(nav);
+      }
+      if (!nav) return;
+      if (totalPages <= 1) {
+        nav.hidden = true;
+        nav.innerHTML = "";
+        return;
+      }
+      nav.hidden = false;
+      const hrefFor = (n) => {
+        const params = new URLSearchParams();
+        if (st.qRaw) params.set("q", st.qRaw);
+        if (st.sort) params.set("sort", st.sort);
+        if (st.sort && st.dir) params.set("dir", st.dir);
+        if (n > 1) params.set("page", String(n));
+        const query = params.toString();
+        return escAttr(query ? "?" + query : "");
+      };
+      nav.innerHTML = boardPaginationHtml(boardPage, totalPages, hrefFor);
+    }
+
     function render(st) {
       const ids = orderIds([...rowsById.keys()], st);
       if (body) {
@@ -268,13 +362,25 @@
       }
       syncSortUi(st);
 
-      let visible = 0;
+      // Срез страницы — после поиска и сортировки; счётчик — по полной
+      // выборке совпадений, не по странице.
+      const matchedIds = ids.filter((mid) =>
+        matchesSearch(rowsById.get(mid).dataset.search || "", st.q)
+      );
+      const totalPages = Math.max(
+        1, Math.ceil(matchedIds.length / BOARD_PAGE_SIZE)
+      );
+      if (boardPage > totalPages) boardPage = totalPages;
+      if (boardPage < 1) boardPage = 1;
+      const pageStart = (boardPage - 1) * BOARD_PAGE_SIZE;
+      const inPage = new Set(
+        matchedIds.slice(pageStart, pageStart + BOARD_PAGE_SIZE)
+      );
       for (const mid of ids) {
-        const row = rowsById.get(mid);
-        const found = matchesSearch(row.dataset.search || "", st.q);
-        setShown(row, found);
-        if (found) visible += 1;
+        setShown(rowsById.get(mid), inPage.has(mid));
       }
+      const visible = matchedIds.length;
+      renderBoardPagination(totalPages, st);
 
       if (statsEl) {
         statsEl.textContent =
@@ -386,10 +492,21 @@
         ["q", st.qRaw],
         ["sort", st.sort],
         ["dir", st.sort ? st.dir : ""],
+        ["page", boardPage > 1 ? String(boardPage) : ""],
       ]);
     };
 
     card.addEventListener("click", (event) => {
+      const pageLink = event.target.closest(
+        "[data-board-pagination] a[data-board-page-link]"
+      );
+      if (pageLink) {
+        event.preventDefault();
+        const n = parseInt(pageLink.dataset.boardPage || "1", 10);
+        if (Number.isFinite(n) && n >= 1) boardPage = n;
+        apply();
+        return;
+      }
       const link = event.target.closest("th[data-sort-col] a.sort-link");
       if (link) {
         event.preventDefault();
@@ -400,6 +517,7 @@
           sortKey = col;
           sortDir = SORT_DEFAULTS[col] || "asc";
         }
+        boardPage = 1;
         apply();
         return;
       }
@@ -414,6 +532,7 @@
     // консоли. Перерисовка отложена, чтобы не дёргать DOM на каждый символ.
     if (qInput) {
       qInput.addEventListener("input", () => {
+        boardPage = 1;
         window.clearTimeout(qTimer);
         qTimer = window.setTimeout(apply, 120);
       });
@@ -427,6 +546,7 @@
     }
     form.addEventListener("submit", (event) => {
       event.preventDefault();
+      boardPage = 1;
       apply();
     });
     // Компактная сортировка узкого экрана: состояние то же, что у
@@ -437,6 +557,7 @@
         const parts = sortSelect.value.split(":");
         sortKey = parts[0];
         sortDir = parts[1] || SORT_DEFAULTS[sortKey] || "desc";
+        boardPage = 1;
         apply();
       });
     }
@@ -445,6 +566,7 @@
       sortDirBtn.addEventListener("click", () => {
         if (!sortKey) return;
         sortDir = sortDir === "desc" ? "asc" : "desc";
+        boardPage = 1;
         apply();
       });
     }

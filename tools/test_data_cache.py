@@ -166,6 +166,39 @@ def _snapshot_fixture() -> str:
     }, ensure_ascii=False)
 
 
+def _many_models_fixture(count: int = 120):
+    """Реестр и снимок на count моделей m-000…: для пагинации (>50)."""
+    def entry(aa_index, scale):
+        evals = {
+            "aa_briefcase": 1600,
+            "automation_bench": 70.0 * scale,
+            "gdp_pdf": 20.0 * scale,
+            "frontier_code": 45.0 * scale,
+            "terminal_bench": 55.0 * scale,
+            "terminal_bench_science": 60.0 * scale,
+            "critpt_hard": 65.0 * scale,
+            "omniscience_accuracy": 70.0 * scale,
+            "omniscience_non_hallucination": 45.0 * scale,
+            "hle_diamond": 70.0 * scale,
+        }
+        return {"effort_used": "max", "aa_index": aa_index, "evaluations": evals}
+
+    models_yaml = "models:\n" + "\n".join(
+        f"  - id: m-{i:03d}\n    name: Model {i:03d}\n"
+        f"    developer: Dev\n    provider: Prov\n    harness: Harness\n"
+        f"    added: 2026-12-01\n    status: active"
+        for i in range(count)
+    ) + "\n"
+    snapshot_text = json.dumps({
+        "fetched_at": "2026-12-11T00:00:00+00:00",
+        "aa_index_version": "5.0.2",
+        "models": {
+            f"m-{i:03d}": entry(60, 1.0 - i * 0.001) for i in range(count)
+        },
+    }, ensure_ascii=False)
+    return models_yaml, snapshot_text
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -356,6 +389,27 @@ def test_requests_do_not_reread_journal():
             server.generate_index = saved_gen
     print("2.2 requests do not reread journal: OK")
 
+def test_snapshot_staleness():
+    now = server.datetime(2026, 12, 20, tzinfo=server.timezone.utc)
+    assert not server._snapshot_is_stale("2026-12-19T00:00:00+00:00", now=now)
+    assert server._snapshot_is_stale("2026-12-11T00:00:00+00:00", now=now)
+    assert server._snapshot_is_stale(None, now=now)
+    assert server._snapshot_is_stale("junk", now=now)
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        saved = server._snapshot_is_stale
+        try:
+            server._snapshot_is_stale = lambda fetched_at, now=None: True
+            home = client.get("/").get_data(as_text=True)
+            assert "Требуется ручное вмешательство" in home, (
+                "нет баннера устаревшего снимка при остановленной синхронизации"
+            )
+        finally:
+            server._snapshot_is_stale = saved
+    print("snapshot staleness: OK")
+
+
 def test_routes_smoke():
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
@@ -384,6 +438,19 @@ def test_routes_smoke():
         assert "Записать результат" not in home_html, "форма вердикта убрана с главной"
         assert "Рекомендуемые модели к прогону" not in home_html, "sidebar рекомендаций убран"
         assert "Итоговый балл" in home_html, "нет колонки «Итоговый балл»"
+        assert 'href="/methodology"' in home_html, "нет ссылки на страницу методики с доски"
+        method_resp = client.get("/methodology")
+        assert method_resp.status_code == 200, (
+            f"GET /methodology → {method_resp.status_code}"
+        )
+        method_html = method_resp.get_data(as_text=True)
+        for label in (
+            "FrontierCode-AA 2.0",
+            "AA-Briefcase v1.1",
+            "Деловые задачи",
+            "Знания и точность",
+        ):
+            assert label in method_html, f"нет «{label}» на странице методики"
         assert client.get("/stats").status_code == 404, "страница аналитики удалена"
         assert client.get("/history").status_code == 404, "страница истории удалена"
         assert client.get("/history/results").status_code == 404
@@ -788,6 +855,8 @@ def test_live_search_main_contract():
         assert 'class="sort-link" data-live-link' in html
         assert 'href="/export/rating.csv' in html
         assert 'name="q" value=""' in html
+        # Фикстура — одна страница: виджет пагинации доски не рендерится
+        assert "data-board-pagination" not in html
 
         # Пустой результат: пустое состояние без таблицы
         html = client.get("/?q=zzz").get_data(as_text=True)
@@ -976,6 +1045,154 @@ def test_wave5_chart_links():
     print("wave5 chart links: OK")
 
 
+def test_compare_icon_button():
+    """Контрол эталона — иконка весов в слоте перед названием модели
+    (change compare-icon-before-model-name): без текста «Сравнить» и без
+    подписи «Эталон» под именем; title равен aria-label."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        html = client.get("/").get_data(as_text=True)
+
+        buttons = re.findall(r'<button type="button" class="compare-btn"[^>]*>', html)
+        assert buttons, "кнопок сравнения в строках рейтинга нет"
+
+        slots = re.findall(r'class="model-head">\s*<button[^>]*data-compare=', html)
+        assert len(slots) == len(buttons), "кнопка эталона — не первый элемент model-head"
+
+        for btn in buttons:
+            m_label = re.search(r'aria-label="([^"]*)"', btn)
+            m_title = re.search(r'title="([^"]*)"', btn)
+            assert m_label and m_title, f"нет aria-label/title: {btn[:200]}"
+            assert m_label.group(1) == m_title.group(1), "title не равен aria-label"
+            assert m_label.group(1).startswith("Сравнивать остальные модели с "), m_label.group(1)
+
+        icons = re.findall(
+            r'<button type="button" class="compare-btn"[^>]*>\s*<svg[^>]*aria-hidden="true"', html
+        )
+        assert len(icons) == len(buttons), "в каждой кнопке сравнения нет svg-иконки"
+
+        assert ">Сравнить</button>" not in html, "текст «Сравнить» на кнопке остался"
+        assert "compare-ref-label" not in html, "подпись «Эталон» под именем осталась"
+        assert "compare-check" not in html, "галочка compare-check осталась"
+    print("compare icon button: OK")
+
+
+def test_rating_price_column_and_sort():
+    """Blended-цена: колонка «Цена», дефолт asc, null последней, места целы."""
+    with _temp_storage() as paths:
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+
+        def set_pricing(alpha_pricing, beta_pricing):
+            snap = json.loads(_snapshot_fixture())
+            if alpha_pricing is not None:
+                snap["models"]["alpha"]["pricing"] = alpha_pricing
+            if beta_pricing is not None:
+                snap["models"]["beta"]["pricing"] = beta_pricing
+            _write(paths["snapshot"], json.dumps(snap, ensure_ascii=False))
+            data_cache.clear()
+
+        # Alpha с ценой $1.47, beta без цены: формат, легенда, null в конце
+        set_pricing({"input": 2.0, "output": 10.0, "cache_discount": 95}, None)
+        html = client.get("/").get_data(as_text=True)
+        assert 'data-sort-col="price"' in html
+        assert 'value="price:asc"' in html, "compact select без опции цены"
+        assert "$1.47" in html
+        assert "blended-цена за 1M токенов" in html
+        assert "не стоимость задачи в контуре владельца" in html
+        rows = _rating_rows(html)
+        assert "model/alpha" in rows[0] and "$1.47" in rows[0]
+        assert "нет данных AA" in rows[1], "beta без цены — «нет данных AA»"
+
+        for direction, aria in (("asc", "ascending"), ("desc", "descending")):
+            html = client.get(f"/?sort=price&dir={direction}").get_data(as_text=True)
+            rows = _rating_rows(html)
+            assert "model/alpha" in rows[0], f"sort=price&dir={direction}: alpha первой"
+            assert "model/beta" in rows[-1], f"sort=price&dir={direction}: null-цена последней"
+            assert f'data-sort-col="price" aria-sort="{aria}"' in html
+
+        # Первый клик по «Цена» (без dir) — по возрастанию, ссылка ведёт в desc
+        html = client.get("/?sort=price").get_data(as_text=True)
+        assert 'data-sort-col="price" aria-sort="ascending"' in html
+        assert 'href="/?sort=price&amp;dir=desc"' in html
+
+        # Дешёвый beta обгоняет дорогого alpha по цене, но места (#) — личные
+        set_pricing({"input": 10.0, "output": 50.0, "cache_discount": 90},
+                    {"input": 0.3, "output": 1.2, "cache_discount": 98})
+        html = client.get("/?sort=price").get_data(as_text=True)
+        rows = _rating_rows(html)
+        assert "model/beta" in rows[0] and "$0.184" in rows[0]
+        assert 'data-rank="2"' in rows[0], "место beta не пересчитывается от цены"
+        assert "model/alpha" in rows[1] and 'data-rank="1"' in rows[1]
+        assert "$7.70" in rows[1]
+        # Дефолт доски без параметров — по-прежнему итоговый балл: alpha первой
+        html = client.get("/").get_data(as_text=True)
+        assert "model/alpha" in _rating_rows(html)[0]
+    print("rating price column and sort: OK")
+
+
+def test_board_pagination():
+    """Пагинация главной доски: 50/страница после выборки, сквозные места,
+    зажим вне диапазона, сброс сортировкой, экспорт полон от страницы."""
+    with _temp_storage() as paths:
+        models_yaml, snapshot_text = _many_models_fixture(120)
+        _write(paths["models"], models_yaml)
+        _write(paths["snapshot"], snapshot_text)
+        data_cache.clear()
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+
+        def visible_ids(html: str) -> list[str]:
+            return [
+                re.search(r'data-model-id="([^"]+)"', row).group(1)
+                for row in _rating_rows(html)
+            ]
+
+        html1 = client.get("/").get_data(as_text=True)
+        all_ids = [
+            re.search(r'data-model-id="([^"]+)"', row).group(1)
+            for row in _all_rating_rows(html1)
+        ]
+        assert len(all_ids) == 120, len(all_ids)
+        assert visible_ids(html1) == all_ids[:50]
+        assert "data-board-pagination" in html1
+        assert 'aria-current="page">1<' in html1
+        assert 'href="/?page=2"' in html1
+        assert 'data-board-page="3"' in html1
+        # Счётчик — по полной выборке, места сквозные
+        assert "Моделей: 120" in html1 or "120" in html1
+
+        html2 = client.get("/?page=2").get_data(as_text=True)
+        assert visible_ids(html2) == all_ids[50:100]
+        assert 'aria-current="page">2<' in html2
+        assert 'data-rank="51"' in _rating_rows(html2)[0]
+
+        html9 = client.get("/?page=9").get_data(as_text=True)
+        assert visible_ids(html9) == all_ids[100:]
+        assert 'aria-current="page">3<' in html9
+
+        html_bad = client.get("/?page=abc").get_data(as_text=True)
+        assert visible_ids(html_bad) == all_ids[:50]
+
+        # Поиск сужает выборку до 100 (m-000..m-099): страницы и ссылки
+        html_q = client.get("/?page=2&q=m-0").get_data(as_text=True)
+        assert 'href="/?q=m-0&amp;page=2"' in html_q or "page=2" in html_q
+        # Ссылки сортировки страницу не несут (сброс на первую при клике)
+        assert 'href="/?q=m-0&amp;sort=personal&amp;dir=asc"' in html_q
+
+        # Экспорт при открытой странице отдаёт всю выборку
+        resp = client.get("/export/rating.csv?page=2")
+        assert resp.status_code == 200
+        text = resp.get_data(as_text=True)
+        lines = text.lstrip("\ufeff").rstrip("\r\n").split("\r\n")
+        assert len(lines) == 121, len(lines)
+        resp = client.get("/export/rating.json?page=99")
+        payload = resp.get_json()
+        assert payload["count"] == 120, payload.get("count")
+    print("board pagination: OK")
+
+
 if __name__ == "__main__":
     test_key_changes_per_file()
     test_data_key_external_digest()
@@ -984,6 +1201,7 @@ if __name__ == "__main__":
     test_parallel_cached_single_build()
     test_requests_do_not_reread_journal()
     test_routes_smoke()
+    test_snapshot_staleness()
     test_version_badge()
     test_pair_hints_island()
     test_tables_scope_col()
@@ -997,4 +1215,7 @@ if __name__ == "__main__":
     test_wave3_read_only_degrade()
     test_wave4_profile()
     test_wave5_chart_links()
+    test_compare_icon_button()
+    test_rating_price_column_and_sort()
+    test_board_pagination()
     print("\nALL DATA CACHE TESTS PASSED")

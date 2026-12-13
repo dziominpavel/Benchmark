@@ -10,6 +10,61 @@ Releases не производятся: релиз — это git-тег `vX.Y.Z
 
 ## [Unreleased]
 
+**Добавлено**
+
+- Колонка «Цена» на главной доске и в зеркале: blended-цена за 1M токенов и сортировка по ней.
+- Главная доска: пагинация по 50 моделей на страницу в консоли и на сайте-витрине.
+
+**Изменено**
+
+- Главная доска: кнопка сравнения стала квадратной иконкой весов перед названием модели; подпись «Эталон» под именем убрана.
+- Ушедшие с AA модели теперь приглушены на доске, но остаются в общем рейтинге и сравнении.
+- Синхронизация AA теперь ежедневная: новые модели появляются в течение суток, а не недели.
+
+### Добавлено
+
+- `v2-blended-price`: sync парсит сырые цены страницы AA (`pricing` в снапшоте,
+  заморозка и история на общих правилах), blended 7:2:1 считается в
+  `external_rating`; колонка «Цена» и сортировка `price` (первый клик —
+  по возрастанию) на доске и в зеркале, остров `pr`. Тесты:
+  `test_blended_price`/`test_pricing_parse_canary_freeze` (`test_external.py`),
+  `test_rating_price_column_and_sort` (`test_data_cache.py`),
+  `test_export_price_column_and_island` (`test_export.py`).
+
+### Изменено
+
+- `compare-icon-before-model-name`: текстовый контрол эталона заменён
+  inline-SVG иконкой весов в фиксированном слоте 44 px перед названием
+  модели (`tools/server.py`, `tools/static/css/console.css`); классы
+  `.compare-check`/`.compare-ref-label` и их переключатель в
+  `tools/static/js/finish.js` удалены, `setReference` не изменён. Тесты:
+  `test_compare_icon_button` (`test_data_cache.py`),
+  `test_export_compare_icon` (`test_export.py`); браузерная проба обеих
+  поверхностей на десктопной и мобильной ширине.
+
+- `frozen-model-dimming`: строки с `ext_frozen` получают класс
+  `frozen-row` в шаблоне доски (`tools/server.py`); приглушение имени,
+  подложки personal-ячейки и заливки шкал — в `console.css`, метка ленты
+  «Фотофиниша» по `data-frozen="1"` приглушена в покое и полная в
+  `is-active`. Место, сортировка, медали и страница модели не меняются.
+  Тест: `test_export_frozen_fresh_snapshot` (`test_export.py`);
+  браузерная проба замороженной фикстуры в обеих темах.
+
+- `daily-aa-sync-pagination`: обнаружение AA переведено на даты —
+  невиданные slug'и без лимита, неполные кандидаты через 7 дней
+  (не более 50 за запуск), сетевые ошибки следующим запуском;
+  `aa_candidates.json` — только `checked_at` и вердикт, аргумент
+  `--discover-limit` удалён; cron ежедневный, кандидаты публикуются
+  отдельным коммитом без оповещения витрины. Пагинация доски
+  50/страница (параметр `page`, виджет ±2) в живой консоли
+  (`tools/server.py`, `tools/static/js/live-search.js`) и в зеркале
+  (`tools/static/js/mirror.js`); экспорт выборки страницу игнорирует.
+  Тесты: `test_sync_discovery_recheck_cap` (`test_external.py`),
+  `test_board_pagination` (`test_data_cache.py`),
+  `test_board_pagination_mirror` (`test_export.py`); браузерная проба
+  слепка на 120 моделях (страницы из адреса, клик виджета, сбросы
+  сортировкой и поиском).
+
 ## [1.0.0] — 2026-12-13 (MAJOR)
 
 **Добавлено**

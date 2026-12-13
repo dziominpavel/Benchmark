@@ -97,6 +97,7 @@ def build_url_map(model_ids: list[str]) -> dict:
     """Карта «URL консоли → файл вывода» (точные пути; query сохраняется)."""
     pages = {
         "/": "index.html",
+        "/methodology": "methodology/index.html",
     }
     for mid in model_ids:
         pages[f"/model/{mid}"] = f"model/{mid}/index.html"
@@ -241,7 +242,8 @@ def build_models_island(index_data: dict, island_id: str) -> str:
     """JSON-остров состава реестра для клиентского слоя зеркала.
 
     Компактные ключи: n — имя, x — внешний рейтинг
-    объектом {p: personal, c: coding, k: knowledge, g: general, f: frozen 1/0,
+    объектом {p: personal, c: coding, k: knowledge, g: general, pr: price,
+    f: frozen 1/0,
     b: briefcase вне шкалы 1/0, l: last_seen_at, v: версия записи AA} (null — нет данных AA,
     порядок ключей задаёт EXTERNAL_SORT_KEYS).
     `</` экранируется, чтобы JSON не оборвал script-блок.
@@ -258,6 +260,7 @@ def build_models_island(index_data: dict, island_id: str) -> str:
                 "c": ext_cats.get("coding"),
                 "k": ext_cats.get("knowledge"),
                 "g": ext_cats.get("general"),
+                "pr": ext.get("price"),
                 "f": 1 if ext.get("frozen") else 0,
                 "b": 1 if ext.get("briefcase_out_of_range") else 0,
                 "l": ext.get("last_seen_at"),
@@ -274,7 +277,7 @@ def build_meta_island(index_data: dict, island_id: str) -> str:
     payload = external_rating.section_meta(external)
     payload["sort_defaults"] = dict(server.RATING_SORT_DEFAULTS)
     payload["ext_keys"] = dict(
-        zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g"))
+        zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g", "pr"))
     )
     return _island_script(island_id, payload)
 
@@ -453,6 +456,8 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
 
     for mid in model_ids:
         _write(f"model/{mid}/index.html", _fetch(client, f"/model/{mid}"))
+
+    _write("methodology/index.html", _fetch(client, "/methodology"))
 
     errors = check_output(out_root, args.catalog_depth)
     if errors:

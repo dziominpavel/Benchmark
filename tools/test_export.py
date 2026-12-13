@@ -139,6 +139,39 @@ def _snapshot_fixture() -> str:
     }, ensure_ascii=False)
 
 
+def _many_models_fixture(count: int = 120):
+    """Реестр и снимок на count моделей m-000…: для пагинации (>50)."""
+    def entry(aa_index, scale):
+        evals = {
+            "aa_briefcase": 1600,
+            "automation_bench": 70.0 * scale,
+            "gdp_pdf": 20.0 * scale,
+            "frontier_code": 45.0 * scale,
+            "terminal_bench": 55.0 * scale,
+            "terminal_bench_science": 60.0 * scale,
+            "critpt_hard": 65.0 * scale,
+            "omniscience_accuracy": 70.0 * scale,
+            "omniscience_non_hallucination": 45.0 * scale,
+            "hle_diamond": 70.0 * scale,
+        }
+        return {"effort_used": "max", "aa_index": aa_index, "evaluations": evals}
+
+    models_yaml = "models:\n" + "\n".join(
+        f"  - id: m-{i:03d}\n    name: Model {i:03d}\n"
+        f"    developer: Dev\n    provider: Prov\n    harness: Harness\n"
+        f"    added: 2026-12-01\n    status: active"
+        for i in range(count)
+    ) + "\n"
+    snapshot_text = json.dumps({
+        "fetched_at": "2026-12-11T00:00:00+00:00",
+        "aa_index_version": "5.0.2",
+        "models": {
+            f"m-{i:03d}": entry(60, 1.0 - i * 0.001) for i in range(count)
+        },
+    }, ensure_ascii=False)
+    return models_yaml, snapshot_text
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -421,6 +454,12 @@ def test_export_mirror_layer():
 
             # Скрипт зеркала подключён относительной ссылкой, файл в сборке
             assert 'src="static/js/mirror.js"' in index
+            method_page = root / "methodology" / "index.html"
+            assert method_page.exists(), "нет страницы методики в слепке"
+            method_html = method_page.read_text(encoding="utf-8")
+            assert "FrontierCode-AA 2.0" in method_html, "нет бенчмарков на странице методики"
+            assert "Деловые задачи" in method_html, "нет категорий на странице методики"
+            assert 'href="methodology/"' in index, "ссылка на методику не относительная"
             assert not (root / "settings" / "index.html").exists()
             script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
             assert "dataset.modelId" in script, "mirror.js: id из data-атрибута строки"
@@ -546,6 +585,7 @@ def test_export_frozen_fresh_snapshot():
             assert island["alpha"]["x"]["f"] == 0, island["alpha"]["x"]
             assert island["alpha"]["x"]["p"] is not None
             assert "ушла из AA" not in index
+            assert "frozen-row" not in index
         assert not paths["index"].exists(), "экспорт не должен писать index.json"
 
         # Новый снапшот (замороженная запись) без перегенерации индекса
@@ -558,11 +598,118 @@ def test_export_frozen_fresh_snapshot():
             island = _island_of(index, "mirror-models")
             assert island["alpha"]["x"]["f"] == 1, island["alpha"]["x"]
             assert "Ушла из AA" in index
+            assert "frozen-row" in index
+            assert 'data-rank="1"' in index, "место замороженной модели остаётся числовым"
             profile = (root / "model" / "alpha" / "index.html").read_text(encoding="utf-8")
             assert "Ушла из AA" in profile
             assert "последнее значение от 1 янв 2026" in profile
         assert not paths["index"].exists(), "экспорт не должен писать index.json"
     print("export frozen/fresh snapshot: OK")
+
+
+def test_export_compare_icon():
+    """Слепок: контрол эталона — иконка весов в слоте перед названием
+    (change compare-icon-before-model-name), та же разметка, что на живой
+    консоли: svg, title равен aria-label, нет текста кнопки и подписи."""
+    with _temp_storage():
+        with tempfile.TemporaryDirectory(prefix="bench_mirror_compare_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            html = (Path(out) / "index.html").read_text(encoding="utf-8")
+
+            buttons = re.findall(r'<button type="button" class="compare-btn"[^>]*>', html)
+            assert buttons, "слепок: кнопок сравнения в строках нет"
+
+            slots = re.findall(r'class="model-head">\s*<button[^>]*data-compare=', html)
+            assert len(slots) == len(buttons), "слепок: кнопка не первый элемент model-head"
+
+            for btn in buttons:
+                m_label = re.search(r'aria-label="([^"]*)"', btn)
+                m_title = re.search(r'title="([^"]*)"', btn)
+                assert m_label and m_title, f"слепок: нет aria-label/title: {btn[:200]}"
+                assert m_label.group(1) == m_title.group(1), "слепок: title не равен aria-label"
+                assert m_label.group(1).startswith("Сравнивать остальные модели с "), m_label.group(1)
+
+            icons = re.findall(
+                r'<button type="button" class="compare-btn"[^>]*>\s*<svg[^>]*aria-hidden="true"', html
+            )
+            assert len(icons) == len(buttons), "слепок: не в каждой кнопке svg-иконка"
+
+            assert ">Сравнить</button>" not in html, "слепок: текст «Сравнить» остался"
+            assert "compare-ref-label" not in html, "слепок: подпись «Эталон» осталась"
+            assert "compare-check" not in html, "слепок: галочка compare-check осталась"
+    print("export compare icon: OK")
+
+
+def test_export_price_column_and_island():
+    """Цена в зеркале: колонка, остров pr, мета-ключи, сборка без снапшота."""
+    with _temp_storage() as paths:
+        snap = json.loads(_snapshot_fixture())
+        snap["models"]["alpha"]["pricing"] = {
+            "input": 2.0, "output": 10.0, "cache_discount": 95}
+        _write(paths["snapshot"], json.dumps(snap, ensure_ascii=False))
+        data_cache.clear()
+        with tempfile.TemporaryDirectory(prefix="bench_mirror_price_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            root = Path(out)
+            index = (root / "index.html").read_text(encoding="utf-8")
+            assert 'data-sort-col="price"' in index
+            assert "$1.47" in index
+            island = _island_of(index, "mirror-models")
+            assert abs(island["alpha"]["x"]["pr"] - 1.47) < 1e-9
+            assert island["beta"]["x"]["pr"] is None
+            assert island["gamma"]["x"]["pr"] is None
+            meta = _island_of(index, "mirror-meta")
+            assert meta["ext_keys"]["price"] == "pr"
+            assert meta["ext_keys"]["personal"] == "p"
+            assert meta["sort_defaults"]["price"] == "asc"
+            assert meta["sort_defaults"]["personal"] == "desc"
+            script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
+            assert 'price: "asc"' in script, "mirror.js: фолбэк сортировки по цене"
+            assert 'price: "pr"' in script, "mirror.js: фолбэк ключа цены"
+
+        # Без снапшота сборка успешна: rated-пул пуст, остров несёт pr=null
+        Path(paths["snapshot"]).unlink()
+        data_cache.clear()
+        with tempfile.TemporaryDirectory(prefix="bench_mirror_price_none_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            index = (Path(out) / "index.html").read_text(encoding="utf-8")
+            island = _island_of(index, "mirror-models")
+            assert island["alpha"]["x"]["pr"] is None
+            assert island["beta"]["x"]["pr"] is None
+            meta = _island_of(index, "mirror-meta")
+            assert meta["ext_keys"]["price"] == "pr"
+    print("export price column and island: OK")
+
+
+def test_board_pagination_mirror():
+    """Пагинация доски в зеркале: виджет в слепке, все строки пула
+    в разметке, остров полон, клиентский слой режет страницы."""
+    with _temp_storage() as paths:
+        models_yaml, snapshot_text = _many_models_fixture(120)
+        _write(paths["models"], models_yaml)
+        _write(paths["snapshot"], snapshot_text)
+        data_cache.clear()
+        with tempfile.TemporaryDirectory(prefix="bench_mirror_pagination_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            root = Path(out)
+            index = (root / "index.html").read_text(encoding="utf-8")
+            row_ids = re.findall(r'data-model-id="([^"]+)"', index)
+            assert len(row_ids) == 120, len(row_ids)
+            assert "data-board-pagination" in index
+            assert 'aria-current="page">1<' in index
+            assert 'data-board-page="2"' in index
+            assert "page=2" in index
+            island = _island_of(index, "mirror-models")
+            assert len(island) == 120, len(island)
+            script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
+            assert "BOARD_PAGE_SIZE = 50" in script, "mirror.js: размер страницы доски"
+            assert "data-board-page-link" in script, "mirror.js: ссылки виджета"
+            assert "boardPage" in script, "mirror.js: состояние страницы"
+    print("export board pagination mirror: OK")
 
 
 if __name__ == "__main__":
@@ -575,4 +722,7 @@ if __name__ == "__main__":
     test_export_profile()
     test_check_output_violations()
     test_export_frozen_fresh_snapshot()
+    test_export_compare_icon()
+    test_export_price_column_and_island()
+    test_board_pagination_mirror()
     print("\nALL EXPORT TESTS PASSED")

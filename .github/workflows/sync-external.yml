@@ -1,16 +1,21 @@
 name: sync-external
 
-# Еженедельная синхронизация снапшота Artificial Analysis (capability
+# Ежедневная синхронизация снапшота Artificial Analysis (capability
 # external-rating, change benchmark-v2-personal-index). Провайдер фазы 1 —
 # публичные страницы моделей AA, ключ не нужен; секрет/доступы не используются.
 # Коммит — только если данные источника изменились (sync_aa.py
 # --skip-if-unchanged сравнивает модели и версию индекса, fetched_at не в счёт):
 # пересобирается index.json, коммитятся снапшот, история и индекс вместе
 # (change v2-mirror-freshness — свежесть зеркала без ручной перегенерации).
+# Изменилось только состояние кандидатов (aa_candidates.json) — оно
+# коммитится отдельно, без пересборки индекса и оповещения витрины.
+# Обнаружение новых моделей — ежедневное инкрементное (change
+# daily-aa-sync-pagination): невиданные slug'и без лимита, неполные
+# кандидаты перепроверяются по датам не чаще раза в 7 дней (≤50 за прогон).
 
 on:
   schedule:
-    - cron: "42 5 * * 1"
+    - cron: "42 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,13 +39,22 @@ jobs:
         id: commit
         run: |
           echo "pushed=false" >> "$GITHUB_OUTPUT"
-          if [ -z "$(git status --porcelain -- data/external/aa_snapshot.json data/external/aa_history.jsonl data/external/aa_candidates.json data/models.yaml)" ]; then
+          data_changed="$(git status --porcelain -- data/external/aa_snapshot.json data/external/aa_history.jsonl data/models.yaml)"
+          cand_changed="$(git status --porcelain -- data/external/aa_candidates.json)"
+          if [ -z "$data_changed" ] && [ -z "$cand_changed" ]; then
             echo "Снапшот, история, кандидаты и реестр не изменились — коммит не нужен."
             exit 0
           fi
-          uv run python tools/elo.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$data_changed" ]; then
+            echo "Изменились только кандидаты — коммит без пересборки индекса и оповещения витрины."
+            git add data/external/aa_candidates.json
+            git commit -m "chore(external): обновить состояние кандидатов AA"
+            git push
+            exit 0
+          fi
+          uv run python tools/elo.py
           git add -A data/external data/models.yaml data/index.json
           git commit -m "chore(external): обновить снапшот AA и индекс"
           git push

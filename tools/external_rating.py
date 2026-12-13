@@ -73,10 +73,17 @@ PERSONAL_WEIGHTS = {
     "critpt_hard": 0,
 }
 
-# Категории доски и ключи сортировки внешнего рейтинга — единый реестр:
-# server.py, export_web.py и mirror.js строят порядки от этих кортежей.
+# Категории для отображения и ключи сортировки внешнего рейтинга — единый
+# реестр: server.py, export_web.py и mirror.js строят порядки от этих кортежей.
+# `price` — blended-цена $/1M (см. PRICE_BLEND_VERSION ниже), не категория 0–100.
 CATEGORY_KEYS = ("coding", "knowledge", "general")
-EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS
+EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS + ("price",)
+
+# Blended-цена за 1M токенов: закреплённая пропорция AA кэш : вход : выход.
+# Версия строки — та же пропорция человекочитаемо; смена пропорции — новая
+# версия и правка docs/personal-index.md, как с весами Personal.
+PRICE_BLEND_VERSION = "7:2:1"
+PRICE_BLEND_WEIGHTS = (7.0, 2.0, 1.0)  # кэш, вход, выход
 
 CATEGORY_LABELS = {
     "coding": "Программирование",
@@ -115,6 +122,85 @@ CATEGORY_GROUPS = {
         if c == cat and PERSONAL_WEIGHTS[key] > 0
     )
     for cat in CATEGORY_KEYS
+}
+
+
+# Подробные описания бенчмарков для страницы методики: ключ →
+# (что измеряет, как устроен) на русском, своими словами по страницам
+# бенчмарков AA. Короткое описание в BENCHMARK_META не меняется.
+BENCHMARK_DETAILS = {
+    "frontier_code": (
+        "Настоящее агентное кодирование: модель-агент получает задачу в реальном "
+        "open-source репозитории и должна внести изменение так, чтобы его принял "
+        "мейнтейнер проекта.",
+        "132 задачи в приватном наборе AA. Решение проверяют тесты задачи и рубрика "
+        "блокирующих и необязывающих проверок: провал любой блокирующей проверки — "
+        "ноль. Итог — среднее по трём попыткам на задачу.",
+    ),
+    "terminal_bench": (
+        "Работа в терминале: модель действует в Linux-окружении командами и файлами — "
+        "от настройки системы и ML-пайплайнов до безопасности и обработки медиа.",
+        "66 задач с собственными тестами: задача засчитана, только если пройдены все "
+        "тесты. AA прогоняет каждую задачу на харнессе mini-swe-agent и усредняет "
+        "результат по трём повторам (pass@1).",
+    ),
+    "aa_briefcase": (
+        "Длинная деловая работа: модель ведёт многонедельный проект и сдаёт "
+        "профессиональные артефакты — таблицы, презентации, меморандумы.",
+        "4 проекта, 91 задача, тысячи входных файлов; сценарии из data science, "
+        "продуктового менеджмента и корпоративной стратегии. Каждую задачу оценивают "
+        "по рубрике проверок, а ещё сравнивают аналитическое качество и подачу; AA "
+        "публикует сводный Elo, из которого мы восстанавливаем оценку 0–100.",
+    ),
+    "automation_bench": (
+        "Автоматизация бизнес-процессов между сервисами: одна задача может проходить "
+        "через почту, таблицы, CRM и мессенджер и требует найти правильные API и не "
+        "нарушить правила.",
+        "657 задач в шести доменах (финансы, HR, маркетинг, операции, продажи, "
+        "поддержка) в симулированных Gmail, Sheets, Slack, Salesforce, Zendesk, Jira "
+        "и HubSpot. Оценка программная, по конечному состоянию: главная метрика — "
+        "средняя доля выполненных подцелей без нарушений правил.",
+    ),
+    "gdp_pdf": (
+        "Профессиональная работа с длинными документами: нужно прочитать настоящий "
+        "PDF (десятки страниц) и выполнить задание строго по его содержимому.",
+        "100 заданий в десяти доменах, 4592 страницы исходников и 1275 атомарных "
+        "критериев. Модель делает пять независимых попыток; судья-модель проверяет "
+        "каждый критерий отдельно. В балл идёт доля попыток, где пройдены все критерии.",
+    ),
+    "omniscience_accuracy": (
+        "Фактическая точность: модель отвечает на вопросы из шести областей знаний — "
+        "от экономики до науки — и оценивается доля правильных ответов.",
+        "3000 вопросов версии v1.1 из авторитетных источников (42 темы). Неверный "
+        "уверенный ответ здесь хуже воздержания: индекс штрафует выдумки.",
+    ),
+    "omniscience_non_hallucination": (
+        "Устойчивость к галлюцинациям: модель должна либо отвечать верно, либо честно "
+        "признать, что не знает, — а не выдумывать правдоподобный ответ.",
+        "Те же 3000 вопросов AA-Omniscience; неверные уверенные ответы — главный "
+        "провал метрики, а воздержание при неуверенности вознаграждается.",
+    ),
+}
+
+
+# Категории простым языком для страницы методики.
+CATEGORY_DESCRIPTIONS = {
+    "coding": (
+        "Агентное программирование: модель как разработчик — вносит правки в "
+        "настоящие репозитории и выполняет сложные задачи в терминале. Самая весомая "
+        "часть балла (60 из 100), потому что именно так модели и используются в "
+        "работе над кодом."
+    ),
+    "knowledge": (
+        "Офисно-аналитическая работа: большие документы, таблицы и презентации, "
+        "автоматизация бизнес-процессов в нескольких сервисах сразу и экономические "
+        "знания. Результат здесь — готовый артефакт, а не просто ответ текстом."
+    ),
+    "general": (
+        "Знания и точность: объём фактических знаний модели и умение не выдумывать. "
+        "Модель, которая честно говорит «не знаю», здесь ценнее модели, которая "
+        "уверенно отвечает неверно."
+    ),
 }
 
 
@@ -187,6 +273,59 @@ def validate_evaluations(evaluations: dict, aa_index) -> list[str]:
         elif key in PERCENT_KEYS and not (0 <= value <= 100):
             problems.append(f"подоценка {key} вне 0..100: {value}")
     return problems
+
+
+def normalized_pricing(pricing) -> dict | None:
+    """Сырой блок `pricing` записи снапшота → нормализованный или None.
+
+    Валиден при числовых input/output ≥ 0 и cache_discount 0–100 либо None
+    (скидки на странице не было). Всё прочее (не dict, нет одной из цен,
+    отрицательные, bool вместо числа) — None: цена вспомогательна, битый
+    блок не должен ломать генерацию индекса.
+    """
+    if not isinstance(pricing, dict):
+        return None
+
+    def _number(value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        return float(value)
+
+    input_price = _number(pricing.get("input"))
+    output_price = _number(pricing.get("output"))
+    if input_price is None or output_price is None:
+        return None
+    if input_price < 0 or output_price < 0:
+        return None
+    discount_raw = pricing.get("cache_discount")
+    if discount_raw is None:
+        discount = None
+    else:
+        discount = _number(discount_raw)
+        if discount is None or not (0 <= discount <= 100):
+            return None
+    return {
+        "input": input_price,
+        "output": output_price,
+        "cache_discount": discount,
+    }
+
+
+def blended_price(pricing) -> float | None:
+    """Blended-цена $/1M по закреплённой пропорции 7:2:1 (кэш : вход : выход).
+
+    Цена кэша выводится из скидки; нет скидки — кэш по цене входа.
+    Нет валидного `pricing` → None. Без округления (округляет только UI).
+    """
+    norm = normalized_pricing(pricing)
+    if norm is None:
+        return None
+    discount = norm["cache_discount"] or 0.0
+    cache_price = norm["input"] * (1.0 - discount / 100.0)
+    w_cache, w_in, w_out = PRICE_BLEND_WEIGHTS
+    return (
+        w_cache * cache_price + w_in * norm["input"] + w_out * norm["output"]
+    ) / (w_cache + w_in + w_out)
 
 
 def personal_and_categories(evaluations: dict, aa_index, aa_version: str | None):
@@ -308,13 +447,17 @@ def load_history_last_seen(path: Path | None = None, only: set[str] | None = Non
                 continue
             if not isinstance(entry, dict):
                 continue
-            result[slug] = {
-                "effort_used": entry.get("effort_used"),
-                "aa_index": entry.get("aa_index"),
-                "evaluations": entry.get("evaluations", {}),
+            seen_record = entry
+            record = {
+                "effort_used": seen_record.get("effort_used"),
+                "aa_index": seen_record.get("aa_index"),
+                "evaluations": seen_record.get("evaluations", {}),
                 "last_seen_at": obj.get("fetched_at"),
                 "aa_index_version": obj.get("aa_index_version"),
             }
+            if seen_record.get("pricing") is not None:
+                record["pricing"] = seen_record["pricing"]
+            result[slug] = record
     return result
 
 
@@ -384,6 +527,7 @@ def section_meta(section: dict) -> dict:
         "fetched_at": section.get("fetched_at"),
         "personal_index_version": section.get("personal_index_version"),
         "aa_index_version": section.get("aa_index_version"),
+        "price_blend_version": section.get("price_blend_version"),
     }
 
 
@@ -395,6 +539,8 @@ def _null_entry() -> dict:
         "effort_used": None,
         "briefcase_norm": None,
         "briefcase_out_of_range": False,
+        "price": None,
+        "pricing": None,
         "frozen": False,
         "last_seen_at": None,
         "aa_index_version": None,
@@ -407,6 +553,7 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
     section = {
         "personal_index_version": PERSONAL_INDEX_VERSION,
         "aa_index_version": None,
+        "price_blend_version": PRICE_BLEND_VERSION,
         "fetched_at": None,
         "models": {},
     }
@@ -438,6 +585,8 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
             "effort_used": entry.get("effort_used"),
             "briefcase_norm": bnorm,
             "briefcase_out_of_range": b_out,
+            "price": blended_price(entry.get("pricing")),
+            "pricing": normalized_pricing(entry.get("pricing")),
             "frozen": bool(entry.get("frozen")),
             "last_seen_at": entry.get("last_seen_at"),
             "aa_index_version": entry_version,

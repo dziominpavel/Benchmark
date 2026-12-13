@@ -6,9 +6,11 @@ headline-effort присутствуют там в FAQ-списке машино
 
 Sync также ведёт реестр моделей (`data/models.yaml`): id записи —
 AA slug напрямую. Новые модели обнаруживаются по sitemap AA:
-slug вне реестра запрашивается и добавляется в реестр и снапшот,
-только если страница отдала полный валидный набор подоценок
-закреплённой версии индекса; неполные пропускаются с предупреждением.
+невиданные slug'и проверяются в ближайшем запуске без лимита,
+неполные кандидаты перепроверяются по датам (через 7 дней, не более
+50 за запуск, сетевые ошибки — следующим запуском); в реестр и
+снапшот модель добавляется, только если страница отдала полный
+валидный набор подоценок закреплённой версии индекса.
 Имена записей обновляются со страниц AA. Записи реестра не удаляются:
 ушедшая модель (HTTP 404/410) замораживается по последнему значению
 (история aa_history.jsonl).
@@ -28,7 +30,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,12 +39,15 @@ from external_rating import (  # noqa: E402
     EVALUATION_KEYS,
     EXPECTED_AA_INDEX_VERSION,
     HISTORY_PATH,
+    PRICE_BLEND_VERSION,
     SNAPSHOT_PATH,
     append_history_if_changed,
+    blended_price,
     briefcase_norm_unclipped,
     file_sha256,
     load_history_last_seen,
     load_snapshot,
+    normalized_pricing,
     official_weights,
     record_aa_version,
     validate_evaluations,
@@ -52,6 +57,13 @@ import elo  # noqa: E402
 
 USER_AGENT = "Benchmark-sync/1.0 (personal benchmark; contact: repository owner)"
 SITEMAP_URL = "https://artificialanalysis.ai/sitemap.xml"
+
+# Перепроверка неполных кандидатов discovery: срок — RECHECK_AFTER_DAYS
+# дней с даты последней проверки, не более RECHECK_PER_RUN за запуск
+# (от самых давних). У модельных страниц AA в sitemap нет lastmod,
+# поэтому отбор кандидатов идёт только по датам.
+RECHECK_AFTER_DAYS = 7
+RECHECK_PER_RUN = 50
 
 MODELS_HEADER = """# Реестр моделей Benchmark V2: записи ведёт tools/sync_aa.py.
 # Одна запись на модель AA: id — slug страницы AA, name — имя со страницы,
@@ -77,6 +89,87 @@ PATTERNS = {
 assert set(PATTERNS) == set(EVALUATION_KEYS), (
     "PATTERNS sync_aa рассинхронизированы с EVALUATION_KEYS external_rating"
 )
+
+# Цены страницы AA (НЕ effort-сегменты: цена за токен от effort не зависит).
+# Якоря — подписанные фразы FAQ и карточки сводки; таблицы провайдеров
+# и чарты страницы намеренно не парсим (там цены всех провайдеров и усилий).
+_PRICE_NUM = r"([\d][\d,]*(?:\.\d+)?)"
+INPUT_OUTPUT_PRICE_RE = re.compile(
+    rf"costs \${_PRICE_NUM} per 1M input tokens and \${_PRICE_NUM} per 1M output tokens"
+)
+CACHE_DISCOUNT_RE = re.compile(r"Cache discount (\d+(?:\.\d+)?)%")
+PRINTED_BLENDED_RE = re.compile(
+    rf"blended rate \((\d+):(\d+):(\d+) cache hit/input/output ratio\), "
+    rf"this is \${_PRICE_NUM} per 1M tokens"
+)
+
+
+def _price_float(text: str) -> float:
+    return float(text.replace(",", ""))
+
+
+def parse_pricing(text: str) -> dict | None:
+    """Сырой блок `pricing` из очищенного текста страницы или None.
+
+    Вход/выход — FAQ-фраза провайдера по умолчанию, скидка кэша — карточка
+    сводки (нет фразы → `cache_discount=None`). Невалидный диапазон →
+    None (нормализация external_rating); вызывающий решает про WARNING.
+    """
+    m = INPUT_OUTPUT_PRICE_RE.search(text)
+    if not m:
+        return None
+    discount = CACHE_DISCOUNT_RE.search(text)
+    return normalized_pricing({
+        "input": _price_float(m.group(1)),
+        "output": _price_float(m.group(2)),
+        "cache_discount": _price_float(discount.group(1)) if discount else None,
+    })
+
+
+def parse_printed_blended(text: str) -> tuple[str, float] | None:
+    """Напечатанный AA blended: (пропорция строкой, цена $/1M) или None."""
+    m = PRINTED_BLENDED_RE.search(text)
+    if not m:
+        return None
+    ratio = f"{m.group(1)}:{m.group(2)}:{m.group(3)}"
+    return ratio, _price_float(m.group(4))
+
+
+def price_canary_warnings(slug: str, pricing, text: str) -> list[str]:
+    """Сверка вычисленного blended с напечатанным AA (canary дрейфа формата).
+
+    Пустой список — всё сошлось (или сравнивать не с чем: нет сырого pricing
+    либо AA не напечатал blended). Допуск — округление входных цен со страницы
+    до цента и процента скидки: max(0.006, 2% от напечатанного). Чужая
+    пропорция → WARNING по slug; sync не останавливает.
+    """
+    norm = normalized_pricing(pricing)
+    printed = parse_printed_blended(text)
+    if norm is None or printed is None:
+        return []
+    ratio, printed_value = printed
+    if ratio != PRICE_BLEND_VERSION:
+        return [
+            f"WARNING {slug}: пропорция blended у AA {ratio} "
+            f"!= закреплённой {PRICE_BLEND_VERSION}"
+        ]
+    computed = blended_price(norm)
+    tolerance = max(0.006, 0.02 * printed_value)
+    if computed is not None and abs(computed - printed_value) > tolerance:
+        return [
+            f"WARNING {slug}: вычисленный blended {computed:.4f} "
+            f"расходится с напечатанным AA {printed_value}"
+        ]
+    return []
+
+
+def _warn_pricing(slug: str, entry: dict, text: str) -> None:
+    """Предупреждения по цене одной модели в stderr (отсутствие + canary)."""
+    if entry.get("pricing") is None:
+        print(f"WARNING {slug}: цена не найдена на странице AA", file=sys.stderr)
+        return
+    for warning in price_canary_warnings(slug, entry["pricing"], text):
+        print(warning, file=sys.stderr)
 
 
 def _fetch_text(url: str, timeout: float) -> str:
@@ -200,6 +293,17 @@ def _parse_segment(segment: str, effort: str) -> tuple[dict, list[str]]:
     }, missing
 
 
+def _with_pricing(entry: dict, text: str) -> dict:
+    """Дополнить запись модели блоком `pricing`, если страница его отдала.
+
+    Цена не участвует в валидности вектора оценок: нет цен — запись как раньше.
+    """
+    pricing = parse_pricing(text)
+    if pricing is not None:
+        entry["pricing"] = pricing
+    return entry
+
+
 def parse_model_page(text: str, slug: str) -> dict:
     """Снапшот-запись одной модели из очищенного текста страницы.
 
@@ -259,7 +363,7 @@ def parse_model_page(text: str, slug: str) -> dict:
         if version is None:
             raise ValueError(f"{slug}: не найдена версия Intelligence Index")
         entry["aa_index_version"] = version
-    return entry
+    return _with_pricing(entry, text)
 
 
 def _parse_headline(text: str, slug: str) -> dict:
@@ -279,12 +383,12 @@ def _parse_headline(text: str, slug: str) -> dict:
     if aa_index_version is None:
         raise ValueError(f"{slug}: не найдена версия Intelligence Index")
 
-    return {
+    return _with_pricing({
         "effort_used": effort_used,
         "aa_index": aa_index,
         "aa_index_version": aa_index_version,
         "evaluations": evaluations,
-    }
+    }, text)
 
 
 def build_snapshot(entries: dict, fetched_at: str) -> dict:
@@ -310,14 +414,17 @@ def build_snapshot(entries: dict, fetched_at: str) -> dict:
         )
     if problems:
         raise ValueError("\n".join(problems))
-    models = {
-        slug: {
+    models = {}
+    for slug, entry in entries.items():
+        record = {
             "effort_used": entry["effort_used"],
             "aa_index": entry["aa_index"],
             "evaluations": entry["evaluations"],
         }
-        for slug, entry in entries.items()
-    }
+        pricing = normalized_pricing(entry.get("pricing"))
+        if pricing is not None:
+            record["pricing"] = pricing
+        models[slug] = record
     return {
         "fetched_at": fetched_at,
         "aa_index_version": next(iter(versions)),
@@ -400,11 +507,14 @@ def write_registry_if_changed(
 
 def _candidate_fields(entry: dict) -> dict:
     """Проекция записи снимка/истории в поля кандидата заморозки."""
-    return {
+    fields = {
         "effort_used": entry.get("effort_used"),
         "aa_index": entry.get("aa_index"),
         "evaluations": entry.get("evaluations", {}),
     }
+    if entry.get("pricing") is not None:
+        fields["pricing"] = entry["pricing"]
+    return fields
 
 
 def _frozen_candidate_valid(fields: dict) -> bool:
@@ -521,7 +631,11 @@ def _fetch_page_resilient(slug: str, timeout: float, stats: dict) -> str:
 
 
 def _load_candidates(path: Path) -> dict:
-    """Состояние кандидатов discovery: {slug: {lastmod, verdict, checked_at}}."""
+    """Состояние кандидатов discovery: {slug: {checked_at, verdict}}.
+
+    Legacy-записи терпимы: поле lastmod отбрасывается при чтении,
+    отсутствующая/битая дата трактуется вызывающим как истёкший срок.
+    """
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -529,7 +643,30 @@ def _load_candidates(path: Path) -> dict:
     if not isinstance(data, dict):
         print(f"WARNING: {path} не объект — состояние кандидатов сброшено", file=sys.stderr)
         return {}
-    return {k: v for k, v in data.items() if isinstance(v, dict)}
+    return {
+        k: {kk: vv for kk, vv in v.items() if kk != "lastmod"}
+        for k, v in data.items()
+        if isinstance(v, dict)
+    }
+
+
+def _candidate_checked_date(rec: dict) -> date | None:
+    raw = str(rec.get("checked_at") or "")[:10]
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def _candidate_due(rec: dict, today_date: date) -> bool:
+    """Срок перепроверки кандидата наступил: сетевые ошибки — на
+    следующий день после проверки, неполные — через RECHECK_AFTER_DAYS."""
+    checked = _candidate_checked_date(rec)
+    if checked is None:
+        return True
+    if rec.get("verdict") == "error":
+        return checked < today_date
+    return checked <= today_date - timedelta(days=RECHECK_AFTER_DAYS)
 
 
 def _candidate_verdict(exc: Exception) -> str:
@@ -556,8 +693,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=30.0)
     parser.add_argument("--no-discover", action="store_true",
                         help="не обнаруживать новые модели AA по sitemap")
-    parser.add_argument("--discover-limit", type=int, default=100,
-                        help="сколько кандидатов проверить за прогон (по убыванию lastmod); -1 — без ограничения")
     parser.add_argument(
         "--skip-if-unchanged",
         action="store_true",
@@ -602,8 +737,10 @@ def main(argv: list[str] | None = None) -> int:
     for slug in slugs:
         try:
             page_html = _fetch_page_resilient(slug, args.timeout, stats)
-            entry = parse_model_page(strip_text(page_html), slug)
+            page_text = strip_text(page_html)
+            entry = parse_model_page(page_text, slug)
             entries[slug] = entry
+            _warn_pricing(slug, entry, page_text)
             display_names[slug] = parse_display_name(page_html)
             print(f"ok {slug}: aa={entry['aa_index']} effort={entry['effort_used']}")
             if official_weights(entry.get("aa_index_version")) is not None:
@@ -640,9 +777,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     # Обнаружение новых моделей AA (best-effort: ошибки кандидатов не фатальны).
-    # Состояние кандидатов хранится в aa_candidates.json: кап применяется
-    # после отбора требующих проверки (новые / lastmod изменился / error),
-    # поэтому 101-й кандидат не теряет очередь (D3).
+    # Состояние кандидатов — только дата и вердикт: у модельных страниц AA
+    # в sitemap нет lastmod, поэтому отбор идёт по датам проверки.
+    # Невиданные slug'и проверяются все; неполные — по истечении
+    # RECHECK_AFTER_DAYS, не более RECHECK_PER_RUN за запуск (D1/D3 дизайна).
     new_reg_entries: list[dict] = []
     candidates_state = _load_candidates(args.candidates)
     candidates_before = dict(candidates_state)
@@ -661,34 +799,40 @@ def main(argv: list[str] | None = None) -> int:
             candidates_state = {
                 slug: rec for slug, rec in candidates_state.items() if slug in sitemap
             }
-        def _needs_check(slug: str) -> bool:
-            rec = candidates_state.get(slug)
-            if rec is None:
-                return True
-            if rec.get("lastmod") != sitemap.get(slug):
-                return True
-            return rec.get("verdict") == "error"
+        today_date = date.fromisoformat(today)
 
-        queued = sorted(
-            (slug for slug in sitemap
-             if slug not in known_ids and slug not in prev_models and _needs_check(slug)),
-            key=lambda s: sitemap.get(s) or "",
-            reverse=True,
+        def _is_unknown(slug: str) -> bool:
+            return slug not in known_ids and slug not in prev_models
+
+        unseen = [
+            slug for slug in sitemap
+            if _is_unknown(slug) and slug not in candidates_state
+        ]
+        due = sorted(
+            (
+                slug for slug in sitemap
+                if _is_unknown(slug)
+                and slug in candidates_state
+                and _candidate_due(candidates_state[slug], today_date)
+            ),
+            key=lambda s: (
+                _candidate_checked_date(candidates_state[s]) or date.min,
+                s,
+            ),
         )
-        if args.discover_limit >= 0:
-            candidates_waiting = max(0, len(queued) - args.discover_limit)
-            queued = queued[: args.discover_limit]
+        candidates_waiting = max(0, len(due) - RECHECK_PER_RUN)
+        queued = unseen + due[:RECHECK_PER_RUN]
         skipped: list[str] = []
         for slug in queued:
             candidates_checked += 1
-            lastmod = sitemap.get(slug)
             try:
                 stats["requests"] += 1
                 page_html = fetch_page(slug, args.timeout)
-                entry = parse_model_page(strip_text(page_html), slug)
+                page_text = strip_text(page_html)
+                entry = parse_model_page(page_text, slug)
+                _warn_pricing(slug, entry, page_text)
             except Exception as exc:  # noqa: BLE001 - кандидат неполон/недоступен: пропуск
                 candidates_state[slug] = {
-                    "lastmod": lastmod,
                     "verdict": _candidate_verdict(exc),
                     "checked_at": today,
                 }
@@ -696,7 +840,6 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             if not _valid_candidate(entry):
                 candidates_state[slug] = {
-                    "lastmod": lastmod,
                     "verdict": "incomplete",
                     "checked_at": today,
                 }

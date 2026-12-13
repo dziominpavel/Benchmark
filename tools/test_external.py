@@ -5,9 +5,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 from external_rating import (
+    BENCHMARK_DETAILS,
+    BENCHMARK_META,
+    CATEGORY_DESCRIPTIONS,
+    CATEGORY_KEYS,
     EXPECTED_AA_INDEX_VERSION,
+    EXTERNAL_SORT_KEYS,
     OFFICIAL_WEIGHTS_BY_AA_VERSION,
+    PERSONAL_WEIGHTS,
+    PRICE_BLEND_VERSION,
     append_history_if_changed,
+    blended_price,
     build_external_section,
     briefcase_norm,
     briefcase_norm_unclipped,
@@ -16,7 +24,17 @@ from external_rating import (
     personal_and_categories,
     validate_evaluations,
 )
-from sync_aa import build_snapshot, parse_display_name, parse_model_page, parse_sitemap_slugs
+from sync_aa import (
+    _candidate_fields,
+    _frozen_entry,
+    build_snapshot,
+    parse_display_name,
+    parse_model_page,
+    parse_pricing,
+    parse_printed_blended,
+    parse_sitemap_slugs,
+    price_canary_warnings,
+)
 
 V = EXPECTED_AA_INDEX_VERSION
 
@@ -390,7 +408,7 @@ def test_sync_review_fixes():
             assert not (tmp_path / "aa_snapshot.json").exists()
             assert "Manual Edit" in models.read_text(encoding="utf-8")
 
-        # --- D3: состояние кандидатов, error перепроверяется, incomplete — нет
+        # --- D3: кандидаты по датам: error — завтра, incomplete — через 7 дней
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "models.yaml").write_text(
@@ -398,31 +416,74 @@ def test_sync_review_fixes():
                 encoding="utf-8",
             )
             sitemap_xml = (
-                "<url><loc>https://artificialanalysis.ai/models/m-x</loc>"
-                "<lastmod>2026-12-01</lastmod></url>"
-                "<url><loc>https://artificialanalysis.ai/models/cand-bad</loc>"
-                "<lastmod>2026-12-10</lastmod></url>"
-                "<url><loc>https://artificialanalysis.ai/models/cand-err</loc>"
-                "<lastmod>2026-12-09</lastmod></url>"
+                "<url><loc>https://artificialanalysis.ai/models/m-x</loc></url>"
+                "<url><loc>https://artificialanalysis.ai/models/cand-bad</loc></url>"
+                "<url><loc>https://artificialanalysis.ai/models/cand-err</loc></url>"
             )
             sync_aa.fetch_sitemap = lambda timeout=30.0: sitemap_xml
+            attempts: list[str] = []
+
             def fetch_cand(slug, timeout=30.0):
                 if slug == "m-x":
                     return page65
+                attempts.append(slug)
                 if slug == "cand-err":
                     raise urllib.error.URLError("boom")
                 return "no metrics here"
+
             sync_aa.fetch_page = fetch_cand
+            from datetime import datetime, timedelta, timezone
+
+            today_date = datetime.now(timezone.utc).date()
+            today_s = today_date.isoformat()
             code, out, err = run(tmp_path, ["--skip-if-unchanged"])
             assert code == 0, err
             state = json.loads(
                 (tmp_path / "aa_candidates.json").read_text(encoding="utf-8")
             )
-            assert state["cand-bad"]["verdict"] == "incomplete", state
-            assert state["cand-err"]["verdict"] == "error", state
+            assert state["cand-bad"] == {
+                "verdict": "incomplete", "checked_at": today_s}, state
+            assert state["cand-err"] == {
+                "verdict": "error", "checked_at": today_s}, state
+            # Тот же день: error ещё не перепроверяется (только следующим днём)
+            attempts.clear()
             code, out, err = run(tmp_path, ["--skip-if-unchanged"])
             assert code == 0, err
-            assert "кандидатов проверено: 1" in out, out  # только error повторно
+            assert "кандидатов проверено: 0" in out, out
+            assert attempts == [], attempts
+            # Следующий день: error перепроверяется, вчерашний incomplete — нет;
+            # legacy-запись с lastmod читается терпимо, slug вне sitemap удалён.
+            (tmp_path / "aa_candidates.json").write_text(json.dumps({
+                "cand-bad": {"lastmod": "2026-12-10", "verdict": "incomplete",
+                             "checked_at": (today_date - timedelta(days=1)).isoformat()},
+                "cand-err": {"verdict": "error",
+                             "checked_at": (today_date - timedelta(days=1)).isoformat()},
+                "cand-gone": {"verdict": "incomplete",
+                              "checked_at": (today_date - timedelta(days=30)).isoformat()},
+            }), encoding="utf-8")
+            attempts.clear()
+            code, out, err = run(tmp_path, ["--skip-if-unchanged"])
+            assert code == 0, err
+            assert attempts == ["cand-err"], attempts
+            state = json.loads(
+                (tmp_path / "aa_candidates.json").read_text(encoding="utf-8")
+            )
+            assert "cand-gone" not in state, state
+            assert "lastmod" not in state["cand-bad"], state
+            assert state["cand-err"]["checked_at"] == today_s, state
+            # Граница 7 дней для incomplete: 6 дней — нет, ровно 7 — да
+            for days_ago, expected in ((6, []), (7, ["cand-bad"])):
+                (tmp_path / "aa_candidates.json").write_text(json.dumps({
+                    "cand-bad": {"verdict": "incomplete",
+                                 "checked_at": (
+                                     today_date - timedelta(days=days_ago)
+                                 ).isoformat()},
+                    "cand-err": {"verdict": "error", "checked_at": today_s},
+                }), encoding="utf-8")
+                attempts.clear()
+                code, out, err = run(tmp_path, ["--skip-if-unchanged"])
+                assert code == 0, err
+                assert attempts == expected, (days_ago, attempts)
 
         # --- D6: невалидный снимок не блокирует валидную историю
         with tempfile.TemporaryDirectory() as tmp:
@@ -461,6 +522,21 @@ def test_sync_review_fixes():
         sync_aa.fetch_page = orig_fetch
         sync_aa.fetch_sitemap = orig_sitemap
     print("sync_review_fixes: OK")
+
+
+def test_methodology_texts():
+    weighted = [k for k, w in PERSONAL_WEIGHTS.items() if w > 0]
+    assert weighted, "нет weighted-бенчмарков"
+    for key in weighted:
+        assert key in BENCHMARK_META, f"{key}: нет в BENCHMARK_META"
+        assert key in BENCHMARK_DETAILS, f"{key}: нет подробного описания"
+        what, how = BENCHMARK_DETAILS[key]
+        assert len(what) > 40 and len(how) > 40, f"{key}: описания слишком короткие"
+    for cat in CATEGORY_KEYS:
+        assert len(CATEGORY_DESCRIPTIONS.get(cat, "")) > 40, (
+            f"{cat}: нет описания категории простым языком"
+        )
+    print("methodology texts: OK")
 
 
 def test_index_staleness_guards():
@@ -711,6 +787,233 @@ def test_external_digest_crlf_canonical():
     print("external_digest CRLF canonical: OK")
 
 
+def test_blended_price():
+    assert EXTERNAL_SORT_KEYS == ("personal", "coding", "knowledge", "general", "price")
+    assert PRICE_BLEND_VERSION == "7:2:1"
+    # Sonnet-фикстура: вход $2, выход $10, кэш −95% → кэш $0.10, blended 1.47
+    sonnet = blended_price({"input": 2.0, "output": 10.0, "cache_discount": 95})
+    assert sonnet is not None and abs(sonnet - 1.47) < 1e-9
+    # Нет скидки кэша → кэш по цене входа: (7·2 + 2·2 + 10) / 10 = 2.8
+    no_cache = blended_price({"input": 2.0, "output": 10.0, "cache_discount": None})
+    assert no_cache is not None and abs(no_cache - 2.8) < 1e-9
+    assert blended_price(None) is None
+    assert blended_price({"input": 2.0}) is None
+    assert blended_price({"input": -1.0, "output": 10.0, "cache_discount": 50}) is None
+    assert blended_price({"input": 2.0, "output": 10.0, "cache_discount": 101}) is None
+    assert blended_price({"input": True, "output": 10.0, "cache_discount": 50}) is None
+
+    snapshot = {
+        "fetched_at": "2026-12-11T00:00:00+00:00",
+        "aa_index_version": V,
+        "models": {
+            "claude-fable-5-2": {
+                "effort_used": "max",
+                "aa_index": 65,
+                "evaluations": FABLE_EVALS,
+                "pricing": {"input": 2.0, "output": 10.0, "cache_discount": 95},
+            }
+        },
+    }
+    section = build_external_section(["claude-fable-5-2", "unknown-id"], snapshot)
+    assert section["price_blend_version"] == "7:2:1"
+    model = section["models"]["claude-fable-5-2"]
+    assert abs(model["price"] - 1.47) < 1e-9
+    assert model["pricing"] == {"input": 2.0, "output": 10.0, "cache_discount": 95.0}
+    assert section["models"]["unknown-id"]["price"] is None
+    assert section["models"]["unknown-id"]["pricing"] is None
+
+    broken = build_external_section(
+        ["claude-fable-5-2"],
+        {"fetched_at": "2026-12-11T00:00:00+00:00", "aa_index_version": V,
+         "models": {"claude-fable-5-2": {
+             "effort_used": "max", "aa_index": 65, "evaluations": FABLE_EVALS,
+             "pricing": {"input": 2.0, "cache_discount": 95}}}},
+    )
+    assert broken["models"]["claude-fable-5-2"]["price"] is None
+    assert broken["models"]["claude-fable-5-2"]["personal"] is not None
+
+    empty = build_external_section(["claude-fable-5-2"], None)
+    assert empty["price_blend_version"] == "7:2:1"
+    assert empty["models"]["claude-fable-5-2"]["price"] is None
+    print("blended_price: OK")
+
+
+def test_pricing_parse_canary_freeze():
+    pricing_text = (
+        "In $2.00 Out $10.00 Cache discount 95% "
+        "Claude Sonnet 5.5 costs $2.00 per 1M input tokens and $10.00 per 1M "
+        "output tokens (based on Anthropic's API). "
+        "For a blended rate (7:2:1 cache hit/input/output ratio), this is "
+        "$1.47 per 1M tokens."
+    )
+    assert parse_pricing(pricing_text) == {
+        "input": 2.0, "output": 10.0, "cache_discount": 95.0}
+    assert parse_printed_blended(pricing_text) == ("7:2:1", 1.47)
+
+    no_cache = pricing_text.replace("Cache discount 95% ", "")
+    parsed = parse_pricing(no_cache)
+    assert parsed is not None and parsed["cache_discount"] is None
+
+    cheap_text = (
+        "DeepSeek costs $0.30 per 1M input tokens and $1.20 per 1M output tokens "
+        "(based on DeepSeek's API). Cache discount 98% "
+        "For a blended rate (7:2:1 cache hit/input/output ratio), this is "
+        "$0.18 per 1M tokens."
+    )
+    cheap = parse_pricing(cheap_text)
+    assert cheap is not None and cheap["input"] == 0.3 and cheap["output"] == 1.2
+    assert parse_printed_blended(cheap_text) == ("7:2:1", 0.18)
+
+    assert parse_pricing("страница без цен и blended") is None
+    assert parse_printed_blended("страница без цен и blended") is None
+
+    evals_text = (
+        "Artificial Analysis Intelligence Index v5.0.2 includes 9 evaluations. "
+        "Claude Fable 5.2 scores 65 (max), 62 (xhigh). "
+        "Artificial Analysis has evaluated Claude Fable 5.2 (Max, Default Fallback) "
+        "on the following benchmarks. "
+        "AA-Briefcase v1.1 (1779) AutomationBench-AA (76.4%) GDP.pdf (24.2%) "
+        "FrontierCode-AA 2.0 (48.8%) Terminal-Bench 4.1 (61.6%) "
+        "Terminal-Bench-Science 0.1 (73.3%) CritPt v2 (Hard Subset) (76.5%) "
+        "AA-Omniscience v1.1 Accuracy (79.13%) "
+        "AA-Omniscience v1.1 Non-Hallucination Rate (40.73%) HLE-Diamond (80.2%) "
+    )
+    entry = parse_model_page(evals_text + pricing_text, "claude-fable-5-2")
+    assert entry["pricing"] == {"input": 2.0, "output": 10.0, "cache_discount": 95.0}
+    payload = build_snapshot({"claude-fable-5-2": entry}, "2026-12-11T00:00:00+00:00")
+    assert payload["models"]["claude-fable-5-2"]["pricing"] == entry["pricing"]
+
+    plain_entry = parse_model_page(evals_text, "claude-fable-5-2")
+    assert "pricing" not in plain_entry
+    plain_payload = build_snapshot(
+        {"claude-fable-5-2": plain_entry}, "2026-12-11T00:00:00+00:00")
+    assert "pricing" not in plain_payload["models"]["claude-fable-5-2"]
+
+    # Canary: совпадение в допуске округления — тихо; расхождение/чужая пропорция — WARNING.
+    pricing = {"input": 2.0, "output": 10.0, "cache_discount": 95.0}
+    assert price_canary_warnings("slug-x", pricing, pricing_text) == []
+    off_text = pricing_text.replace("$1.47 per 1M tokens", "$1.60 per 1M tokens")
+    warnings = price_canary_warnings("slug-x", pricing, off_text)
+    assert len(warnings) == 1 and "slug-x" in warnings[0]
+    ratio_text = pricing_text.replace("(7:2:1", "(3:1:1")
+    warnings = price_canary_warnings("slug-x", pricing, ratio_text)
+    assert len(warnings) == 1 and "3:1:1" in warnings[0]
+    assert price_canary_warnings("slug-x", None, pricing_text) == []
+    # Живой случай: AA считает из неокруглённых цен — printed на ~0.4% выше
+    # вычисленного из округлённых входных; в пределах 2% это не предупреждение.
+    fable_pricing = {"input": 10.0, "output": 50.0, "cache_discount": 98}
+    fable_text = (
+        "Model costs $10.00 per 1M input tokens and $50.00 per 1M output tokens. "
+        "For a blended rate (7:2:1 cache hit/input/output ratio), this is "
+        "$7.17 per 1M tokens."
+    )
+    assert price_canary_warnings("claude-fable-5-1", fable_pricing, fable_text) == []
+
+    # Заморозка несёт последнее значение цены; смена только цены меняет снимок.
+    prev_snapshot = {
+        "fetched_at": "2026-12-11T00:00:00+00:00",
+        "aa_index_version": V,
+        "models": {"claude-fable-5-2": {
+            "effort_used": "max", "aa_index": 65, "evaluations": FABLE_EVALS,
+            "pricing": pricing}},
+    }
+    frozen = _frozen_entry("claude-fable-5-2", prev_snapshot, {})
+    assert frozen is not None and frozen["pricing"] == pricing
+    assert _candidate_fields(prev_snapshot["models"]["claude-fable-5-2"])["pricing"] == pricing
+
+    other_entry = dict(entry, pricing={"input": 3.0, "output": 10.0, "cache_discount": 95.0})
+    other_payload = build_snapshot(
+        {"claude-fable-5-2": other_entry}, "2026-12-11T00:00:00+00:00")
+    assert payload["models"] != other_payload["models"]
+    print("pricing parse/canary/freeze: OK")
+
+
+def test_sync_discovery_recheck_cap():
+    """Невиданные slug'и проверяются без лимита; перепроверка неполных —
+    не более 50 за запуск, от самых давно проверенных."""
+    import contextlib
+    import io
+    import json
+    import tempfile
+    from datetime import datetime, timedelta, timezone
+
+    import sync_aa
+
+    page65 = _page_for_score(65)
+    today_date = datetime.now(timezone.utc).date()
+
+    def run(tmp_path, extra=()):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = sync_aa.main([
+                "--models", str(tmp_path / "models.yaml"),
+                "--snapshot", str(tmp_path / "aa_snapshot.json"),
+                "--history", str(tmp_path / "aa_history.jsonl"),
+                "--candidates", str(tmp_path / "aa_candidates.json"),
+                *extra,
+            ])
+        return code, out.getvalue(), err.getvalue()
+
+    orig_fetch, orig_sitemap = sync_aa.fetch_page, sync_aa.fetch_sitemap
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "models.yaml").write_text(
+                "models:\n  - id: m-x\n    name: Model X\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            cand_ids = [f"cand-{i:02d}" for i in range(60)]
+            unseen_ids = ["unseen-a", "unseen-b", "unseen-c"]
+            sitemap_xml = "".join(
+                f"<url><loc>https://artificialanalysis.ai/models/{s}</loc></url>"
+                for s in ["m-x"] + cand_ids + unseen_ids
+            )
+            # cand-00 — самая давняя проверка, cand-59 — самая свежая (все > 7 дней)
+            state0 = {
+                s: {"verdict": "incomplete",
+                    "checked_at": (today_date - timedelta(days=100 - i)).isoformat()}
+                for i, s in enumerate(cand_ids)
+            }
+            (tmp_path / "aa_candidates.json").write_text(
+                json.dumps(state0), encoding="utf-8"
+            )
+            sync_aa.fetch_sitemap = lambda timeout=30.0: sitemap_xml
+            attempts: list[str] = []
+
+            def fetch_cand(slug, timeout=30.0):
+                if slug == "m-x":
+                    return page65
+                attempts.append(slug)
+                if slug.startswith("unseen-"):
+                    return page65
+                return "no metrics here"
+
+            sync_aa.fetch_page = fetch_cand
+            code, out, err = run(tmp_path, ["--skip-if-unchanged"])
+            assert code == 0, err
+            assert attempts[:3] == unseen_ids, attempts[:5]
+            assert attempts[3:] == cand_ids[:50], attempts[3:8]
+            assert "кандидатов проверено: 53" in out, out
+            assert "ожидают: 10" in out, out
+            registry = (tmp_path / "models.yaml").read_text(encoding="utf-8")
+            for s in unseen_ids:
+                assert f"id: {s}" in registry, registry
+            state = json.loads(
+                (tmp_path / "aa_candidates.json").read_text(encoding="utf-8")
+            )
+            today_s = today_date.isoformat()
+            assert state["cand-00"]["checked_at"] == today_s, state.get("cand-00")
+            assert state["cand-49"]["checked_at"] == today_s, state.get("cand-49")
+            assert state["cand-50"]["checked_at"] == state0["cand-50"]["checked_at"], (
+                state.get("cand-50"))
+            for s in unseen_ids:
+                assert s not in state, state
+    finally:
+        sync_aa.fetch_page = orig_fetch
+        sync_aa.fetch_sitemap = orig_sitemap
+    print("sync discovery recheck cap: OK")
+
+
 if __name__ == "__main__":
     test_briefcase_norm()
     test_personal_and_categories()
@@ -723,8 +1026,12 @@ if __name__ == "__main__":
     test_effort_segments()
     test_sync_review_fixes()
     test_index_staleness_guards()
+    test_methodology_texts()
     test_briefcase_out_of_range_flag()
     test_history_and_freeze_sync()
     test_sync_discovery_new_model_and_rename()
+    test_sync_discovery_recheck_cap()
     test_external_digest_crlf_canonical()
+    test_blended_price()
+    test_pricing_parse_canary_freeze()
     print("test_external: ALL OK")

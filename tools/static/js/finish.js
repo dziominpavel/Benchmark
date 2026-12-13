@@ -264,10 +264,6 @@
           refRow = tr;
           lastRefBtn = btn;
         }
-        if (tr) {
-          var lbl = tr.querySelector(".compare-ref-label");
-          if (lbl) lbl.hidden = !on;
-        }
       });
       var refName = "";
       if (bar) {
@@ -412,6 +408,7 @@
       var params = new URLSearchParams(location.search);
       params.set("sort", select.value);
       params.set("dir", dirState);
+      params.delete("page"); // смена сортировки — на первую страницу
       location.search = params.toString();
     }
     select.addEventListener("change", function () {
