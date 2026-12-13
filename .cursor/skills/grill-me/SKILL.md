@@ -1,7 +1,7 @@
 ---
 name: grill-me
-description: Relentless interview to sharpen a plan or design via design-tree rounds. Use when the user says 'grill me', asks to stress-test thinking, or wants to validate a plan, decision, or idea before implementation.
-license: MIT
+description: A relentless interview to sharpen a plan or design.
+disable-model-invocation: true
 ---
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
