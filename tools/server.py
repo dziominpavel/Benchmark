@@ -535,23 +535,44 @@ def finish_context(pool: list[dict]) -> dict | None:
         marks = [
             {
                 "id": m["id"],
+                "name": m.get("name") or m["id"],
+                "place": i + 1,
+                "score_text": format_external_score(m["ext_personal"]),
+                "frozen": bool(m.get("ext_frozen")),
                 "x": round(100 * (m["ext_personal"] - lo) / (hi - lo), 2),
-                "y": 6 + 4 * i,
+                "y": 8 + 6 * i,
                 "leader": m["ext_personal"] == leader["ext_personal"],
             }
             for i, m in enumerate(ordered)
         ]
         mid = (lo + hi) / 2
+        n_marks = len(marks)
+        if n_marks % 10 == 1 and n_marks % 100 != 11:
+            count_word = "модель"
+        elif 2 <= n_marks % 10 <= 4 and not (12 <= n_marks % 100 <= 14):
+            count_word = "модели"
+        else:
+            count_word = "моделей"
         strip = {
             "marks": marks,
-            "count": len(marks),
+            "count": n_marks,
+            "count_label": f"{n_marks} {count_word}",
             "lo": lo,
             "hi": hi,
             "mid": int(mid) if mid == int(mid) else mid,
-            "caption": (
-                "Все результаты · 0–100"
+            "diamond_x": next(mk["x"] for mk in marks if mk["leader"]),
+            "axis_label": (
+                "Баллы · 0–100"
                 if lo == 0 and hi == 100
-                else f"Увеличенный фрагмент · {lo}–{hi} из 100"
+                else "Баллы · фрагмент шкалы 0–100"
+            ),
+            "caption": (
+                "Одна метка — одна модель. Чем правее, тем выше балл. "
+                + (
+                    "Ромбы — лидеры."
+                    if len(leaders) > 1
+                    else "Ромб — лидер."
+                )
             ),
             "sr_text": (
                 f"{len(marks)} результатов, от "
@@ -687,39 +708,59 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
   </div>
   <section class="finish-hero" aria-label="Лидер рейтинга">
     <div class="finish-hero-top">
-      <div>
+      <div class="finish-hero-id">
         <div class="finish-hero-label">{{ finish.label }}</div>
         <div class="finish-hero-name">{% for ld in finish.leaders %}<a href="/model/{{ ld.id }}">{{ ld.name }}</a>{% if ld.ext_frozen %} <span class="hint">Ушла из AA{% if ld.external and ld.external.last_seen_at %} · последнее значение от {{ ld.external.last_seen_at[:10] }}{% endif %}</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</div>
-        {% if finish.gap_text %}<div class="finish-hero-gap">{{ finish.gap_text }}</div>{% endif %}
       </div>
+      {% if finish.gap_text %}<div class="finish-hero-gap">{{ finish.gap_text }}</div>{% endif %}
       <div class="finish-score-wrap">
         <span class="finish-score">{{ format_external_score(finish.leader.ext_personal) }}</span><span class="finish-score-den">/ 100</span>
         <div class="finish-score-label">Итоговый балл</div>
         {% if finish.leader.ext_briefcase_out_of_range %}<div class="hint">Briefcase вне шкалы, оценка ненадёжна</div>{% endif %}
       </div>
     </div>
-    {% if finish.strip %}
-    <div class="finish-strip" style="--count: {{ finish.strip.count }}" aria-hidden="true">
-      {% for mk in finish.strip.marks %}<i data-finish-id="{{ mk.id }}"{% if mk.leader %} class="is-leader"{% endif %} style="--x: {{ mk.x }}%; --y: {{ mk.y }}px; left: var(--x); top: var(--y)"></i>{% endfor %}
-    </div>
-    <div class="finish-strip-label"><span>{{ finish.strip.lo }}</span><span>{{ finish.strip.mid }}</span><span>{{ finish.strip.hi }}</span></div>
-    <div class="finish-strip-caption">{{ finish.strip.caption }}<span class="visually-hidden">. {{ finish.strip.sr_text }}</span></div>
-    {% endif %}
   </section>
+  {% if finish.strip %}
+  <div class="finish-strip-sentinel" aria-hidden="true"></div>
+  <figure class="finish-strip-figure" data-strip-figure>
+    <div class="finish-strip-head">
+      <figcaption>Итоговые баллы · {{ finish.strip.count_label }}</figcaption>
+      <label class="finish-strip-select-label">На ленте
+        <select data-strip-select aria-label="Модель на ленте" aria-describedby="finish-strip-summary">
+          <option value="">Выберите модель</option>
+          {% for mk in finish.strip.marks %}<option value="{{ mk.id }}">{{ '%02d' % mk.place }} · {{ mk.name }} · {{ mk.score_text }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <div class="finish-strip" style="--count: {{ finish.strip.count }}" aria-hidden="true">
+      <b class="finish-diamond" style="left: {{ finish.strip.diamond_x }}%"></b>
+      <span class="finish-strip-cursor" data-strip-cursor hidden></span>
+      {% for mk in finish.strip.marks %}<i data-finish-id="{{ mk.id }}" data-name="{{ mk.name }}" data-place="{{ mk.place }}" data-score="{{ mk.score_text }}" data-frozen="{{ '1' if mk.frozen else '0' }}"{% if mk.leader %} data-leader="1"{% endif %} style="--x: {{ mk.x }}%; --y: {{ mk.y }}px; left: var(--x); top: var(--y)"></i>{% endfor %}
+    </div>
+    <div class="finish-strip-axisrow"><span class="finish-strip-axislabel">{{ finish.strip.axis_label }}</span><span class="finish-strip-order">Сверху вниз — по месту</span></div>
+    <div class="finish-strip-label"><span>{{ finish.strip.lo }}</span><span>{{ finish.strip.mid }}</span><span>{{ finish.strip.hi }}</span></div>
+    <div class="finish-strip-caption">{{ finish.strip.caption }}</div>
+    <div class="finish-strip-info" data-strip-info>Наведите на метку или выберите модель</div>
+    <div class="finish-strip-tip" data-strip-tip hidden></div>
+    <span class="visually-hidden" id="finish-strip-summary">{{ finish.strip.sr_text }}</span>
+    <div class="visually-hidden" role="status" aria-live="polite" data-strip-status></div>
+  </figure>
+  {% endif %}
   {% endif %}
 
   <div class="controls">
     <div class="stats stats-summary"{% if not read_only() %} data-live-count{% endif %}>
-      Моделей: <span{% if not read_only() %} data-live-count-value{% endif %}>{{ filtered_count }}</span><span data-stats-tail>{% if external_meta.fetched_at %} · Снимок AA от {{ external_meta.fetched_at[:10] }}{% endif %} · Обновлено: {{ updated }}</span>
+      Моделей: <span{% if not read_only() %} data-live-count-value{% endif %}>{{ filtered_count }}</span><span data-stats-tail> · Обновлено: {{ updated }}</span>
     </div>
     {% if not read_only() %}
     <span class="visually-hidden" data-live-status role="status" aria-live="polite"></span>
     {% endif %}
-    <div class="legend">Итоговый балл — взвешенный результат по оценкам Artificial Analysis: программирование, деловые задачи, знания и точность. Шкала 0–100, выше — лучше.</div>
+    <div class="legend">0–100 · выше — лучше</div>
     {{ about_block | safe }}
     <form method="GET" action="/" class="search-form">
-      <span class="filter-label">Поиск</span>
-      <input type="search" name="q" value="{{ search_query }}" class="filter-search" placeholder="имя или id" aria-label="Поиск по имени или id"{% if not read_only() %} data-live-input onchange="this.form.submit()"{% endif %}>
+      <label class="filter-label" for="board-search">Поиск</label>
+      <input id="board-search" type="search" name="q" value="{{ search_query }}" class="filter-search" placeholder="имя или id"{% if not read_only() %} data-live-input onchange="this.form.submit()"{% endif %}>
+      <button type="button" class="btn btn-secondary" data-live-clear>Очистить поиск</button>
       {% if not read_only() %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ sort_dir }}">{% endif %}
     </form>
   </div>
@@ -742,12 +783,14 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
           {% endif %}
         </div>
         {% if models_pool %}
-        {% if external_meta and external_meta.fetched_at %}<div class="hint">Внешний рейтинг AA: снимок {{ external_meta.fetched_at[:10] }}, Итоговый балл {{ external_meta.personal_index_version }} (AA Index v{{ external_meta.aa_index_version }})</div>{% endif %}
         <div class="compare-bar" data-compare-bar hidden>
-          <span>Разница с «<span data-compare-name></span>» · баллы</span>
-          <button type="button" data-compare-clear>Убрать сравнение</button>
+          <span>Эталон: <span data-compare-name></span></span>
+          <span class="compare-bar-note">Разница в баллах: модель в строке минус эталон. Плюс — выше, минус — ниже.</span>
+          <button type="button" class="btn btn-secondary" data-compare-clear>Убрать сравнение</button>
         </div>
-        {% if prev_date_label %}<div><span class="prev-legend"><i aria-hidden="true"></i>Срез {{ prev_date_label }}</span></div>{% endif %}
+        <div class="compare-hint" data-compare-hint>Выберите модель, чтобы сравнить с ней остальные</div>
+        <span class="visually-hidden" role="status" aria-live="polite" data-compare-status></span>
+        <div class="scale-legend">Каждая шкала — от 0 до 100{% if prev_date_label %} · <span class="prev-legend"><i aria-hidden="true"></i>Черта — балл на {{ prev_date_label }}</span>{% endif %}</div>
         <div class="sort-compact">
           <label>Сортировать по
             <select data-sort-select aria-label="Сортировать по">
@@ -775,16 +818,17 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
             </thead>
             <tbody>
               {% for m in models_pool %}
-              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals }}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}"{% if not read_only() %}{% if not m.matches_query %} hidden{% endif %}{% endif %}>
+              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals }}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-frozen="{{ '1' if m.ext_frozen else '0' }}"{% if not read_only() %}{% if not m.matches_query %} hidden{% endif %}{% endif %}>
                 <td class="rank"><span class="rank-num">{{ ('%02d' % m.rank) if m.rank is not none else '—' }}</span></td>
                 <td class="model-cell">
                   <div>
                     <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
-                    <button type="button" class="compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать с {{ m.name }}" title="Сравнивать с {{ m.name }}"></button>
+                    <button type="button" class="compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать остальные модели с {{ m.name }}"><span class="compare-check" aria-hidden="true">✓</span>Сравнить</button>
+                    <div class="compare-ref-label" hidden>Эталон</div>
                     {% if m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
                   </div>
                 </td>
-                <td class="personal-cell">{{ format_external_score(m.ext_personal) }}<span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
+                <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.prev_personal is not none %}<span class="visually-hidden prev-caption">На {{ prev_date_label }} — {{ format_external_score(m.prev_personal) }}</span>{% endif %}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Код</span>{{ format_external_score(m.ext_coding) }}<span class="compare-gap" data-gap="coding"></span>{{ score_bar(m.ext_coding, 'var(--coding)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Дела</span>{{ format_external_score(m.ext_knowledge) }}<span class="compare-gap" data-gap="knowledge"></span>{{ score_bar(m.ext_knowledge, 'var(--knowledge)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Знания</span>{{ format_external_score(m.ext_general) }}<span class="compare-gap" data-gap="general"></span>{{ score_bar(m.ext_general, 'var(--general)', none) }}</td>
@@ -797,6 +841,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
         <div class="empty-state" data-live-empty="search"{% if filtered_count %} hidden{% endif %}>
           <span data-live-empty-text>{% if search_query %}Ничего не найдено по запросу «{{ search_query }}».{% else %}Ничего не найдено.{% endif %}</span>
           Сбросьте поиск, чтобы увидеть список.
+          <button type="button" class="btn btn-secondary btn-sm" data-live-clear>Сбросить поиск</button>
         </div>
         {% endif %}
         {% else %}
@@ -821,6 +866,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
 
 MODEL_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}{{ detail.name }} — Benchmark{% endblock %}
+{% block nav_attrs %}{% endblock %}
 {% block body_attrs %}{% endblock %}
 {% block content %}
   <div class="detail-header">
@@ -844,6 +890,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
         {% if prev_deltas.personal %}<div class="hint">{{ prev_deltas.personal }}</div>{% endif %}
         {% if detail.external.briefcase_out_of_range %}<div class="hint">Briefcase вне шкалы, оценка ненадёжна</div>{% endif %}
         <span class="score-bar tall" style="--bar-color: var(--accent)" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(detail.external.personal) }}%"></span>{% if prev_model %}<i class="prev-tick" style="left: {{ score_pct(prev_model.personal) }}%"></i>{% endif %}</span>
+        {% if prev_date_label and prev_model %}<div><span class="prev-legend"><i aria-hidden="true"></i>Черта — балл на {{ prev_date_label }}</span></div>{% endif %}
       </div>
       <div class="profile-hero-cats">
         {% for cat in category_rows %}
@@ -857,21 +904,23 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
         {% endfor %}
       </div>
     </div>
-    <div class="hint">Официальный AA Index: {{ detail.external.aa_index }} · effort: {{ detail.external.effort_used }} · Итоговый балл {{ external_meta.personal_index_version }} (AA v{{ external_meta.aa_index_version }}) · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}{% if prev_date_label %} <span class="prev-legend"><i aria-hidden="true"></i>Срез {{ prev_date_label }}</span>{% endif %}</div>
+    <div class="hint">Официальный AA Index: {{ detail.external.aa_index }} · effort: {{ detail.external.effort_used }} · Итоговый балл {{ external_meta.personal_index_version }} (AA v{{ external_meta.aa_index_version }}) · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}</div>
     <h3>Из чего сложился балл</h3>
-    <div class="weights-caption">Вес в итоговом балле</div>
+    <div class="weights-caption">Вес тестов в итоговом балле</div>
+    <p class="weights-hint">Шире фрагмент — больше вес. Полосы у названий ниже показывают оценки из 100.</p>
     <div class="weights-ruler" aria-hidden="true">
-      {% for b in benchmarks %}<i data-bench-key="{{ b.key }}" class="cat-{{ b.category }}" style="--weight: {{ b.weight }}" title="{{ b.label }}"></i>{% endfor %}
+      {% for _gk, _gl, _items in benchmark_groups %}{% for b in _items %}<i data-bench-key="{{ b.key }}" data-num="{{ b.num }}" data-name="{{ b.label }}" data-weight="{{ b.weight }}" class="cat-{{ b.category }}" style="--weight: {{ b.weight }}" title="{{ b.label }}"></i>{% endfor %}{% endfor %}
     </div>
     <div class="weights-legend">
       {% for cat in category_rows %}<span><i class="cat-{{ cat.key }}"></i>{{ cat.label }}</span>{% endfor %}
     </div>
+    <div class="weights-active" data-weights-active aria-live="polite"></div>
     {% for cat_key, cat_label, cat_items in benchmark_groups %}
     <h4>{{ cat_label }}</h4>
     <ul class="bench-list">
       {% for b in cat_items %}
-      <li data-bench-key="{{ b.key }}">
-        <span class="bench-name"><a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.label }}</a></span>
+      <li data-bench-key="{{ b.key }}" data-num="{{ b.num }}" data-name="{{ b.label }}" data-weight="{{ b.weight }}">
+        <span class="bench-name"><span class="bench-num" aria-hidden="true">{{ '%02d' % b.num }}</span> <a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.label }}</a></span>
         <span class="bench-weight">Вес {{ b.weight }}{% if b.note %} · {{ b.note }}{% endif %}</span>
         <span class="bench-value">{{ format_external_score(b.value) if b.value is not none else 'Нет оценки' }}</span>
         {% if b.value is not none %}<span class="score-bar" style="--bar-color: var(--{{ b.category }})" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(b.value) }}%"></span></span>{% endif %}
@@ -971,6 +1020,11 @@ def model_page(model_id: str):
          [b for b in benchmarks if b["category"] == cat])
         for cat in CATEGORY_KEYS
     ]
+    _bench_num = 0
+    for _cat_key, _cat_label, _bench_items in benchmark_groups:
+        for _bench in _bench_items:
+            _bench_num += 1
+            _bench["num"] = _bench_num
     category_rows = [
         {"key": cat, "label": CATEGORY_LABELS[cat], "var": f"var(--{cat})"}
         for cat in CATEGORY_KEYS
@@ -990,7 +1044,7 @@ def model_page(model_id: str):
             return ""
         d = cur - prev
         if abs(d) < 0.05:
-            return "Без изменений"
+            return f"Без изменений с {prev_date_label}"
         sign = "+" if d > 0 else "−"
         return f"{sign}{abs(d):.1f} балла к {prev_date_label}"
 

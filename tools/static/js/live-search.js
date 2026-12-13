@@ -58,6 +58,7 @@
     const countValues = Array.from(root.querySelectorAll("[data-live-count-value]"));
     const emptyText = root.querySelector("[data-live-empty-text]");
     const hero = document.querySelector(".finish-hero");
+    const stripFigure = root.querySelector("[data-strip-figure]");
     const form = input.closest("form");
 
     input.removeAttribute("onchange");
@@ -67,6 +68,7 @@
       const typed = raw.trim();
       // «Фотофиниш»: при поиске герой сворачивается до фамилии лидера.
       if (hero) hero.classList.toggle("compact", typed.length > 0);
+      if (stripFigure) stripFigure.classList.toggle("compact", typed.length > 0);
       const needle = normalize(raw).trim();
       let visible = 0;
 
@@ -112,6 +114,12 @@
         apply();
       });
     }
+    root.addEventListener("click", (event) => {
+      if (!event.target.closest("[data-live-clear]")) return;
+      input.value = "";
+      apply();
+      input.focus();
+    });
   }
 
   function init(root) {

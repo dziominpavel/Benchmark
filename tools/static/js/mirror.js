@@ -417,6 +417,13 @@
         window.clearTimeout(qTimer);
         qTimer = window.setTimeout(apply, 120);
       });
+      document.querySelectorAll("[data-live-clear]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          qInput.value = "";
+          qInput.dispatchEvent(new Event("input", { bubbles: true }));
+          qInput.focus();
+        });
+      });
     }
     form.addEventListener("submit", (event) => {
       event.preventDefault();
