@@ -1,382 +1,1854 @@
 {
+  "agnes-2-5-pro-beta": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "apertus-70b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "apertus-8b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "apriel-v1-5-15b-thinker": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "apriel-v1-6-15b-thinker": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "arctic-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "astra-for-law-6-2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
   "caching": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "celeris-1": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-21": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "claude-3-5-haiku": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "claude-3-7-sonnet": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "claude-3-haiku": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "claude-3-opus": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-3-sonnet": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "claude-35-sonnet": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "claude-35-sonnet-june-24": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-4-1-opus": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-4-5-sonnet": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-4-opus": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-4-sonnet": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-fable-5": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-instant": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-opus-4-5": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-opus-4-6": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-opus-4-7": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-opus-4-8": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "claude-sonnet-4-6": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "claude-sonnet-5": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "cogito-v2-1": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "command-a": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "command-r-03-2024": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "command-r-plus-04-2024": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "comparisons": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "dbrx": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "deephermes-3-llama-3-1-8b-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deephermes-3-mistral-24b-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-coder-v2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-coder-v2-lite": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-llm-67b-chat": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-r1": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "deepseek-r1-0120": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "deepseek-r1-distill-llama-70b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "deepseek-r1-distill-llama-8b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "deepseek-r1-distill-qwen-1-5b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-r1-distill-qwen-14b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-r1-distill-qwen-32b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-r1-qwen3-8b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v2-5": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v2-5-sep-2024": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v3": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v3-0324": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "deepseek-v3-1": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "deepseek-v3-1-terminus": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "deepseek-v3-2": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "deepseek-v3-2-0925": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "deepseek-v3-2-speciale": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v4-1-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v4-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v4-flash-0420": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v4-flash-vision": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "deepseek-v4-pro-0424": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "devstral-2": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "devstral-medium": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "devstral-small": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "devstral-small-2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "devstral-small-2505": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "diffusiongemma-26b-a4b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "doubao-seed-code": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ernie-4-5-300b-a47b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ernie-5-0-thinking-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "exaone-4-0-1-2b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "exaone-4-0-32b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "exaone-4-5-33b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "falcon-h1r-7b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "g9v3-39a5b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "g9v3-3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-1-0-pro": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-1-0-ultra": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-1-5-flash-8b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-1-5-flash-may-24": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-1-5-flash-sep-24": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-1-5-pro": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gemini-1-5-pro-may-24": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gemini-2-0-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-2-0-flash-experimental": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-2-0-flash-lite-001": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-2-0-flash-lite-preview": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gemini-2-0-flash-thinking-exp-0121": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gemini-2-0-flash-thinking-exp-1219": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-2-0-pro-experimental-02-05": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-2-5-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-2-5-flash-04-2025": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gemini-2-5-flash-lite": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gemini-2-5-flash-lite-preview-09-2025": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-2-5-flash-preview-09-2025": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-2-5-pro": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-2-5-pro-03-25": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gemini-2-5-pro-05-06": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gemini-3-1-pro-preview": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gemini-3-5-flash": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gemini-3-6-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-3-7-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-3-deep-think": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-3-flash-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-3-pro-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemma-3-12b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemma-3-1b-instruct": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gemma-3-270m": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gemma-3-27b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemma-3-4b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemma-3n-e2b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemma-3n-e4b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemma-3n-e4b-preview-0520": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gemma-4-12b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gemma-4-e2b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemma-4-e4b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "glm-4-5": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "glm-4-5-air": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "glm-4-5v": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "glm-4-6": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "glm-4-6v": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "glm-4-7": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "glm-4-7-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "glm-5": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "glm-5-1": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "glm-5-2": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "glm-5-turbo": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "glm-5v-turbo": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gpt-3-5-turbo": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gpt-3-5-turbo-0613": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4-1": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4-1-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4-1-nano": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4-5-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4-turbo": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4o": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4o-2024-05-13": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4o-2024-08-06": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4o-chatgpt": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4o-chatgpt-03-25": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4o-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4o-mini-realtime-dec-24": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-4o-realtime-dec-24": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-1": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gpt-5-1-codex": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gpt-5-1-codex-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-2": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gpt-5-2-codex": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gpt-5-3-codex": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-4": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-4-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-4-nano": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-4-pro": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gpt-5-5": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gpt-5-5-instant-05-26": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-5-instant-06-26": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-5-pro": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gpt-5-6-sol": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gpt-5-chatgpt": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-codex": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-5-mini": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gpt-5-nano": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "gpt-6-sol-daybreak-blue": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gpt-oss-120b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gpt-oss-20b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "granite-3-3-8b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "granite-4-0-350m": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "granite-4-0-h-350m": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "granite-4-0-h-nano-1b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "granite-4-0-h-small": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "granite-4-0-micro": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "granite-4-0-nano-1b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "granite-4-1-30b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "granite-4-1-3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "granite-4-1-8b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "granite-4-2-30b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "granite-4-2-3b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "granite-4-2-8b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-1": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-2-1212": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-3": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-3-mini-reasoning": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-3-reasoning": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-4": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-4-1-fast": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-4-20": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "grok-4-20-0309": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "grok-4-3": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-4-5": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-4-fast": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "grok-beta": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "grok-build-0-1-0616": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "grok-code-fast-1": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "hermes-3-llama-3-1-70b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "hermes-4-llama-3-1-405b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "hermes-4-llama-3-1-70b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "hy3": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "hy3-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "hyperclova-x-seed-think-32b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "hypernova-60b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "intellect-3": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "jamba-1-5-large": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "jamba-1-5-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "jamba-1-6-large": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "jamba-1-6-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "jamba-1-7-large": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "jamba-1-7-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "jamba-reasoning-3b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "jt-35b-flash": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "jt-4-1-flash-236b-a21b-0709": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "jt-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "k-exaone": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "k2-horizon-0-9b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "k2-think-v2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "k2-v2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "kat-coder-pro-v1": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "kat-coder-pro-v2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "kimi-k2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "kimi-k2-0905": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "kimi-k2-5": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "kimi-k2-6": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "kimi-k2-7-code": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "kimi-k2-thinking": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "kimi-linear-48b-a3b-instruct": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "lfm-40b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "lfm2-1-2b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "lfm2-2-6b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "lfm2-24b-a2b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "lfm2-5-1-2b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "lfm2-5-1-2b-thinking": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "lfm2-5-2-6b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "lfm2-5-8b-a1b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "lfm2-5-vl-1-6b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "lfm2-8b-a1b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "lfm3-vl-2b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "ling-1t": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "ling-2-6-1t": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ling-2-6-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ling-3-0-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ling-3-0-flash-fin": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ling-3-0-flash-vl": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ling-3-0-tiny": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ling-3-1-flash-1001": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ling-flash-2-0": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ling-mini-2-0": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "lingsante-3-1-flash-1119": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-2-chat-13b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-2-chat-70b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-2-chat-7b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-1-instruct-405b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-1-instruct-70b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-1-instruct-8b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-1-nemotron-instruct-70b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-1-nemotron-nano-4b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-1-nemotron-ultra-253b-v1": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-2-instruct-11b-vision": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-2-instruct-1b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-2-instruct-3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-2-instruct-90b-vision": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-3-instruct-70b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "llama-3-3-nemotron-super-49b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "llama-3-instruct-70b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-3-instruct-8b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-4-maverick": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-4-scout": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-65b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "llama-nemotron-super-49b-v1-5": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "longcat-2-0": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "longcat-flash-lite": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "magistral-medium": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "magistral-medium-2509": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "magistral-small": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "magistral-small-2509": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "mai-code-2": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "mai-code-2-1": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "mercury-2": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "mercury-2-5": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mi-dm-k-2-5-pro-dec28": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "midm-250-pro-rsnsft": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "mimo-v2-0206": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "mimo-v2-5-0424": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "mimo-v2-5-pro": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "mimo-v2-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mimo-v2-omni": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mimo-v2-omni-0327": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mimo-v2-pro": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "minicpm-v-4-6-1-3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "minicpm5-1b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "minicpm5-2b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "minimax-m1-40k": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "minimax-m1-80k": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "minimax-m2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "minimax-m2-1": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "minimax-m2-5": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "minimax-m2-7": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ministral-3-14b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ministral-3-3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ministral-3-8b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "mistral-7b-instruct": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "mistral-8x22b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mistral-large": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mistral-large-2": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "mistral-large-2407": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "mistral-large-3": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "mistral-medium": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "mistral-medium-3": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "mistral-medium-3-1": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "mistral-saba": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mistral-small": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mistral-small-2402": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mistral-small-3": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mistral-small-3-1": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mistral-small-3-2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mixtral-8x7b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "molmo-7b-d": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "molmo2-8b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "motif-0714": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "motif-2-12-7b-reasoning": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "motif-3": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "multilingual": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "muse-spark": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "muse-spark-1-1": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "muse-spark-1-2": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "nanbeige4-1-3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nemotron-3-5-bolt-74b-a9b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nemotron-3-5-bolt-e4b-4gb": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "nemotron-3-5-bolt-e4b-q4km": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "nemotron-3-nano-omni-30b-a3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nemotron-cascade-2-30b-a3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nex-n2-pro": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nova-2-0-lite": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "nova-2-0-omni": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "nova-2-0-pro-preview": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "nova-lite": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nova-micro": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nova-premier": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nova-pro": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nvidia-nemotron-3-nano-30b-a3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nvidia-nemotron-3-nano-4b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nvidia-nemotron-3-super-120b-a12b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nvidia-nemotron-nano-12b-v2-vl": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nvidia-nemotron-nano-9b-v2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "o1": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "o1-mini": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "o1-preview": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "o1-pro": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "o3": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "o3-mini": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "o3-pro": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "o4-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "olmo-2-32b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "olmo-2-7b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "olmo-3-1-32b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "olmo-3-1-32b-think": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "olmo-3-32b-think": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "olmo-3-7b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "olmo-3-7b-think": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "open-source": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "openchat-35": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "palm-2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "phi-3-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "phi-4": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "phi-4-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "phi-4-multimodal": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "pixtral-large-2411": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "quasar-438b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen-2-5-max": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen-chat-14b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen-chat-72b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen-turbo": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen2-5-72b-instruct": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "qwen2-5-coder-32b-instruct": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "qwen2-5-coder-7b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen2-72b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-14b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-235b-a22b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-235b-a22b-instruct-2507": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-235b-a22b-instruct-2507-reasoning": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-30b-a3b-2507": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-30b-a3b-2507-reasoning": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-30b-a3b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-32b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-4b-2507-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-4b-2507-instruct-reasoning": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "qwen3-4b-instruct": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "qwen3-5-0-8b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "qwen3-5-122b-a10b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "qwen3-5-27b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "qwen3-5-2b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "qwen3-5-35b-a3b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "qwen3-5-397b-a17b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "qwen3-5-4b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "qwen3-5-9b": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "qwen3-5-omni-flash": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "qwen3-5-omni-plus": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "qwen3-6-27b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-6-35b-a3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-6-max": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-6-plus": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-7-max": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-7-plus": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-8-2-4t-a95b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-8-max-0803": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-8b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-coder-30b-a3b-instruct": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "qwen3-coder-480b-a35b-instruct": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "qwen3-coder-next": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-max": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-max-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-max-thinking": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-max-thinking-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-next-80b-a3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-next-80b-a3b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-omni-30b-a3b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "qwen3-omni-30b-a3b-instruct": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-235b-a22b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-235b-a22b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-30b-a3b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-30b-a3b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-32b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-32b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-4b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-4b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-8b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwen3-vl-8b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "qwq-32b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "r1-1776": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "recommend": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "reka-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "reka-flash-3": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "releases": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "ring-1t": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ring-2-6-1t": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ring-flash-2-0": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "sarvam-105b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "sarvam-30b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "sarvam-m": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "seed-oss-36b-instruct": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "solar-mini": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "solar-mini4": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "solar-open-100b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "solar-open2-250b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "solar-pro-2": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "solar-pro-2-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "solar-pro-3": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "sonar": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "sonar-pro": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "sonar-reasoning": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "sonar-reasoning-pro": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
     "verdict": "incomplete"
   },
   "step-3-5-flash": {
     "checked_at": "2026-12-13",
-    "lastmod": null,
+    "verdict": "incomplete"
+  },
+  "step-3-5-flash-0202": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "step-3-7-flash": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "step3-vl-10b": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "tiny-aya-global": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "tri-21b-think-preview": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "tri-21b-think-v0-5": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "trinity-large-thinking": {
+    "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "tulu3-405b": {
+    "checked_at": "2026-12-13",
     "verdict": "incomplete"
   }
 }
