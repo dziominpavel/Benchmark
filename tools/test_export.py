@@ -684,6 +684,37 @@ def test_export_price_column_and_island():
     print("export price column and island: OK")
 
 
+def test_export_aa_charts_mirror():
+    """AA-диаграммы в зеркале: столбцы и scatter, ленты нет, JS/CSS на месте."""
+    with _temp_storage() as paths:
+        snap = json.loads(_snapshot_fixture())
+        snap["models"]["alpha"]["pricing"] = {
+            "input": 2.0, "output": 10.0, "cache_discount": 95}
+        snap["models"]["beta"]["pricing"] = {
+            "input": 0.3, "output": 1.2, "cache_discount": 98}
+        _write(paths["snapshot"], json.dumps(snap, ensure_ascii=False))
+        data_cache.clear()
+        with tempfile.TemporaryDirectory(prefix="bench_mirror_charts_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            root = Path(out)
+            index = (root / "index.html").read_text(encoding="utf-8")
+            assert "data-strip-figure" not in index, "зеркало: лента осталась"
+            assert 'data-chart-set="personal"' in index
+            assert 'data-chart-metric="coding"' in index
+            assert 'class="aa-bar' in index
+            assert "data-scatter-figure" in index, "зеркало: scatter с ценами есть"
+            assert 'data-finish-id="alpha"' in index
+            assert 'class="scatter-quadrant"' in index
+            js = (root / "static" / "js" / "finish.js").read_text(encoding="utf-8")
+            assert "initCharts" in js and "data-chart-metric" in js
+            assert "initStrip" not in js, "зеркало: старый initStrip остался"
+            css = (root / "static" / "css" / "console.css").read_text(encoding="utf-8")
+            assert "--lab-anthropic" in css and "--lab-openai" in css
+            assert "finish-strip" not in css, "зеркало: CSS ленты остался"
+    print("export aa charts mirror: OK")
+
+
 def test_board_pagination_mirror():
     """Пагинация доски в зеркале: виджет в слепке, все строки пула
     в разметке, остров полон, клиентский слой режет страницы."""
@@ -724,5 +755,6 @@ if __name__ == "__main__":
     test_export_frozen_fresh_snapshot()
     test_export_compare_icon()
     test_export_price_column_and_island()
+    test_export_aa_charts_mirror()
     test_board_pagination_mirror()
     print("\nALL EXPORT TESTS PASSED")

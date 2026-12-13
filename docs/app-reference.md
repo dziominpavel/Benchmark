@@ -371,6 +371,14 @@ ELO, винрейт, тренды, интервалы доверия и мест
 - `tools/static/js/mirror.js` — клиент зеркала (только сортировка/
   фильтры по острову; замороженность приходит серверным HTML);
   `tools/static/js/live-search.js` — живой поиск консоли.
+- `tools/static/js/finish.js` — диаграммы главной (подсветка
+  диаграмма ↔ таблица по `data-finish-id`, переключатель метрики
+  столбцов), сравнение с эталоном, линейка весов профиля.
+- Диаграммы главной (`charts_context`, `scatter_context`,
+  `lab_key_for_name` в `tools/server.py`): top-12 по четырём
+  метрикам, scatter с логарифмической ценой, Pareto-фронтиром
+  и медианным квадрантом; цвет лаборатории — эвристика
+  по префиксу имени, неизвестная лаборатория — серый fallback.
 - Данные: `data/models.yaml`, `data/index.json`, `data/external/`
   (snapshot/history).
 - Документация: `docs/app-overview.md` (L1), `docs/app-guide.md`

@@ -1,6 +1,6 @@
-/* finish.js — взаимодействия «Фотофиниша» (раунд 2): липкая лента
- * фотофиниша с подсказками и двусторонней подсветкой, контрольная
- * модель, линейка весов в профиле, компактная сортировка.
+/* finish.js — взаимодействия главной доски: диаграммы AA-стиля
+ * с двусторонней подсветкой, контрольная модель, линейка весов
+ * в профиле, компактная сортировка.
  * Единый файл для консоли и зеркала: делегирование событий.
  * Строки доски не пересобираются (live-search тогглит hidden, mirror
  * переставляет узлы), поэтому состояние живёт в замыканиях.
@@ -28,112 +28,48 @@
     return ("0" + n).slice(-2);
   }
 
-  /* ── Лента фотофиниша ─────────────────────────────────────────────── */
+  /* ── Диаграммы главной доски (AA-стиль) ─────────────────────────── */
 
-  function initStrip(page, card) {
-    var figure = page.querySelector("[data-strip-figure]");
-    if (!figure) return;
-    var strip = figure.querySelector(".finish-strip");
-    var tip = figure.querySelector("[data-strip-tip]");
-    var info = figure.querySelector("[data-strip-info]");
-    var status = figure.querySelector("[data-strip-status]");
-    var select = figure.querySelector("[data-strip-select]");
-    var cursor = figure.querySelector("[data-strip-cursor]");
-    var sentinel = figure.previousElementSibling;
-    var INFO_REST = "Наведите на метку или выберите модель";
-
+  function initCharts(page, card) {
     var marks = new Map();
-    strip.querySelectorAll("i[data-finish-id]").forEach(function (el) {
-      marks.set(el.dataset.finishId, el);
+    page.querySelectorAll("[data-finish-id]").forEach(function (el) {
+      var id = el.dataset.finishId;
+      if (!marks.has(id)) marks.set(id, []);
+      marks.get(id).push(el);
     });
     var rows = new Map();
     card.querySelectorAll("tr[data-model-id]").forEach(function (tr) {
       rows.set(tr.dataset.modelId, tr);
     });
-    var leaderId = null;
-    marks.forEach(function (el, id) {
-      if (el.dataset.leader && leaderId === null) leaderId = id;
-    });
-
     var activeId = null;
-    var pinnedId = null;
 
-    function tipLines(el) {
-      var sub = "Итоговый балл: " + el.dataset.score + " из 100";
-      if (el.dataset.leader) sub += " · Лидер";
-      if (el.dataset.frozen === "1") sub += " · Ушла из AA, последнее значение";
-      return { title: pad2(el.dataset.place) + " · " + el.dataset.name, sub: sub };
-    }
-
-    function showTip(el) {
-      if (!tip) return;
-      var lines = tipLines(el);
-      tip.textContent = "";
-      var strong = document.createElement("strong");
-      strong.textContent = lines.title;
-      tip.appendChild(strong);
-      tip.appendChild(document.createElement("br"));
-      tip.appendChild(document.createTextNode(lines.sub));
-      tip.hidden = false;
-      var fr = figure.getBoundingClientRect();
-      var mr = el.getBoundingClientRect();
-      var tw = tip.offsetWidth;
-      var th = tip.offsetHeight;
-      var x = mr.left + mr.width / 2 - fr.left;
-      var y = mr.top - fr.top;
-      var left = Math.max(8, Math.min(x - tw / 2, fr.width - tw - 8));
-      var top = y - th - 10;
-      if (top < 8) top = y + mr.height + 10;
-      tip.style.left = left + "px";
-      tip.style.top = top + "px";
-      if (info) info.textContent = lines.title + " — " + lines.sub;
-    }
-
-    function hideTip() {
-      if (tip) tip.hidden = true;
-    }
-
-    function setActive(id, announce) {
-      if (figure.classList.contains("compact")) id = null;
+    function setActive(id) {
       if (activeId !== null) {
-        if (marks.has(activeId)) marks.get(activeId).classList.remove("is-active");
+        (marks.get(activeId) || []).forEach(function (el) {
+          el.classList.remove("is-active");
+        });
         if (rows.has(activeId)) rows.get(activeId).classList.remove("is-strip-active");
       }
       activeId = id;
-      if (id !== null && marks.has(id)) {
-        var el = marks.get(id);
-        el.classList.add("is-active");
+      if (id !== null) {
+        (marks.get(id) || []).forEach(function (el) {
+          el.classList.add("is-active");
+        });
         if (rows.has(id)) rows.get(id).classList.add("is-strip-active");
-        if (cursor) {
-          cursor.hidden = false;
-          cursor.style.left = el.style.getPropertyValue("--x");
-        }
-        showTip(el);
-        if (announce && status) {
-          var lines = tipLines(el);
-          status.textContent = lines.title + ". " + lines.sub;
-        }
-      } else {
-        if (cursor) cursor.hidden = true;
-        hideTip();
-        if (info && !pinnedId) info.textContent = INFO_REST;
       }
     }
 
-    function clearToPinned() {
-      setActive(pinnedId, false);
-    }
-
     function resolveId(target) {
-      var mark = target.closest ? target.closest("i[data-finish-id]") : null;
+      if (!target || !target.closest) return null;
+      var mark = target.closest("[data-finish-id]");
       if (mark) return mark.dataset.finishId;
-      var tr = target.closest ? target.closest("tr[data-model-id]") : null;
+      var tr = target.closest("tr[data-model-id]");
       return tr ? tr.dataset.modelId : null;
     }
 
     page.addEventListener("pointerover", function (ev) {
       var id = resolveId(ev.target);
-      if (id) setActive(id, false);
+      if (id) setActive(id);
     });
     page.addEventListener("pointerout", function (ev) {
       if (!activeId) return;
@@ -141,82 +77,52 @@
       if (id !== activeId) return;
       var to = ev.relatedTarget;
       if (to && resolveId(to) === activeId) return;
-      clearToPinned();
+      setActive(null);
     });
     page.addEventListener("focusin", function (ev) {
       var id = resolveId(ev.target);
-      if (id) setActive(id, false);
+      if (id) setActive(id);
     });
     page.addEventListener("focusout", function (ev) {
       if (!activeId) return;
-      var id = resolveId(ev.target);
-      if (id !== activeId) return;
-      var to = ev.relatedTarget;
-      if (to && resolveId(to) === activeId) return;
-      clearToPinned();
+      if (resolveId(ev.target) !== activeId) return;
+      setActive(null);
     });
-
-    /* Касание/клик по метке: закрепление (повторное — снятие). */
-    var downPos = null;
-    strip.addEventListener("pointerdown", function (ev) {
-      downPos = { x: ev.clientX, y: ev.clientY };
-    });
-    strip.addEventListener("pointerup", function (ev) {
-      if (!downPos) return;
-      var moved = Math.abs(ev.clientX - downPos.x) + Math.abs(ev.clientY - downPos.y);
-      downPos = null;
-      if (moved > 8) return;
-      var mark = ev.target.closest ? ev.target.closest("i[data-finish-id]") : null;
-      if (!mark) return;
-      var id = mark.dataset.finishId;
-      pinnedId = pinnedId === id ? null : id;
-      if (select) select.value = pinnedId || "";
-      setActive(pinnedId, true);
-    });
-
-    if (select) {
-      select.addEventListener("change", function () {
-        pinnedId = select.value || null;
-        setActive(pinnedId, true);
-        if (!pinnedId && info) info.textContent = INFO_REST;
-      });
-      select.addEventListener("focus", function () {
-        if (!activeId && leaderId) setActive(leaderId, false);
-      });
-      select.addEventListener("focusout", function () {
-        if (!pinnedId) clearToPinned();
-      });
-    }
-
     page.addEventListener("keydown", function (ev) {
       if (ev.key !== "Escape") return;
       var t = ev.target;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
-      if (pinnedId || activeId) {
-        pinnedId = null;
-        if (select) select.value = "";
-        setActive(null, false);
-        if (info) info.textContent = INFO_REST;
-      }
+      if (activeId) setActive(null);
     });
 
-    /* Липкое состояние: полоса закреплена под шапкой сайта. */
-    var header = document.querySelector(".site-header");
-    var mqWide = window.matchMedia("(min-width: 1024px)");
-    function updateStuck() {
-      if (!mqWide.matches || !sentinel) {
-        figure.classList.remove("is-stuck");
-        return;
-      }
-      var top = header ? header.offsetHeight : 0;
-      figure.style.setProperty("--finish-sticky-top", top + "px");
-      var stuck = sentinel.getBoundingClientRect().bottom < top;
-      figure.classList.toggle("is-stuck", stuck);
+    /* Переключатель метрики столбчатой диаграммы */
+    var figure = page.querySelector("[data-charts-figure]");
+    if (figure) {
+      var buttons = figure.querySelectorAll("[data-chart-metric]");
+      var sets = figure.querySelectorAll("[data-chart-set]");
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.dataset.chartMetric;
+          buttons.forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          sets.forEach(function (set) {
+            set.hidden = set.dataset.chartSet !== key;
+          });
+          if (activeId) {
+            var inBars = figure.querySelector(
+              '[data-chart-set="' + key + '"] [data-finish-id="' + activeId + '"]'
+            );
+            var inScatter = document.querySelector(
+              '[data-scatter-figure] [data-finish-id="' + activeId + '"]'
+            );
+            if (!inBars && !inScatter) setActive(null);
+          }
+        });
+      });
     }
-    window.addEventListener("scroll", updateStuck, { passive: true });
-    window.addEventListener("resize", updateStuck);
-    if (mqWide.addEventListener) mqWide.addEventListener("change", updateStuck);
-    updateStuck();
   }
 
   /* ── Контрольная модель ───────────────────────────────────────────── */
@@ -446,13 +352,11 @@
     var qInput = document.querySelector('input[name="q"]');
     if (hero && qInput && qInput.value.trim()) {
       hero.classList.add("compact");
-      var fig = document.querySelector("[data-strip-figure]");
-      if (fig) fig.classList.add("compact");
     }
     var card = document.querySelector(".rating-card");
     if (card) {
       var page = document.querySelector(".page") || card;
-      initStrip(page, card);
+      initCharts(page, card);
       initCompare(card);
       initSortCompact(card);
     }

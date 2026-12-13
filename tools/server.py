@@ -17,6 +17,7 @@ server.py — локальный веб-сервер для бенчмарка L
 from __future__ import annotations
 
 import csv
+import html
 import io
 import json
 import math
@@ -565,11 +566,9 @@ def previous_scores(index_data: dict) -> tuple[str | None, dict]:
 
 
 def finish_context(pool: list[dict]) -> dict | None:
-    """Герой лидера и лента фотофиниша из полного пула (до сортировки).
+    """Герой лидера и диаграммы из полного пула (до сортировки).
 
     `pool` — строки rating_selection по месту (rank по возрастанию).
-    Лента: границы кратно 5 с полями ±5; метки по убыванию балла,
-    при равенстве — по месту и id; y — порядковый индекс.
     """
     if not pool:
         return None
@@ -598,72 +597,266 @@ def finish_context(pool: list[dict]) -> dict | None:
                 gap_text = (
                     f"На {diff:.1f} балла впереди {second_name}"
                 )
-    strip = None
-    if len(pool) >= 2:
-        ordered = sorted(
-            pool,
-            key=lambda m: (-m["ext_personal"], m.get("rank") or 0, m["id"]),
-        )
-        scores = [m["ext_personal"] for m in ordered]
-        score_max, score_min = scores[0], scores[-1]
-        lo = max(0, 5 * math.floor(score_min / 5) - 5)
-        hi = min(100, 5 * math.ceil(score_max / 5) + 5)
-        if hi <= lo:
-            hi = lo + 5
-        marks = [
-            {
-                "id": m["id"],
-                "name": m.get("name") or m["id"],
-                "place": i + 1,
-                "score_text": format_external_score(m["ext_personal"]),
-                "frozen": bool(m.get("ext_frozen")),
-                "x": round(100 * (m["ext_personal"] - lo) / (hi - lo), 2),
-                "y": 8 + 6 * i,
-                "leader": m["ext_personal"] == leader["ext_personal"],
-            }
-            for i, m in enumerate(ordered)
-        ]
-        mid = (lo + hi) / 2
-        n_marks = len(marks)
-        if n_marks % 10 == 1 and n_marks % 100 != 11:
-            count_word = "модель"
-        elif 2 <= n_marks % 10 <= 4 and not (12 <= n_marks % 100 <= 14):
-            count_word = "модели"
-        else:
-            count_word = "моделей"
-        strip = {
-            "marks": marks,
-            "count": n_marks,
-            "count_label": f"{n_marks} {count_word}",
-            "lo": lo,
-            "hi": hi,
-            "mid": int(mid) if mid == int(mid) else mid,
-            "diamond_x": next(mk["x"] for mk in marks if mk["leader"]),
-            "axis_label": (
-                "Баллы · 0–100"
-                if lo == 0 and hi == 100
-                else "Баллы · фрагмент шкалы 0–100"
-            ),
-            "caption": (
-                "Одна метка — одна модель. Чем правее, тем выше балл. "
-                + (
-                    "Ромбы — лидеры."
-                    if len(leaders) > 1
-                    else "Ромб — лидер."
-                )
-            ),
-            "sr_text": (
-                f"{len(marks)} результатов, от "
-                f"{format_external_score(score_min)} до "
-                f"{format_external_score(score_max)} баллов"
-            ),
-        }
     return {
         "label": label,
         "leaders": leaders,
         "leader": leader,
         "gap_text": gap_text,
-        "strip": strip,
+        "charts": charts_context(pool),
+    }
+
+
+# ─── Диаграммы главной доски в стиле AA ─────────────────────────────────────
+# Цвет = лаборатория: поля лаборатории в данных нет (models.yaml — только
+# id/name/added), поэтому ключ выводится эвристикой по префиксу имени модели,
+# неизвестные имена уходят в нейтральный fallback «other». Точные hex AA и
+# правила палитры — в design.md change aa-style-home-charts.
+
+LAB_PREFIXES = (
+    ("claude", "anthropic", "Anthropic"),
+    ("gpt", "openai", "OpenAI"),
+    ("gemini", "google", "Google"),
+    ("kimi", "kimi", "Kimi"),
+    ("muse", "meta", "Meta"),
+    ("qwen", "alibaba", "Alibaba"),
+    ("grok", "spacexai", "SpaceXAI"),
+    ("deepseek", "deepseek", "DeepSeek"),
+    ("minimax", "minimax", "MiniMax"),
+    ("mistral", "mistral", "Mistral"),
+    ("glm", "zai", "Z AI"),
+    ("solar", "upstage", "Upstage"),
+)
+
+LAB_LABELS = {key: label for _prefix, key, label in LAB_PREFIXES}
+LAB_LABELS["other"] = "Прочие"
+
+CHART_METRICS = (
+    ("personal", "Итоговый балл", "ext_personal"),
+    ("coding", "Программирование", "ext_coding"),
+    ("knowledge", "Деловые задачи", "ext_knowledge"),
+    ("general", "Знания и точность", "ext_general"),
+)
+
+CHART_TOP_N = 12
+
+
+def lab_key_for_name(name: str | None) -> str:
+    """Ключ лаборатории по префиксу имени модели; неизвестные — «other»."""
+    lowered = (name or "").strip().lower()
+    for prefix, key, _label in LAB_PREFIXES:
+        if lowered.startswith(prefix):
+            return key
+    return "other"
+
+
+def _median(values: list[float]) -> float:
+    ordered = sorted(values)
+    n = len(ordered)
+    mid = n // 2
+    if n % 2:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2
+
+
+def charts_context(pool: list[dict]) -> dict | None:
+    """Столбцы top-12 по каждой метрике + scatter (None — пул пуст)."""
+    if not pool:
+        return None
+    metrics = []
+    for key, label, field in CHART_METRICS:
+        candidates = [m for m in pool if m.get(field) is not None]
+        ordered = sorted(
+            candidates,
+            key=lambda m: (-float(m[field]), m.get("rank") or 0, m["id"]),
+        )[:CHART_TOP_N]
+        bars = []
+        for m in ordered:
+            value = float(m[field])
+            clipped = min(100.0, max(0.0, value))
+            bars.append(
+                {
+                    "id": m["id"],
+                    "name": m.get("name") or m["id"],
+                    "value": value,
+                    "value_int": int(round(clipped)),
+                    "height": round(clipped, 2),
+                    "score_text": format_external_score(value),
+                    "lab": lab_key_for_name(m.get("name") or m["id"]),
+                    "frozen": bool(m.get("ext_frozen")),
+                }
+            )
+        metrics.append({"key": key, "label": label, "bars": bars})
+    return {"metrics": metrics, "scatter": scatter_context(pool)}
+
+
+def scatter_context(pool: list[dict]) -> dict | None:
+    """Scatter «балл vs цена» (SVG-строка) или None без единой цены."""
+    points: list[dict] = []
+    for m in pool:
+        price = m.get("ext_price")
+        personal = m.get("ext_personal")
+        if price is None or personal is None:
+            continue
+        price = float(price)
+        if price <= 0:
+            continue
+        points.append(
+            {
+                "id": m["id"],
+                "name": m.get("name") or m["id"],
+                "price": price,
+                "personal": float(personal),
+                "lab": lab_key_for_name(m.get("name") or m["id"]),
+                "frozen": bool(m.get("ext_frozen")),
+            }
+        )
+    if not points:
+        return None
+
+    # Pareto-фронтир: по возрастанию цены running-max балла (строго);
+    # внутри одной цены фронтом может быть только лучшая точка группы.
+    by_price = sorted(points, key=lambda p: (p["price"], -p["personal"], p["id"]))
+    frontier_ids = set()
+    run_max = None
+    idx = 0
+    while idx < len(by_price):
+        j = idx
+        while j < len(by_price) and by_price[j]["price"] == by_price[idx]["price"]:
+            j += 1
+        group = by_price[idx:j]
+        best = max(p["personal"] for p in group)
+        if run_max is None or best > run_max:
+            frontier_ids.update(p["id"] for p in group if p["personal"] == best)
+            run_max = best
+        idx = j
+
+    med_price = _median([p["price"] for p in points])
+    med_personal = _median([p["personal"] for p in points])
+    leader = sorted(points, key=lambda p: (-p["personal"], p["id"]))[0]
+    labelled_ids = frontier_ids | {leader["id"]}
+
+    lo_log = math.floor(math.log10(min(p["price"] for p in points)))
+    hi_log = math.ceil(math.log10(max(p["price"] for p in points)))
+    if hi_log <= lo_log:
+        hi_log = lo_log + 1
+    y_max = max(10, math.ceil(max(p["personal"] for p in points) / 10) * 10)
+
+    width, height = 1000, 600
+    left, right, top, bottom = 64, 20, 18, 52
+    plot_w = width - left - right
+    plot_h = height - top - bottom
+
+    def x_of(price: float) -> float:
+        return left + plot_w * (math.log10(price) - lo_log) / (hi_log - lo_log)
+
+    def y_of(personal: float) -> float:
+        return top + plot_h * (1 - personal / y_max)
+
+    qx1, qy1 = x_of(med_price), y_of(med_personal)
+    parts = [
+        f'<svg class="aa-scatter-svg" viewBox="0 0 {width} {height}" '
+        f'role="img" aria-label="Scatter итогового балла к цене: '
+        f'{len(points)} моделей с известной ценой">'
+    ]
+    parts.append(
+        f'<rect class="scatter-quadrant" x="{left:.1f}" y="{top:.1f}" '
+        f'width="{qx1 - left:.1f}" height="{qy1 - top:.1f}"/>'
+    )
+    for tick in range(0, int(y_max) + 1, 10):
+        y = y_of(tick)
+        parts.append(
+            f'<line class="scatter-grid" x1="{left}" y1="{y:.1f}" '
+            f'x2="{width - right}" y2="{y:.1f}"/>'
+            f'<text class="scatter-tick" x="{left - 10:.1f}" y="{y + 4:.1f}" '
+            f'text-anchor="end">{tick}</text>'
+        )
+    for k in range(int(lo_log), int(hi_log) + 1):
+        x = x_of(10**k) if k != 0 else x_of(1.0)
+        label = f"${10**k:g}"
+        parts.append(
+            f'<text class="scatter-tick" x="{x:.1f}" y="{height - bottom + 24:.1f}" '
+            f'text-anchor="middle">{html.escape(label)}</text>'
+        )
+    frontier_points = [p for p in by_price if p["id"] in frontier_ids]
+    if len(frontier_points) >= 2:
+        line = " ".join(
+            f"{x_of(p['price']):.1f},{y_of(p['personal']):.1f}"
+            for p in frontier_points
+        )
+        parts.append(f'<polyline class="scatter-pareto" points="{line}"/>')
+    # Подписи: вертикальный стаггеринг, чтобы плотные точки фронта не
+    # печатали текст друг на друге (минимум 18px между строками).
+    labelled = sorted(
+        (p for p in points if p["id"] in labelled_ids),
+        key=lambda p: (y_of(p["personal"]), x_of(p["price"])),
+    )
+    label_pos: dict[str, float] = {}
+    prev_y = None
+    for p in labelled:
+        ly = max(top + 6, y_of(p["personal"]) - 10)
+        if prev_y is not None and ly < prev_y + 18:
+            ly = prev_y + 18
+        label_pos[p["id"]] = ly
+        prev_y = ly
+    next_y = None
+    for p in reversed(labelled):
+        ly = label_pos[p["id"]]
+        if next_y is not None and ly > next_y - 18:
+            ly = next_y - 18
+        label_pos[p["id"]] = ly
+        next_y = ly
+    for p in points:
+        cx, cy = x_of(p["price"]), y_of(p["personal"])
+        caption = (
+            f"{p['name']} — балл {format_external_score(p['personal'])}, "
+            f"цена {format_price(p['price'])} за 1M токенов"
+            + (" · Ушла из AA" if p["frozen"] else "")
+        )
+        frozen_attr = ' data-frozen="1"' if p["frozen"] else ""
+        parts.append(
+            f'<a href="/model/{html.escape(p["id"], quote=True)}" '
+            f'data-finish-id="{html.escape(p["id"], quote=True)}"'
+            f'{frozen_attr} aria-label="{html.escape(caption, quote=True)}">'
+            f'<title>{html.escape(caption)}</title>'
+            f'<circle class="scatter-dot" cx="{cx:.1f}" cy="{cy:.1f}" r="7" '
+            f'style="--lab:var(--lab-{p["lab"]})"/></a>'
+        )
+        if p["id"] in labelled_ids:
+            anchor = "end" if cx > left + plot_w * 0.82 else "start"
+            dx = -12 if anchor == "end" else 12
+            parts.append(
+                f'<text class="scatter-label" x="{cx + dx:.1f}" y="{label_pos[p["id"]]:.1f}" '
+                f'text-anchor="{anchor}">{html.escape(p["name"])}</text>'
+            )
+    parts.append(
+        f'<text class="scatter-axis-title" x="{left + plot_w / 2:.1f}" '
+        f'y="{height - 8:.1f}" text-anchor="middle">'
+        f'Цена за 1M токенов (USD, логарифмическая шкала)</text>'
+    )
+    parts.append(
+        f'<text class="scatter-axis-title" transform="rotate(-90 20 {height / 2:.1f})" '
+        f'x="20" y="{height / 2:.1f}" text-anchor="middle">Итоговый балл</text>'
+    )
+    parts.append("</svg>")
+
+    labs_seen = []
+    for p in sorted(points, key=lambda p: (-p["personal"], p["id"])):
+        if p["lab"] not in labs_seen:
+            labs_seen.append(p["lab"])
+    return {
+        "svg": "".join(parts),
+        "count": len(points),
+        "frontier_count": len(frontier_ids),
+        "labs": [
+            {"key": key, "label": LAB_LABELS.get(key, key)} for key in labs_seen
+        ],
+        "sr_text": (
+            f"Scatter: {len(points)} моделей с ценой от "
+            f"{format_price(min(p['price'] for p in points))} до "
+            f"{format_price(max(p['price'] for p in points))} за 1M токенов; "
+            f"балл от {format_external_score(min(p['personal'] for p in points))} "
+            f"до {format_external_score(max(p['personal'] for p in points))}"
+        ),
     }
 
 
@@ -805,31 +998,36 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
       </div>
     </div>
   </section>
-  {% if finish.strip %}
-  <div class="finish-strip-sentinel" aria-hidden="true"></div>
-  <figure class="finish-strip-figure" data-strip-figure>
-    <div class="finish-strip-head">
-      <figcaption>Итоговые баллы · {{ finish.strip.count_label }}</figcaption>
-      <label class="finish-strip-select-label">На ленте
-        <select data-strip-select aria-label="Модель на ленте" aria-describedby="finish-strip-summary">
-          <option value="">Выберите модель</option>
-          {% for mk in finish.strip.marks %}<option value="{{ mk.id }}">{{ '%02d' % mk.place }} · {{ mk.name }} · {{ mk.score_text }}</option>{% endfor %}
-        </select>
-      </label>
+  {% if finish.charts %}
+  <figure class="aa-chart-figure" data-charts-figure>
+    <div class="aa-chart-head">
+      <figcaption>Итоговые баллы · top-12</figcaption>
+      <div class="aa-chart-switch" role="group" aria-label="Метрика диаграммы">
+        {% for metric in finish.charts.metrics %}<button type="button" class="aa-chart-metric-btn{% if loop.first %} is-active{% endif %}" data-chart-metric="{{ metric.key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ metric.label }}</button>{% endfor %}
+      </div>
     </div>
-    <div class="finish-strip" style="--count: {{ finish.strip.count }}" aria-hidden="true">
-      <b class="finish-diamond" style="left: {{ finish.strip.diamond_x }}%"></b>
-      <span class="finish-strip-cursor" data-strip-cursor hidden></span>
-      {% for mk in finish.strip.marks %}<i data-finish-id="{{ mk.id }}" data-name="{{ mk.name }}" data-place="{{ mk.place }}" data-score="{{ mk.score_text }}" data-frozen="{{ '1' if mk.frozen else '0' }}"{% if mk.leader %} data-leader="1"{% endif %} style="--x: {{ mk.x }}%; --y: {{ mk.y }}px; left: var(--x); top: var(--y)"></i>{% endfor %}
+    {% for metric in finish.charts.metrics %}
+    <div class="aa-bars" data-chart-set="{{ metric.key }}"{% if not loop.first %} hidden{% endif %}>
+      {% for b in metric.bars %}<div class="aa-col"><div class="aa-barwrap"><a class="aa-bar{% if b.frozen %} is-frozen{% endif %}" href="/model/{{ b.id }}" data-finish-id="{{ b.id }}" data-name="{{ b.name }}" data-score="{{ b.score_text }}" data-frozen="{{ '1' if b.frozen else '0' }}" style="--h: {{ b.height }}%; --lab: var(--lab-{{ b.lab }}); --lab-ink: var(--lab-{{ b.lab }}-ink)" aria-label="{{ b.name }} — {{ metric.label | lower }}: {{ b.score_text }} из 100{% if b.frozen %} · Ушла из AA{% endif %}" title="{{ b.name }} — {{ b.score_text }} из 100{% if b.frozen %} · Ушла из AA{% endif %}"><span class="aa-bar-value">{{ b.value_int }}</span></a></div><span class="aa-bar-name"><span>{{ b.name }}</span></span></div>{% endfor %}
     </div>
-    <div class="finish-strip-axisrow"><span class="finish-strip-axislabel">{{ finish.strip.axis_label }}</span><span class="finish-strip-order">Сверху вниз — по месту</span></div>
-    <div class="finish-strip-label"><span>{{ finish.strip.lo }}</span><span>{{ finish.strip.mid }}</span><span>{{ finish.strip.hi }}</span></div>
-    <div class="finish-strip-caption">{{ finish.strip.caption }}</div>
-    <div class="finish-strip-info" data-strip-info>Наведите на метку или выберите модель</div>
-    <div class="finish-strip-tip" data-strip-tip hidden></div>
-    <span class="visually-hidden" id="finish-strip-summary">{{ finish.strip.sr_text }}</span>
-    <div class="visually-hidden" role="status" aria-live="polite" data-strip-status></div>
+    {% endfor %}
+    <p class="aa-chart-caption">Столбец — модель: число внутри — балл выбранной метрики, цвет — лаборатория. Нажмите, чтобы открыть страницу модели.</p>
   </figure>
+  {% if finish.charts.scatter %}
+  <figure class="aa-chart-figure" data-scatter-figure>
+    <div class="aa-chart-head">
+      <figcaption>Итоговый балл vs цена · {{ finish.charts.scatter.count }} моделей с ценой</figcaption>
+    </div>
+    <div class="aa-scatter-legend">
+      <span class="aa-scatter-legend-item"><i class="swatch-quadrant" aria-hidden="true"></i>Лучшее соотношение (выше медианного балла и дешевле медианной цены)</span>
+      <span class="aa-scatter-legend-item"><i class="swatch-pareto" aria-hidden="true"></i>Pareto-фронтир</span>
+      {% for lab in finish.charts.scatter.labs %}<span class="aa-scatter-legend-item"><i class="dot" style="--lab: var(--lab-{{ lab.key }})" aria-hidden="true"></i>{{ lab.label }}</span>{% endfor %}
+    </div>
+    {{ finish.charts.scatter.svg | safe }}
+    <span class="visually-hidden">{{ finish.charts.scatter.sr_text }}</span>
+    <p class="aa-chart-caption">Точка — модель с известной blended-ценой за 1M токенов; дороже по оси X — цена выше. Пунктир — Pareto-фронтир: дальше вверх только за большую цену.</p>
+  </figure>
+  {% endif %}
   {% endif %}
   {% endif %}
 

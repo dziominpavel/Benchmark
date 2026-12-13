@@ -1132,6 +1132,122 @@ def test_rating_price_column_and_sort():
     print("rating price column and sort: OK")
 
 
+def test_aa_style_charts_context():
+    """AA-диаграммы: лаборатория по префиксу, top-12 с ничьей, Pareto/None."""
+    assert server.lab_key_for_name("Claude Fable 5.2") == "anthropic"
+    assert server.lab_key_for_name("GPT-6.3 Astra") == "openai"
+    assert server.lab_key_for_name("gemini 4 neon") == "google"
+    assert server.lab_key_for_name("Kimi K3.1 Pro") == "kimi"
+    assert server.lab_key_for_name("Muse Wonder Full") == "meta"
+    assert server.lab_key_for_name("Qwen4 Max") == "alibaba"
+    assert server.lab_key_for_name("Grok 4.7") == "spacexai"
+    assert server.lab_key_for_name("DeepSeek V4.1 Flash") == "deepseek"
+    assert server.lab_key_for_name("MiniMax-M4") == "minimax"
+    assert server.lab_key_for_name("Mistral Small 4") == "mistral"
+    assert server.lab_key_for_name("GLM-5.3-Flash") == "zai"
+    assert server.lab_key_for_name("Solar Pro 4") == "upstage"
+    assert server.lab_key_for_name("Apodex 1.1") == "other"
+    assert server.lab_key_for_name(None) == "other"
+
+    def row(mid, name, rank, personal, coding=None, price=None, frozen=False):
+        return {
+            "id": mid,
+            "name": name,
+            "rank": rank,
+            "ext_personal": personal,
+            "ext_coding": personal if coding is None else coding,
+            "ext_knowledge": personal,
+            "ext_general": personal,
+            "ext_price": price,
+            "ext_frozen": frozen,
+        }
+
+    # 14 моделей: 12-е и 13-е по personal равны — решает место (rank)
+    pool = [
+        row(f"m{i:02d}", f"Model {i:02d}", i + 1, 100.0 - i)
+        for i in range(14)
+    ]
+    pool[11]["ext_personal"] = 50.0  # rank 12
+    pool[12]["ext_personal"] = 50.0  # rank 13, та же personal
+    pool[13]["ext_personal"] = 49.0
+    pool[0]["ext_coding"] = 1.0  # coding-топ не совпадает с personal-топом
+    pool[5]["ext_frozen"] = True
+    pool[13]["ext_coding"] = 100.0
+    charts = server.charts_context(pool)
+    assert charts is not None
+    assert [m["key"] for m in charts["metrics"]] == [
+        "personal", "coding", "knowledge", "general",
+    ]
+    personal_bars = charts["metrics"][0]["bars"]
+    assert len(personal_bars) == 12
+    assert personal_bars[11]["id"] == "m11", "ничья на границе: меньшее место"
+    assert all(b["id"] != "m12" for b in personal_bars)
+    assert personal_bars[0]["value_int"] == 100
+    assert personal_bars[0]["height"] == 100.0
+    assert personal_bars[5]["frozen"] is True, "замороженная модель в барах"
+    coding_bars = charts["metrics"][1]["bars"]
+    assert coding_bars[0]["id"] == "m13", "coding-топ пересчитан по категории"
+    assert charts["scatter"] is None, "без цен scatter отсутствует"
+
+    # Scatter: A дешёвая слабая, B средняя сильная, C дорогая сильнейшая,
+    # D дорогая но слабее B — фронт A, B, C; D не подписана
+    priced = [
+        row("a", "Alpha Cheap", 3, 30.0, price=0.1),
+        row("b", "Beta Mid", 2, 50.0, price=1.0, frozen=True),
+        row("c", "Gamma Top", 1, 60.0, price=10.0),
+        row("d", "Delta Dom", 4, 40.0, price=20.0),
+        row("e", "Epsilon NoPrice", 5, 55.0),
+    ]
+    scatter = server.scatter_context(priced)
+    assert scatter is not None
+    assert scatter["count"] == 4, "модель без цены не попадает в scatter"
+    assert scatter["frontier_count"] == 3
+    labels = re.findall(r'class="scatter-label"[^>]*>([^<]+)</text>', scatter["svg"])
+    assert "Alpha Cheap" in labels and "Beta Mid" in labels
+    assert "Gamma Top" in labels, "лидер по баллу подписан"
+    assert "Delta Dom" not in labels, "доминируемая точка не подписана"
+    assert 'class="scatter-quadrant"' in scatter["svg"]
+    assert 'class="scatter-pareto"' in scatter["svg"]
+    assert 'data-finish-id="b"' in scatter["svg"]
+    assert 'data-frozen="1"' in scatter["svg"], "замороженная точка помечена"
+    assert "Ушла из AA" in scatter["svg"]
+    assert server.scatter_context([row("x", "No Price", 1, 10.0)]) is None
+    print("aa-style charts context: OK")
+
+
+def test_aa_style_home_page():
+    """Главная: столбцы AA-стиля без ленты; scatter только при ценах."""
+    with _temp_storage() as paths:
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        html = client.get("/").get_data(as_text=True)
+        assert "data-strip-figure" not in html, "ленты фотофиниша нет"
+        assert "finish-strip" not in html
+        assert 'data-chart-set="personal"' in html
+        assert 'data-chart-metric="coding"' in html
+        assert 'data-chart-metric="general"' in html
+        assert 'class="aa-bar' in html, "столбцы рендерятся"
+        assert 'href="/model/alpha"' in html
+        assert "data-scatter-figure" not in html, "без цен scatter нет"
+        assert "Итоговый балл vs цена" not in html
+
+        snap = json.loads(_snapshot_fixture())
+        snap["models"]["alpha"]["pricing"] = {
+            "input": 2.0, "output": 10.0, "cache_discount": 95,
+        }
+        snap["models"]["beta"]["pricing"] = {
+            "input": 0.3, "output": 1.2, "cache_discount": 98,
+        }
+        _write(paths["snapshot"], json.dumps(snap, ensure_ascii=False))
+        data_cache.clear()
+        html = client.get("/").get_data(as_text=True)
+        assert "data-scatter-figure" in html, "с ценами scatter появляется"
+        assert 'class="scatter-quadrant"' in html
+        assert 'data-finish-id="alpha"' in html
+        assert "Итоговый балл vs цена · 2 моделей с ценой" in html
+    print("aa-style home page: OK")
+
+
 def test_board_pagination():
     """Пагинация главной доски: 50/страница после выборки, сквозные места,
     зажим вне диапазона, сброс сортировкой, экспорт полон от страницы."""
@@ -1217,5 +1333,7 @@ if __name__ == "__main__":
     test_wave5_chart_links()
     test_compare_icon_button()
     test_rating_price_column_and_sort()
+    test_aa_style_charts_context()
+    test_aa_style_home_page()
     test_board_pagination()
     print("\nALL DATA CACHE TESTS PASSED")
