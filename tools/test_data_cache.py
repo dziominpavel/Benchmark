@@ -451,6 +451,28 @@ def test_routes_smoke():
             "Знания и точность",
         ):
             assert label in method_html, f"нет «{label}» на странице методики"
+        # Разделы стека, исключений и цены (methodology-stack-price-notes)
+        for anchor in ("method-stack", "method-excluded", "method-price"):
+            assert f'id="{anchor}"' in method_html, f"нет якоря #{anchor} на странице методики"
+        for phrase in (
+            "Почему Personal, а не официальный AA Index",
+            "стек владельца: программирование получает 60 из 100",
+            "Мобильная разработка",
+            "Android, Kotlin, Java",
+            "Java, Spring, PostgreSQL, веб-приложения",
+            "Desktop-приложения под Windows",
+            "Science — целиком",
+            "Terminal-Bench-Science 15% и CritPt v2 10%",
+            "HLE-Diamond внутри General",
+            "Вес 0 — не значит «не влияет совсем»",
+            "Цена: blended за 1M токенов",
+            "DeepSeek V4.1 Flash 1017",
+            "blended $0.1842 за 1M",
+            "blended $1.4700 за 1M",
+            "70% токенов — кэш-хиты",
+            "не равна стоимости решённой задачи",
+        ):
+            assert phrase in method_html, f"нет фразы «{phrase}» на странице методики"
         assert client.get("/stats").status_code == 404, "страница аналитики удалена"
         assert client.get("/history").status_code == 404, "страница истории удалена"
         assert client.get("/history/results").status_code == 404
@@ -803,6 +825,18 @@ def test_wave3_rating_search_sort():
         assert "sort-arrow" in html
         assert 'id="verdictForm"' not in html, "формы вердикта на главной нет"
         assert "Как считается итоговый балл" in html, "нет блока про итоговый балл"
+        # Краткие абзацы стека, исключений и цены со ссылками на методику
+        for frag in ("method-stack", "method-excluded", "method-price"):
+            assert f'href="/methodology#{frag}"' in html, f"нет ссылки на #{frag} в блоке"
+        for phrase in (
+            "стек владельца",
+            "Science целиком",
+            "HLE-Diamond внутри General",
+            "условная list price",
+            "не самая объективная оценка реальных трат",
+            "не стоимость задачи в контуре владельца",
+        ):
+            assert phrase in html, f"нет фразы «{phrase}» в блоке «Как считается»"
     print("wave3 rating search and sort: OK")
 
 
@@ -1202,10 +1236,11 @@ def test_aa_style_charts_context():
     assert scatter is not None
     assert scatter["count"] == 4, "модель без цены не попадает в scatter"
     assert scatter["frontier_count"] == 3
-    labels = re.findall(r'class="scatter-label"[^>]*>([^<]+)</text>', scatter["svg"])
-    assert "Alpha Cheap" in labels and "Beta Mid" in labels
-    assert "Gamma Top" in labels, "лидер по баллу подписан"
-    assert "Delta Dom" not in labels, "доминируемая точка не подписана"
+    assert 'class="scatter-label"' not in scatter["svg"], "постоянных подписей точек нет"
+    assert 'data-name="Beta Mid"' in scatter["svg"]
+    assert 'data-score="50.0"' in scatter["svg"]
+    assert 'data-price="$1.00"' in scatter["svg"]
+    assert 'data-lab-label="' in scatter["svg"]
     assert 'class="scatter-quadrant"' in scatter["svg"]
     assert 'class="scatter-pareto"' in scatter["svg"]
     assert 'data-finish-id="b"' in scatter["svg"]
@@ -1243,6 +1278,8 @@ def test_aa_style_home_page():
         html = client.get("/").get_data(as_text=True)
         assert "data-scatter-figure" in html, "с ценами scatter появляется"
         assert 'class="scatter-quadrant"' in html
+        assert 'data-scatter-tip' in html, "контейнер тултипа scatter есть"
+        assert 'class="scatter-label"' not in html, "постоянных подписей точек нет"
         assert 'data-finish-id="alpha"' in html
         assert "Итоговый балл vs цена · 2 моделей с ценой" in html
     print("aa-style home page: OK")
@@ -1309,6 +1346,27 @@ def test_board_pagination():
     print("board pagination: OK")
 
 
+def test_mobile_rating_card_grid():
+    """Мобильная карточка строки (change fix-mobile-leaderboard-grid):
+    четыре равные колонки, цена явно в строке 2 / колонке 4, балл в
+    колонке 4 строки 1, текст названия не выходит за блок."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        css = client.get("/static/css/console.css").get_data(as_text=True)
+        assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css, (
+            "мобильная сетка строки — не четыре равные колонки")
+        assert "grid-template-columns: repeat(3, minmax(0, 1fr))" not in css, (
+            "старая трёхколоночная сетка снова появилась")
+        assert ".rating-card td.personal-cell { grid-column: 4;" in css, (
+            "итоговый балл не в колонке 4 мобильной карточки")
+        assert ".rating-card td.num-cell:nth-child(7) { grid-column: 4; white-space: normal; overflow-wrap: anywhere; }" in css, (
+            "цена не размещена явно в мобильной сетке")
+        assert ".rating-card td.model-cell .edit-link { overflow-wrap: anywhere; }" in css, (
+            "название модели может выйти за блок на мобильной ширине")
+    print("mobile rating card grid: OK")
+
+
 if __name__ == "__main__":
     test_key_changes_per_file()
     test_data_key_external_digest()
@@ -1336,4 +1394,5 @@ if __name__ == "__main__":
     test_aa_style_charts_context()
     test_aa_style_home_page()
     test_board_pagination()
+    test_mobile_rating_card_grid()
     print("\nALL DATA CACHE TESTS PASSED")

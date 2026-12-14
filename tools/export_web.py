@@ -58,9 +58,11 @@ _ATTR_RE = re.compile(r'(?P<attr>href|src|action)="(?P<value>/[^"]*)"')
 _MIRROR_ASSETS = (
     "static/css/console.css",
     "static/js/theme.js",
+    "static/js/client-prefs.js",
     "static/js/mirror.js",
     "static/js/filter-panel.js",
     "static/js/finish.js",
+    "static/js/offers.js",
 )
 _ROOT_URL_IN_ASSET_RE = re.compile(
     r"""(?:
@@ -98,6 +100,7 @@ def build_url_map(model_ids: list[str]) -> dict:
     pages = {
         "/": "index.html",
         "/methodology": "methodology/index.html",
+        "/offers": "offers/index.html",
     }
     for mid in model_ids:
         pages[f"/model/{mid}"] = f"model/{mid}/index.html"
@@ -336,8 +339,15 @@ def check_output(out_root: Path, catalog_depth: int) -> list[str]:
     return errors
 
 
-# Внешние href, разрешённые в слепке: документальные ссылки на первоисточник AA.
-_EXTERNAL_LINK_HOSTS = ("artificialanalysis.ai",)
+# Внешние href — только навигация (не ресурсы): методология AA и страницы
+# провайдеров со страницы предложений.
+_EXTERNAL_LINK_HOSTS = (
+    "artificialanalysis.ai",
+    "vercel.com",
+    "openrouter.ai",
+    "cursor.com",
+    "docs.devin.ai",
+)
 
 
 def _check_file(html: str, out_file: str, out_root: Path, catalog_href: str,
@@ -458,6 +468,7 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
         _write(f"model/{mid}/index.html", _fetch(client, f"/model/{mid}"))
 
     _write("methodology/index.html", _fetch(client, "/methodology"))
+    _write("offers/index.html", _fetch(client, "/offers"))
 
     errors = check_output(out_root, args.catalog_depth)
     if errors:

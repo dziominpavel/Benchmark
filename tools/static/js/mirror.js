@@ -225,6 +225,68 @@
       }
     }
 
+    // Локальные настройки слепка (client-prefs.js): скрытые модели.
+    // Множество обрезается до строк текущей доски: id удалённых моделей
+    // не попадают ни в таблицу, ни в панель, а при следующей записи
+    // префов вычищаются и из хранилища.
+    const prefsApi = window.BenchmarkPrefs || null;
+    const hiddenIds = new Set(prefsApi ? prefsApi.getHidden() : []);
+    for (const mid of [...hiddenIds]) {
+      if (!rowsById.has(mid)) hiddenIds.delete(mid);
+    }
+    const settingsRoot = document.querySelector("[data-client-settings]");
+    const settingsToggle = settingsRoot
+      ? settingsRoot.querySelector("[data-settings-toggle]")
+      : null;
+    const settingsPanel = settingsRoot
+      ? settingsRoot.querySelector("[data-settings-panel]")
+      : null;
+    const hiddenListEl = settingsRoot
+      ? settingsRoot.querySelector("[data-hidden-list]")
+      : null;
+    const hiddenEmptyEl = settingsRoot
+      ? settingsRoot.querySelector("[data-hidden-empty]")
+      : null;
+    const hiddenCountEl = settingsRoot
+      ? settingsRoot.querySelector("[data-hidden-count]")
+      : null;
+    const prefsStatusEl = settingsRoot
+      ? settingsRoot.querySelector("[data-prefs-status]")
+      : null;
+
+    function saveHidden() {
+      // Записывается уже обрезанное множество: устаревшие id вычищаются.
+      if (prefsApi) prefsApi.setHidden([...hiddenIds]);
+    }
+
+    function renderHiddenPanel() {
+      if (!settingsRoot) return;
+      if (hiddenCountEl) {
+        hiddenCountEl.textContent = hiddenIds.size
+          ? "(" + hiddenIds.size + ")"
+          : "";
+        hiddenCountEl.hidden = !hiddenIds.size;
+      }
+      if (hiddenEmptyEl) hiddenEmptyEl.hidden = hiddenIds.size > 0;
+      if (!hiddenListEl) return;
+      hiddenListEl.textContent = "";
+      for (const mid of orderIds([...hiddenIds], state())) {
+        const li = document.createElement("li");
+        li.className = "client-settings-item";
+        const name = document.createElement("span");
+        name.className = "client-settings-name";
+        name.textContent = modelName(mid);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-secondary btn-sm";
+        btn.dataset.restoreModel = mid;
+        btn.textContent = "Вернуть";
+        btn.setAttribute("aria-label", "Вернуть модель " + modelName(mid));
+        li.append(name, btn);
+        hiddenListEl.appendChild(li);
+      }
+    }
+
     // Сортировка — read-only: состояние живёт в адресе, как в консоли.
     const urlParams = new URLSearchParams(location.search);
     let sortKey = (urlParams.get("sort") || "").toLowerCase();
@@ -364,8 +426,10 @@
 
       // Срез страницы — после поиска и сортировки; счётчик — по полной
       // выборке совпадений, не по странице.
-      const matchedIds = ids.filter((mid) =>
-        matchesSearch(rowsById.get(mid).dataset.search || "", st.q)
+      const matchedIds = ids.filter(
+        (mid) =>
+          !hiddenIds.has(mid) &&
+          matchesSearch(rowsById.get(mid).dataset.search || "", st.q)
       );
       const totalPages = Math.max(
         1, Math.ceil(matchedIds.length / BOARD_PAGE_SIZE)
@@ -392,13 +456,21 @@
       if (!ids.length) {
         message = "Нет оценённых моделей.";
       } else if (!visible) {
-        message = st.q
-          ? "Ничего не найдено по запросу «" + st.qRaw + "». Сбросьте поиск, чтобы увидеть список."
-          : "Нет оценённых моделей.";
+        if (st.q) {
+          message =
+            "Ничего не найдено по запросу «" +
+            st.qRaw +
+            "». Сбросьте поиск, чтобы увидеть список.";
+        } else if (hiddenIds.size) {
+          message = "Все модели скрыты. Вернуть их можно в настройках.";
+        } else {
+          message = "Нет оценённых моделей.";
+        }
       }
       setShown(card.querySelector(".table-wrap"), !message);
       setShown(empty, Boolean(message));
       if (message) empty.textContent = message;
+      renderHiddenPanel();
     }
 
     let qTimer = null;
@@ -415,8 +487,10 @@
       const st = state();
       const numOrNull = (value) => (typeof value === "number" ? value : null);
       const rows = orderIds([...rowsById.keys()], st)
-        .filter((mid) =>
-          matchesSearch(rowsById.get(mid).dataset.search || "", st.q)
+        .filter(
+          (mid) =>
+            !hiddenIds.has(mid) &&
+            matchesSearch(rowsById.get(mid).dataset.search || "", st.q)
         )
         .map((mid) => {
           const info = MODELS[mid] || {};
@@ -497,6 +571,20 @@
     };
 
     card.addEventListener("click", (event) => {
+      const hideBtn = event.target.closest("[data-hide-model]");
+      if (hideBtn) {
+        event.preventDefault();
+        const mid = hideBtn.dataset.hideModel;
+        if (mid && rowsById.has(mid) && !hiddenIds.has(mid)) {
+          hiddenIds.add(mid);
+          saveHidden();
+          if (prefsStatusEl)
+            prefsStatusEl.textContent = "Модель скрыта. Вернуть можно в настройках.";
+          apply();
+          if (settingsToggle) settingsToggle.focus();
+        }
+        return;
+      }
       const pageLink = event.target.closest(
         "[data-board-pagination] a[data-board-page-link]"
       );
@@ -527,6 +615,49 @@
         exportRating(button.dataset.format);
       }
     });
+
+    // Панель локальных настроек: скрытые модели и их возврат.
+    if (settingsRoot) {
+      settingsRoot.addEventListener("click", (event) => {
+        if (event.target.closest("[data-settings-toggle]")) {
+          if (settingsPanel) {
+            const willOpen = settingsPanel.hidden;
+            settingsPanel.hidden = !willOpen;
+            if (settingsToggle)
+              settingsToggle.setAttribute("aria-expanded", String(willOpen));
+          }
+          return;
+        }
+        const restoreBtn = event.target.closest("[data-restore-model]");
+        if (restoreBtn) {
+          const mid = restoreBtn.dataset.restoreModel;
+          if (mid && hiddenIds.has(mid)) {
+            hiddenIds.delete(mid);
+            saveHidden();
+            if (prefsStatusEl)
+              prefsStatusEl.textContent = "Модель возвращена в рейтинг.";
+            apply();
+            if (settingsToggle) settingsToggle.focus();
+          }
+          return;
+        }
+        if (event.target.closest("[data-show-all-hidden]")) {
+          hiddenIds.clear();
+          saveHidden();
+          if (prefsStatusEl)
+            prefsStatusEl.textContent = "Все скрытые модели возвращены.";
+          apply();
+          return;
+        }
+        if (event.target.closest("[data-reset-prefs]")) {
+          hiddenIds.clear();
+          if (prefsApi) prefsApi.reset();
+          else saveHidden();
+          if (prefsStatusEl) prefsStatusEl.textContent = "Настройки сброшены.";
+          apply();
+        }
+      });
+    }
 
     // Живой поиск: локальная фильтрация без сервера, как `data-live-input`
     // консоли. Перерисовка отложена, чтобы не дёргать DOM на каждый символ.

@@ -43,6 +43,96 @@
     });
     var activeId = null;
 
+    /* Всплывающая карточка точки scatter: имя, балл, цена, лаборатория */
+    var scatterFig = page.querySelector("[data-scatter-figure]");
+    var tip = scatterFig ? scatterFig.querySelector("[data-scatter-tip]") : null;
+    var scatterSvg = scatterFig ? scatterFig.querySelector(".aa-scatter-svg") : null;
+    var tipLink = null;
+    var tipTimer = null;
+
+    function tipRow(label, value) {
+      var row = document.createElement("div");
+      row.className = "aa-tip-row";
+      var s = document.createElement("span");
+      s.textContent = label;
+      var b = document.createElement("b");
+      b.textContent = value;
+      row.append(s, b);
+      return row;
+    }
+
+    function showTip(link) {
+      if (!tip || !scatterSvg || !link || !link.dataset.name) return;
+      if (tipTimer) { clearTimeout(tipTimer); tipTimer = null; }
+      tipLink = link;
+      tip.textContent = "";
+      var name = document.createElement("div");
+      name.className = "aa-tip-name";
+      name.textContent = link.dataset.name;
+      tip.appendChild(name);
+      var labRow = document.createElement("div");
+      labRow.className = "aa-tip-row";
+      var labSpan = document.createElement("span");
+      labSpan.className = "aa-tip-lab";
+      labSpan.appendChild(document.createElement("i"));
+      labSpan.appendChild(document.createTextNode(link.dataset.labLabel || "Прочие"));
+      labRow.appendChild(labSpan);
+      tip.appendChild(labRow);
+      tip.appendChild(tipRow("Итоговый балл", link.dataset.score || ""));
+      tip.appendChild(tipRow("Цена за 1M токенов", link.dataset.price || ""));
+      if (link.dataset.frozen === "1") {
+        var frozen = document.createElement("div");
+        frozen.className = "aa-tip-frozen";
+        frozen.textContent = "Ушла из AA";
+        tip.appendChild(frozen);
+      }
+      var circle = link.querySelector(".scatter-dot");
+      if (!circle) return;
+      var sr = scatterSvg.getBoundingClientRect();
+      var fr = scatterFig.getBoundingClientRect();
+      var cx = parseFloat(circle.getAttribute("cx")) || 0;
+      var cy = parseFloat(circle.getAttribute("cy")) || 0;
+      var x = sr.left - fr.left + (cx / 1000) * sr.width;
+      var y = sr.top - fr.top + (cy / 600) * sr.height;
+      var half = 105;
+      x = Math.min(Math.max(x, half), Math.max(half, fr.width - half));
+      tip.style.left = x + "px";
+      tip.style.top = y + "px";
+      tip.style.setProperty("--lab", "var(--lab-" + (link.dataset.lab || "other") + ")");
+      tip.classList.toggle("is-below", (cy / 600) * sr.height < 110);
+      tip.hidden = false;
+      void tip.offsetHeight; /* reflow: переход стартует без зависимости от rAF */
+      tip.classList.add("is-visible");
+    }
+
+    function hideTip() {
+      tipLink = null;
+      if (!tip || tip.hidden) return;
+      tip.classList.remove("is-visible");
+      if (tipTimer) clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () { tip.hidden = true; tipTimer = null; }, 180);
+    }
+
+    if (scatterFig && tip) {
+      scatterFig.addEventListener("pointerover", function (ev) {
+        var link = ev.target.closest ? ev.target.closest("[data-finish-id]") : null;
+        if (link && link.dataset.name) showTip(link);
+      });
+      scatterFig.addEventListener("pointerout", function (ev) {
+        var link = ev.target.closest ? ev.target.closest("[data-finish-id]") : null;
+        if (!link || link !== tipLink) return;
+        var to = ev.relatedTarget;
+        if (to && link.contains(to)) return;
+        hideTip();
+      });
+      scatterFig.addEventListener("focusin", function (ev) {
+        var link = ev.target.closest ? ev.target.closest("[data-finish-id]") : null;
+        if (link && link.dataset.name) showTip(link);
+      });
+      scatterFig.addEventListener("focusout", function () { hideTip(); });
+      window.addEventListener("resize", hideTip);
+    }
+
     function setActive(id) {
       if (activeId !== null) {
         (marks.get(activeId) || []).forEach(function (el) {
@@ -51,6 +141,7 @@
         if (rows.has(activeId)) rows.get(activeId).classList.remove("is-strip-active");
       }
       activeId = id;
+      if (tipLink && (!id || tipLink.dataset.finishId !== id)) hideTip();
       if (id !== null) {
         (marks.get(id) || []).forEach(function (el) {
           el.classList.add("is-active");

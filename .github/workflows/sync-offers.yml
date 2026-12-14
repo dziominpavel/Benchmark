@@ -1,0 +1,54 @@
+name: sync-offers
+
+# Ежедневная синхронизация предложений шлюзов-агрегаторов (capability
+# provider-offers, change provider-offers). Все пять источников — публичные
+# JSON-каталоги без ключей; секрет/доступы не используются.
+# Коммит — только если изменились снапшот или история предложений
+# (sync_offers.py --skip-if-unchanged сравнивает модели шлюзов, fetched_at
+# не в счёт). Курируемый subscription_offers.json синк не трогает.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-offers
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Синхронизация каталогов шлюзов
+        run: uv run python tools/sync_offers.py --skip-if-unchanged
+      - name: Коммит при изменениях
+        id: commit
+        run: |
+          echo "pushed=false" >> "$GITHUB_OUTPUT"
+          data_changed="$(git status --porcelain -- data/external/offers_snapshot.json data/external/offers_history.jsonl)"
+          if [ -z "$data_changed" ]; then
+            echo "Предложения не изменились — коммит не нужен."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/external/offers_snapshot.json data/external/offers_history.jsonl
+          git commit -m "chore(external): обновить предложения шлюзов"
+          git push
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      - name: Явное оповещение витрины после push бота
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ steps.commit.outputs.pushed }}" = "true" ]; then
+            gh workflow run notify-store.yml --ref main
+          fi

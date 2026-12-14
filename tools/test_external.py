@@ -9,11 +9,21 @@ from external_rating import (
     BENCHMARK_META,
     CATEGORY_DESCRIPTIONS,
     CATEGORY_KEYS,
+    EXCLUDED_EVALUATIONS,
+    EXCLUDED_RESIDUAL_NOTE,
+    EXCLUDED_SHORT,
     EXPECTED_AA_INDEX_VERSION,
     EXTERNAL_SORT_KEYS,
     OFFICIAL_WEIGHTS_BY_AA_VERSION,
     PERSONAL_WEIGHTS,
     PRICE_BLEND_VERSION,
+    PRICE_CAVEATS,
+    PRICE_DESCRIPTION,
+    PRICE_EXAMPLES,
+    PRICE_SHORT,
+    STACK_DESCRIPTION,
+    STACK_DIRECTIONS,
+    STACK_SHORT,
     append_history_if_changed,
     blended_price,
     build_external_section,
@@ -22,6 +32,7 @@ from external_rating import (
     external_digest,
     load_history_last_seen,
     personal_and_categories,
+    price_example_rows,
     validate_evaluations,
 )
 from sync_aa import (
@@ -536,6 +547,54 @@ def test_methodology_texts():
         assert len(CATEGORY_DESCRIPTIONS.get(cat, "")) > 40, (
             f"{cat}: нет описания категории простым языком"
         )
+    # Нулевые веса не попадают в META: исключённые живут отдельным реестром.
+    assert set(BENCHMARK_META) == set(weighted), (
+        "BENCHMARK_META обязан содержать ровно бенчмарки с ненулевым весом"
+    )
+
+    # Стек владельца: полный и короткий тексты, направления с категориями.
+    assert len(STACK_DESCRIPTION) > 100, "STACK_DESCRIPTION слишком короткий"
+    assert len(STACK_SHORT) > 40, "STACK_SHORT слишком короткий"
+    assert "p2" in STACK_DESCRIPTION and "p2" in STACK_SHORT
+    stack_text = " ".join(
+        f"{label} {detail}" for label, detail, _cats in STACK_DIRECTIONS
+    )
+    for needle in ("Kotlin", "Spring", "PostgreSQL", "Go", "Windows"):
+        assert needle in stack_text, f"стек: нет направления с {needle}"
+    for label, _detail, cats in STACK_DIRECTIONS:
+        assert cats, f"{label}: нет категорий балла"
+        assert set(cats) <= set(CATEGORY_KEYS), f"{label}: чужие категории {cats}"
+
+    # Исключения: Science группой 25% и HLE 10%, причины непустые.
+    assert [w for _l, w, _c, _r in EXCLUDED_EVALUATIONS] == [25, 10]
+    science, hle = EXCLUDED_EVALUATIONS
+    assert "Science" in science[0]
+    assert "Terminal-Bench-Science" in science[2] and "CritPt" in science[2]
+    assert "HLE-Diamond" in hle[2]
+    for _label, _weight, _comp, reason in EXCLUDED_EVALUATIONS:
+        assert len(reason) > 40, "причина исключения слишком короткая"
+    assert len(EXCLUDED_SHORT) > 40 and len(EXCLUDED_RESIDUAL_NOTE) > 40
+
+    # Цена: тексты с пропорцией, оговорки и пересчитаемые примеры.
+    assert PRICE_BLEND_VERSION == "7:2:1"
+    assert "7:2:1" in PRICE_DESCRIPTION and "7:2:1" in PRICE_SHORT
+    assert len(PRICE_CAVEATS) >= 3
+    assert all(len(c) > 40 for c in PRICE_CAVEATS)
+    rows = price_example_rows()
+    assert len(rows) == len(PRICE_EXAMPLES) == 2
+    expected_blended = [1.47, 0.1842]
+    for ex, row, want in zip(PRICE_EXAMPLES, rows, expected_blended):
+        recomputed = blended_price({
+            "input": ex["input"],
+            "output": ex["output"],
+            "cache_discount": ex["cache_discount"],
+        })
+        assert recomputed is not None and abs(recomputed - want) < 1e-9, f"{ex['label']}: blended {recomputed} != {want}"
+        assert row["blended"] is not None and abs(row["blended"] - want) < 1e-9
+        assert abs(sum(row["shares"].values()) - 100) <= 1, row["shares"]
+    deepseek = rows[1]
+    assert abs(deepseek["without_cache_discount"] - 0.39) < 1e-9
+    assert deepseek["shares"] == {"cache": 2, "input": 33, "output": 65}, deepseek["shares"]
     print("methodology texts: OK")
 
 

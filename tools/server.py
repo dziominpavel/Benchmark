@@ -38,6 +38,7 @@ if hasattr(sys.stderr, "reconfigure"):
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import data_cache
+import provider_offers
 
 from elo import (
     generate_index, save_index,
@@ -60,16 +61,25 @@ from external_rating import (  # noqa: E402
     CATEGORY_DESCRIPTIONS,
     CATEGORY_KEYS,
     CATEGORY_LABELS,
+    EXCLUDED_EVALUATIONS,
+    EXCLUDED_RESIDUAL_NOTE,
+    EXCLUDED_SHORT,
     EXPECTED_AA_INDEX_VERSION,
     EXTERNAL_SORT_KEYS,
     PERSONAL_WEIGHTS,
-    PRICE_BLEND_VERSION,
+    PRICE_CAVEATS,
+    PRICE_DESCRIPTION,
+    PRICE_SHORT,
+    STACK_DESCRIPTION,
+    STACK_DIRECTIONS,
+    STACK_SHORT,
     build_external_section,
     HISTORY_PATH,
     iter_history_records,
     load_snapshot,
     official_weights,
     personal_and_categories,
+    price_example_rows,
     rated_model_ids,
     record_aa_version,
     section_meta,
@@ -732,8 +742,6 @@ def scatter_context(pool: list[dict]) -> dict | None:
 
     med_price = _median([p["price"] for p in points])
     med_personal = _median([p["personal"] for p in points])
-    leader = sorted(points, key=lambda p: (-p["personal"], p["id"]))[0]
-    labelled_ids = frontier_ids | {leader["id"]}
 
     lo_log = math.floor(math.log10(min(p["price"] for p in points)))
     hi_log = math.ceil(math.log10(max(p["price"] for p in points)))
@@ -784,27 +792,6 @@ def scatter_context(pool: list[dict]) -> dict | None:
             for p in frontier_points
         )
         parts.append(f'<polyline class="scatter-pareto" points="{line}"/>')
-    # Подписи: вертикальный стаггеринг, чтобы плотные точки фронта не
-    # печатали текст друг на друге (минимум 18px между строками).
-    labelled = sorted(
-        (p for p in points if p["id"] in labelled_ids),
-        key=lambda p: (y_of(p["personal"]), x_of(p["price"])),
-    )
-    label_pos: dict[str, float] = {}
-    prev_y = None
-    for p in labelled:
-        ly = max(top + 6, y_of(p["personal"]) - 10)
-        if prev_y is not None and ly < prev_y + 18:
-            ly = prev_y + 18
-        label_pos[p["id"]] = ly
-        prev_y = ly
-    next_y = None
-    for p in reversed(labelled):
-        ly = label_pos[p["id"]]
-        if next_y is not None and ly > next_y - 18:
-            ly = next_y - 18
-        label_pos[p["id"]] = ly
-        next_y = ly
     for p in points:
         cx, cy = x_of(p["price"]), y_of(p["personal"])
         caption = (
@@ -815,19 +802,16 @@ def scatter_context(pool: list[dict]) -> dict | None:
         frozen_attr = ' data-frozen="1"' if p["frozen"] else ""
         parts.append(
             f'<a href="/model/{html.escape(p["id"], quote=True)}" '
-            f'data-finish-id="{html.escape(p["id"], quote=True)}"'
+            f'data-finish-id="{html.escape(p["id"], quote=True)}" '
+            f'data-name="{html.escape(p["name"], quote=True)}" '
+            f'data-score="{format_external_score(p["personal"])}" '
+            f'data-price="{format_price(p["price"])}" '
+            f'data-lab="{p["lab"]}" data-lab-label="{html.escape(LAB_LABELS.get(p["lab"], p["lab"]), quote=True)}"'
             f'{frozen_attr} aria-label="{html.escape(caption, quote=True)}">'
             f'<title>{html.escape(caption)}</title>'
             f'<circle class="scatter-dot" cx="{cx:.1f}" cy="{cy:.1f}" r="7" '
             f'style="--lab:var(--lab-{p["lab"]})"/></a>'
         )
-        if p["id"] in labelled_ids:
-            anchor = "end" if cx > left + plot_w * 0.82 else "start"
-            dx = -12 if anchor == "end" else 12
-            parts.append(
-                f'<text class="scatter-label" x="{cx + dx:.1f}" y="{label_pos[p["id"]]:.1f}" '
-                f'text-anchor="{anchor}">{html.escape(p["name"])}</text>'
-            )
     parts.append(
         f'<text class="scatter-axis-title" x="{left + plot_w / 2:.1f}" '
         f'y="{height - 8:.1f}" text-anchor="middle">'
@@ -940,6 +924,8 @@ def _about_block_html() -> str:
     <p>Итоговый балл — взвешенный результат публичных оценок
     <a href="https://artificialanalysis.ai" target="_blank" rel="noopener">Artificial Analysis</a>
     по шкале 0–100. Каждая модель оценивается на её основной (headline) конфигурации.</p>
+    <p>{STACK_SHORT}
+    <a href="/methodology#method-stack">Подробнее о стеке и выборе весов</a>.</p>
     <table class="about-table">
       <thead><tr><th scope="col">Бенчмарк</th><th scope="col">Что измеряет</th><th scope="col">Вес</th><th scope="col">Категория</th></tr></thead>
       <tbody>
@@ -949,15 +935,17 @@ def _about_block_html() -> str:
     <p>Вес Briefcase ({PERSONAL_WEIGHTS["aa_briefcase"]}) — фиксированный вес нашей формулы.
     AA публикует для Briefcase только Elo, поэтому его оценку 0–100 мы приближённо
     восстанавливаем из официального индекса AA и остальных оценок модели
-    (residual-нормировка), чтобы шкалы были совместимы. HLE-Diamond,
-    Terminal-Bench-Science и CritPt в итоговый балл не входят (вес 0).
+    (residual-нормировка), чтобы шкалы были совместимы.
     Категории считаются взвешенно по своим бенчмаркам. Подробно:
     <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a> и
     <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" target="_blank" rel="noopener">состав Intelligence Index</a>.</p>
-    <p>Колонка «Цена» — blended-цена за 1M токенов по пропорции
-    кэш : вход : выход {PRICE_BLEND_VERSION} из цен страницы AA у провайдера
-    по умолчанию; у open-weights моделей цена другого провайдера может
-    отличаться. Это list price за токены, а не стоимость задачи в контуре владельца.</p>
+    <p>{EXCLUDED_SHORT}
+    <a href="/methodology#method-excluded">Почему они исключены и при чём тут Briefcase</a>.</p>
+    <p>{PRICE_SHORT}
+    Это list price за токены у провайдера по умолчанию со страницы AA;
+    у open-weights моделей цена другого провайдера может отличаться, а это
+    не стоимость задачи в контуре владельца.
+    <a href="/methodology#method-price">Как считается blended-цена</a>.</p>
     <p><a href="/methodology">Подробная методика итогового балла</a> — категории простым языком и каждый бенчмарк подробно.</p>
   </div>
 </details>"""
@@ -1024,6 +1012,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
       {% for lab in finish.charts.scatter.labs %}<span class="aa-scatter-legend-item"><i class="dot" style="--lab: var(--lab-{{ lab.key }})" aria-hidden="true"></i>{{ lab.label }}</span>{% endfor %}
     </div>
     {{ finish.charts.scatter.svg | safe }}
+    <div class="aa-tooltip" data-scatter-tip hidden role="presentation"></div>
     <span class="visually-hidden">{{ finish.charts.scatter.sr_text }}</span>
     <p class="aa-chart-caption">Точка — модель с известной blended-ценой за 1M токенов; дороже по оси X — цена выше. Пунктир — Pareto-фронтир: дальше вверх только за большую цену.</p>
   </figure>
@@ -1046,6 +1035,21 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
       <button type="button" class="btn btn-secondary" data-live-clear>Очистить поиск</button>
       {% if not read_only() %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ sort_dir }}">{% endif %}
     </form>
+    {% if read_only() %}
+    <div class="client-settings" data-client-settings>
+      <button type="button" class="btn btn-secondary" data-settings-toggle aria-expanded="false" aria-controls="client-settings-panel">Настройки <span class="client-settings-count" data-hidden-count hidden></span></button>
+      <div class="client-settings-panel" id="client-settings-panel" data-settings-panel hidden>
+        <div class="client-settings-label">Скрытые модели</div>
+        <ul class="client-settings-list" data-hidden-list></ul>
+        <p class="hint" data-hidden-empty>Скрытых моделей нет.</p>
+        <div class="client-settings-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-show-all-hidden>Показать все скрытые</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-reset-prefs>Сбросить настройки</button>
+        </div>
+        <span class="visually-hidden" role="status" aria-live="polite" data-prefs-status></span>
+      </div>
+    </div>
+    {% endif %}
   </div>
 
   <div class="content-grid">
@@ -1112,6 +1116,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                       <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
                       {% if m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
                     </div>
+                    {% if read_only() %}<button type="button" class="hide-model-btn" data-hide-model="{{ m.id }}" aria-label="Скрыть модель {{ m.name }}" title="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>{% endif %}
                   </div>
                 </td>
                 <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.prev_personal is not none %}<span class="visually-hidden prev-caption">На {{ prev_date_label }} — {{ format_external_score(m.prev_personal) }}</span>{% endif %}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
@@ -1170,6 +1175,15 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   страницы AA. Подробно о методологии AA —
   <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">artificialanalysis.ai/methodology</a>.</p>
 
+  <h2 id="method-stack">Почему Personal, а не официальный AA Index</h2>
+  <p>{{ stack_description }}</p>
+  <table class="about-table">
+    <thead><tr><th scope="col">Направление стека владельца</th><th scope="col">Что внутри</th><th scope="col">Категории балла</th></tr></thead>
+    <tbody>
+      {% for d in stack_directions %}<tr><td>{{ d.label }}</td><td>{{ d.detail }}</td><td>{{ d.cat_labels }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
   <h2>Формула и веса</h2>
   <p>Балл — взвешенная сумма оценок бенчмарков с ненулевым весом. Категории —
   те же оценки, перенормированные внутри своей группы весов.</p>
@@ -1199,6 +1213,20 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   </section>
   {% endfor %}
 
+  <h2 id="method-excluded">Что сознательно не вошло в балл</h2>
+  <table class="about-table">
+    <thead><tr><th scope="col">Исключено</th><th scope="col">Вес у AA</th><th scope="col">Состав</th><th scope="col">Почему исключено</th></tr></thead>
+    <tbody>
+      {% for e in excluded_evaluations %}<tr><td>{{ e.label }}</td><td>{{ e.aa_weight }}%</td><td>{{ e.composition }}</td><td>{{ e.reason }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p>{{ excluded_residual_note }}</p>
+
+  <h2 id="method-price">Цена: blended за 1M токенов</h2>
+  <p>{{ price_description }}</p>
+  {% for ex in price_examples %}<p>{{ ex.text }}</p>{% endfor %}
+  {% for caveat in price_caveats %}<p>{{ caveat }}</p>{% endfor %}
+
   <h2>Нюансы формулы</h2>
   <h3>AA-Briefcase: восстановление оценки</h3>
   <p>AA публикует для Briefcase только Elo, а не оценку 0–100. Поэтому мы
@@ -1225,6 +1253,72 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   когда AA добавит недостающие оценки, — синхронизация идёт каждую неделю.</p>
 
   <p class="hint">Снимок AA{% if snapshot_date_label %} от <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% endif %} · Итоговый балл {{ personal_version }} (AA Index v{{ aa_index_version }})</p>
+</div>
+{% endblock %}
+"""
+
+
+OFFERS_TEMPLATE = """{% extends "shell.html" %}
+{% block title %}Предложения — Benchmark{% endblock %}
+{% block nav_attrs %}{% endblock %}
+{% block nav_offers_attrs %} class="is-active" aria-current="page"{% endblock %}
+{% block content %}
+<div class="offers-page" id="offers-root">
+  <h1>Предложения</h1>
+  <p class="method-lead">Бесплатные и самые выгодные языковые модели у ваших шлюзов — на текущий момент. Цены обновляются ежедневно по каталогам провайдеров; строка модели показывает самый дешёвый доступ, остальные шлюзы раскрываются в строке.</p>
+  {% if fetched_label %}<p class="hint">Данные на {{ fetched_label }} · обновляются ежедневно</p>{% endif %}
+  <form class="controls offers-controls" method="get" action="/offers" id="offers-form">
+    <label class="filter-label">Поиск <input type="search" name="q" value="{{ q }}" placeholder="имя модели"></label>
+    <label class="filter-label">Шлюз
+      <select name="provider">
+        <option value="">Все</option>
+        {% for p in providers %}<option value="{{ p.key }}"{{ ' selected' if provider == p.key }}>{{ p.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><input type="checkbox" name="free" value="1"{{ ' checked' if free_only }}> Только бесплатные</label>
+    <label><input type="checkbox" name="offers" value="1"{{ ' checked' if offers_only }}> Только предложения</label>
+    <label class="filter-label">Сортировка
+      <select name="sort">
+        <option value="price"{{ ' selected' if sort == 'price' }}>Сначала дешевле</option>
+        <option value="discount"{{ ' selected' if sort == 'discount' }}>Сначала большая скидка</option>
+      </select>
+    </label>
+    <button class="btn btn-sm" type="submit">Применить</button>
+  </form>
+  <p class="hint" id="offers-count">Показано {{ shown }} из {{ total }}</p>
+  {% if rows %}
+  <div class="table-wrap">
+  <table class="about-table offers-table" id="offers-table">
+    <thead><tr><th scope="col">Модель</th><th scope="col">Лучший доступ</th><th scope="col">Blended $/1M</th><th scope="col">Вход / выход / кэш</th><th scope="col">Предложение</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr class="offer-row" data-name="{{ r.search_text }}" data-free="{{ '1' if r.is_free else '0' }}" data-offer="{{ '1' if r.is_offer else '0' }}" data-providers="{{ r.provider_keys }}" data-price="{{ r.best_blended }}" data-discount="{{ r.discount_pct_raw }}">
+        <td>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}{% if r.other_providers %}
+          <details class="offer-more"><summary>ещё {{ r.other_providers|length }} шлюз.</summary><ul>{% for p in r.other_providers %}<li>{{ p.label }} — {{ p.blended_label }} <span class="hint">({{ p.id }})</span></li>{% endfor %}</ul></details>{% endif %}
+        </td>
+        <td>{{ r.best_label }}</td>
+        <td>{{ r.price_label }}</td>
+        <td>{{ r.breakdown }}</td>
+        <td>{% if r.is_free %}<span class="offer-badge offer-badge-free">FREE</span>{% endif %}{% if r.discount_pct %}<span class="offer-badge">скидка {{ r.discount_pct }}%</span>{% endif %}{% if r.drop_pct %}<span class="offer-badge">подешевело на {{ r.drop_pct }}% за неделю</span>{% endif %}{% if r.is_new %}<span class="offer-badge offer-badge-new">новое</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% elif has_data %}
+  <p class="empty-state">Ничего не нашлось по выбранным фильтрам.</p>
+  {% else %}
+  <p class="empty-state">Данные предложений ещё не синхронизированы. Загляните позже — каталоги шлюзов обновляются ежедневно.</p>
+  {% endif %}
+  <p class="hint">Blended — средневзвешенная цена за 1M токенов (кэш : вход : выход = 7:2:1), как в колонке «Цена» главной доски. Бесплатные модели могут иметь рейт-лимиты источника. Batch- и fast-тарифы, региональные цены и не-текстовые модели в список не попадают.</p>
+  <h2>Подписки и промо</h2>
+  {% if subscriptions %}
+  {% for s in subscriptions %}
+  <section class="card"><h3>{{ s.provider }} — {{ s.title }}</h3><p>{{ s.condition }}</p>{% if s.valid_until_label %}<p class="hint">до {{ s.valid_until_label }}</p>{% endif %}{% if s.note %}<p class="hint">{{ s.note }}</p>{% endif %}{% if s.url %}<p><a href="{{ s.url }}" target="_blank" rel="noopener">Источник</a></p>{% endif %}</section>
+  {% endfor %}
+  {% else %}
+  <p class="hint">Активных подписочных промо сейчас нет.</p>
+  {% endif %}
 </div>
 {% endblock %}
 """
@@ -1340,6 +1434,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
 INDEX_TEMPLATE = app.jinja_env.from_string(INDEX_TEMPLATE)
 MODEL_TEMPLATE = app.jinja_env.from_string(MODEL_TEMPLATE)
 METHODOLOGY_TEMPLATE = app.jinja_env.from_string(METHODOLOGY_TEMPLATE)
+OFFERS_TEMPLATE = app.jinja_env.from_string(OFFERS_TEMPLATE)
 
 
 # ─── Routes ─────────────────────────────────────────────────────────
@@ -1490,7 +1585,7 @@ def model_page(model_id: str):
         error=request.args.get("error", ""),
         success=request.args.get("success", ""),
         crumbs=[
-            {"label": "Рейтинг", "href": "/"},
+            {"label": "Главная", "href": "/"},
             {"label": detail["name"]},
         ],
     )
@@ -1601,6 +1696,134 @@ def methodology_page():
             external_meta.get("aa_index_version") or EXPECTED_AA_INDEX_VERSION
         ),
         personal_version=external_meta.get("personal_index_version", ""),
+        stack_description=STACK_DESCRIPTION,
+        stack_directions=[
+            {
+                "label": label,
+                "detail": detail,
+                "cat_labels": " + ".join(CATEGORY_LABELS[c] for c in cats),
+            }
+            for label, detail, cats in STACK_DIRECTIONS
+        ],
+        excluded_evaluations=[
+            {
+                "label": label,
+                "aa_weight": weight,
+                "composition": composition,
+                "reason": reason,
+            }
+            for label, weight, composition, reason in EXCLUDED_EVALUATIONS
+        ],
+        excluded_residual_note=EXCLUDED_RESIDUAL_NOTE,
+        price_description=PRICE_DESCRIPTION,
+        price_caveats=PRICE_CAVEATS,
+        price_examples=price_example_rows(),
+    )
+
+
+def _offer_price_label(value) -> str:
+    if value is None:
+        return "—"
+    return "$0" if float(value) == 0 else format_price(value)
+
+
+def _offer_pct_label(value) -> str | None:
+    if value is None:
+        return None
+    return f"{value:.1f}".rstrip("0").rstrip(".")
+
+
+def _offer_search_text(row: dict) -> str:
+    parts = [row["name"], row["id"]]
+    parts += [entry["id"] for entry in row["providers"].values()]
+    return " ".join(parts).lower()
+
+
+def _offer_row_view(row: dict) -> dict:
+    others = []
+    for pkey, entry in sorted(row["providers"].items(), key=lambda kv: kv[1]["blended"]):
+        if pkey == row["best_provider"]:
+            continue
+        others.append({
+            "label": provider_offers.PROVIDER_LABELS.get(pkey, pkey),
+            "id": entry["id"],
+            "blended_label": _offer_price_label(entry["blended"]),
+        })
+    cache = row["best_cache_read"]
+    if cache is None:
+        cache = row["best_input"]
+    return {
+        "name": row["name"],
+        "url": row["url"],
+        "is_free": row["is_free"],
+        "is_offer": row["is_offer"],
+        "is_new": row["is_new"],
+        "discount_pct": _offer_pct_label(row["discount_pct"]),
+        "discount_pct_raw": row["discount_pct"] if row["discount_pct"] is not None else "",
+        "drop_pct": _offer_pct_label(row["drop_pct"]),
+        "search_text": _offer_search_text(row),
+        "provider_keys": " ".join(row["providers"].keys()),
+        "best_blended": row["best_blended"],
+        "best_label": provider_offers.PROVIDER_LABELS.get(
+            row["best_provider"], row["best_provider"]),
+        "price_label": _offer_price_label(row["best_blended"]),
+        "breakdown": " / ".join((
+            _offer_price_label(row["best_input"]),
+            _offer_price_label(row["best_output"]),
+            _offer_price_label(cache),
+        )),
+        "other_providers": others,
+    }
+
+
+@app.route("/offers")
+def offers_page():
+    snapshot = provider_offers.load_snapshot()
+    rows_all = (
+        provider_offers.build_groups(snapshot, provider_offers.load_history())
+        if snapshot else []
+    )
+    q = request.args.get("q", "").strip().lower()
+    provider = request.args.get("provider", "")
+    free_only = request.args.get("free") == "1"
+    offers_only = request.args.get("offers") == "1"
+    sort = request.args.get("sort", "price")
+
+    rows = rows_all
+    if provider:
+        rows = [r for r in rows if provider in r["providers"]]
+    if free_only:
+        rows = [r for r in rows if r["is_free"]]
+    if offers_only:
+        rows = [r for r in rows if r["is_offer"]]
+    if q:
+        rows = [r for r in rows if q in _offer_search_text(r)]
+    if sort == "discount":
+        rows = sorted(rows, key=lambda r: (-(r["discount_pct"] or 0.0),
+                                           r["best_blended"]))
+
+    subscriptions = []
+    for entry in provider_offers.active_subscription_offers(
+            provider_offers.load_subscription_offers()):
+        subscriptions.append({
+            **entry,
+            "valid_until_label": _snapshot_date_label(entry.get("valid_until")),
+        })
+
+    return OFFERS_TEMPLATE.render(
+        rows=[_offer_row_view(r) for r in rows],
+        has_data=bool(snapshot and snapshot.get("providers")),
+        fetched_label=_snapshot_date_label((snapshot or {}).get("fetched_at")),
+        q=request.args.get("q", ""),
+        provider=provider,
+        free_only=free_only,
+        offers_only=offers_only,
+        sort=sort,
+        providers=[{"key": key, "label": provider_offers.PROVIDER_LABELS[key]}
+                   for key in provider_offers.PROVIDERS],
+        shown=len(rows),
+        total=len(rows_all),
+        subscriptions=subscriptions,
     )
 
 

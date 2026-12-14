@@ -356,7 +356,7 @@ def test_export_output_and_determinism():
                 "model/alpha/index.html",
                 "model/gamma/index.html",
                 "static/css/console.css",
-                "static/js/theme.js", "static/js/mirror.js",
+                "static/js/theme.js", "static/js/client-prefs.js", "static/js/mirror.js",
                 "static/js/filter-panel.js", "icon.png",
             ):
                 assert expected in files_a, f"нет файла вывода: {expected}"
@@ -460,6 +460,12 @@ def test_export_mirror_layer():
             assert "FrontierCode-AA 2.0" in method_html, "нет бенчмарков на странице методики"
             assert "Деловые задачи" in method_html, "нет категорий на странице методики"
             assert 'href="methodology/"' in index, "ссылка на методику не относительная"
+            # Фрагменты ссылок блока на разделы методики сохраняются в слепке
+            for frag in ("method-stack", "method-excluded", "method-price"):
+                assert f'href="methodology/#{frag}"' in index, (
+                    f"ссылка на #{frag} потеряна или не относительная в слепке"
+                )
+                assert f'id="{frag}"' in method_html, f"якорь #{frag} потерян в слепке методики"
             assert not (root / "settings" / "index.html").exists()
             script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
             assert "dataset.modelId" in script, "mirror.js: id из data-атрибута строки"
@@ -706,8 +712,11 @@ def test_export_aa_charts_mirror():
             assert "data-scatter-figure" in index, "зеркало: scatter с ценами есть"
             assert 'data-finish-id="alpha"' in index
             assert 'class="scatter-quadrant"' in index
+            assert 'data-scatter-tip' in index, "зеркало: тултип scatter есть"
+            assert 'class="scatter-label"' not in index, "зеркало: подписей точек нет"
             js = (root / "static" / "js" / "finish.js").read_text(encoding="utf-8")
             assert "initCharts" in js and "data-chart-metric" in js
+            assert "showTip" in js and "data-scatter-tip" in js
             assert "initStrip" not in js, "зеркало: старый initStrip остался"
             css = (root / "static" / "css" / "console.css").read_text(encoding="utf-8")
             assert "--lab-anthropic" in css and "--lab-openai" in css
@@ -743,6 +752,94 @@ def test_board_pagination_mirror():
     print("export board pagination mirror: OK")
 
 
+def test_export_mobile_rating_card_grid():
+    """Мобильная карточка строки в зеркале (change
+    fix-mobile-leaderboard-grid): экспортированный CSS несёт те же
+    правила, что и живая консоль."""
+    with _temp_storage():
+        with tempfile.TemporaryDirectory(prefix="bench_mirror_mobile_grid_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            css = (Path(out) / "static" / "css" / "console.css").read_text(
+                encoding="utf-8")
+            assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css, (
+                "мобильная сетка строки — не четыре равные колонки")
+            assert "grid-template-columns: repeat(3, minmax(0, 1fr))" not in css, (
+                "старая трёхколоночная сетка снова появилась")
+            assert ".rating-card td.personal-cell { grid-column: 4;" in css, (
+                "итоговый балл не в колонке 4 мобильной карточки")
+            assert ".rating-card td.num-cell:nth-child(7) { grid-column: 4; white-space: normal; overflow-wrap: anywhere; }" in css, (
+                "цена не размещена явно в мобильной сетке")
+            assert ".rating-card td.model-cell .edit-link { overflow-wrap: anywhere; }" in css, (
+                "название модели может выйти за блок на мобильной ширине")
+    print("export mobile rating card grid: OK")
+
+
+def test_client_settings_mirror():
+    """Локальные клиентские настройки слепка (change client-settings):
+    модуль префов в слепке и в проверяемых ассетах, кнопка скрытия и
+    панель настроек только в слепке (в живой консоли их нет), маркеры
+    фильтра скрытых в клиентском слое, навигация «Главная»."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+
+        live = client.get("/").get_data(as_text=True)
+        assert 'aria-current="page">Главная</a>' in live, \
+            "живая консоль: навигация не «Главная»"
+        assert "data-settings-toggle" not in live
+        assert "data-hide-model=" not in live
+        assert "client-prefs.js" not in live
+        live_model = client.get("/model/alpha").get_data(as_text=True)
+        assert ">Главная</a>" in live_model, "крошки живой консоли не «Главная»"
+
+        with tempfile.TemporaryDirectory(prefix="bench_mirror_prefs_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            root = Path(out)
+            index = (root / "index.html").read_text(encoding="utf-8")
+
+            assert 'src="static/js/client-prefs.js"' in index
+            assert index.index("client-prefs.js") < index.index("static/js/mirror.js"), \
+                "слепок: client-prefs.js должен грузиться раньше mirror.js"
+            assert 'aria-current="page">Главная</a>' in index
+            assert "data-settings-toggle" in index
+            assert 'id="client-settings-panel"' in index
+            assert "data-show-all-hidden" in index
+            assert "data-reset-prefs" in index
+
+            row_ids = re.findall(r'data-model-id="([^"]+)"', index)
+            hide_ids = re.findall(r'data-hide-model="([^"]+)"', index)
+            assert row_ids, "слепок: строк рейтинга нет"
+            assert len(hide_ids) == len(row_ids), \
+                "слепок: кнопка скрытия не в каждой строке доски"
+            assert set(hide_ids) == set(row_ids)
+
+            model_page = (root / "model" / "alpha" / "index.html").read_text(
+                encoding="utf-8")
+            assert ">Главная</a>" in model_page, "крошки слепка не «Главная»"
+            assert "../../static/js/client-prefs.js" in model_page
+
+            assert "static/js/client-prefs.js" in export_web._MIRROR_ASSETS
+            prefs_js = (root / "static" / "js" / "client-prefs.js").read_text(
+                encoding="utf-8")
+            assert "benchmark:prefs:v1" in prefs_js, \
+                "client-prefs.js: нет стабильного ключа хранилища"
+            assert "BenchmarkPrefs" in prefs_js
+
+            script = (root / "static" / "js" / "mirror.js").read_text(
+                encoding="utf-8")
+            for marker in ("hiddenIds", "data-hide-model", "data-restore-model",
+                           "data-settings-toggle", "renderHiddenPanel",
+                           "BenchmarkPrefs"):
+                assert marker in script, f"mirror.js: нет маркера {marker}"
+
+            css = (root / "static" / "css" / "console.css").read_text(
+                encoding="utf-8")
+            assert ".hide-model-btn" in css and ".client-settings-panel" in css
+    print("client settings mirror: OK")
+
+
 if __name__ == "__main__":
     test_read_only_two_modes()
     test_read_only_inert_controls()
@@ -757,4 +854,6 @@ if __name__ == "__main__":
     test_export_price_column_and_island()
     test_export_aa_charts_mirror()
     test_board_pagination_mirror()
+    test_export_mobile_rating_card_grid()
+    test_client_settings_mirror()
     print("\nALL EXPORT TESTS PASSED")
