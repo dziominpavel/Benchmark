@@ -239,6 +239,10 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "deepseek-v4-1-flash-0910": {
+    "checked_at": "2026-12-15",
+    "verdict": "incomplete"
+  },
   "deepseek-v4-flash": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
