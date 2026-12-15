@@ -865,16 +865,24 @@ def test_new_model_badge():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
         home = client.get("/").get_data(as_text=True)
-        assert home.count("offer-badge-new") == 1, \
+        assert home.count('class="new-model-badge"') == 1, \
             "живая консоль: бейдж «новое» ровно у alpha"
         assert ">новое</span>" in home
+        assert 'class="new-model-badge-icon"' in home, \
+            "живая консоль: в бейдже иконка-звезда"
 
         with tempfile.TemporaryDirectory(prefix="bench_new_badge_") as out:
             with _read_only():
                 assert export_web.main(["--out", out]) == 0
             mirror = (Path(out) / "index.html").read_text(encoding="utf-8")
-            assert mirror.count("offer-badge-new") == 1, \
+            assert mirror.count('class="new-model-badge"') == 1, \
                 "зеркало: бейдж «новое» совпадает с консолью"
+            assert 'class="new-model-badge-icon"' in mirror, \
+                "зеркало: в бейдже иконка-звезда"
+            css = (Path(out) / "static" / "css" / "console.css").read_text(
+                encoding="utf-8")
+            assert ".new-model-badge" in css and "var(--accent-strong)" in css, \
+                "зеркало: стиль яркой плашки экспортирован"
     print("new model badge: OK")
 
 
