@@ -1246,6 +1246,25 @@ def test_aa_style_charts_context():
     assert 'data-finish-id="b"' in scatter["svg"]
     assert 'data-frozen="1"' in scatter["svg"], "замороженная точка помечена"
     assert "Ушла из AA" in scatter["svg"]
+    assert 'data-price-value="1.0"' in scatter["svg"], "сырая цена точки для JS-проекции"
+    assert 'data-score-value="50.0"' in scatter["svg"], "сырой балл точки для JS-проекции"
+    assert scatter["svg"].count('data-frontier="1"') == scatter["frontier_count"] == 3
+    assert 'data-x-lo="-1"' in scatter["svg"] and 'data-x-hi="2"' in scatter["svg"]
+    assert 'data-y-max="60"' in scatter["svg"]
+    assert 'data-lim-x-lo="-2"' in scatter["svg"] and 'data-lim-x-hi="1.301' in scatter["svg"]
+    assert 'data-lim-y-max="100"' in scatter["svg"]
+    assert 'data-med-price="5.5"' in scatter["svg"] and 'data-med-score="45.0"' in scatter["svg"]
+    assert 'class="scatter-bg"' in scatter["svg"] and 'class="scatter-grid-layer"' in scatter["svg"]
+    assert 'id="scatter-clip"' in scatter["svg"] and 'clip-path="url(#scatter-clip)"' in scatter["svg"]
+    assert 'class="scatter-ticks-layer"' in scatter["svg"], "подписи тиков вне клипа плато"
+    assert 'data-w="1000"' in scatter["svg"] and 'data-h="600"' in scatter["svg"]
+    assert 'data-left="64"' in scatter["svg"] and 'data-right="20"' in scatter["svg"]
+    assert 'data-top="18"' in scatter["svg"] and 'data-bottom="52"' in scatter["svg"]
+    assert "$10.00" in scatter["svg"], "декады форматируются как format_price"
+    assert scatter["svg"].count('class="scatter-median scatter-median-v"') == 1
+    assert scatter["svg"].count('class="scatter-median scatter-median-h"') == 1
+    assert 'class="scatter-median scatter-median-v" x1="595.4"' in scatter["svg"], "вертикальная медиана цены"
+    assert 'class="scatter-median scatter-median-h" x1="64.0" y1="150.5"' in scatter["svg"], "горизонтальная медиана балла"
     assert server.scatter_context([row("x", "No Price", 1, 10.0)]) is None
     print("aa-style charts context: OK")
 
@@ -1282,6 +1301,10 @@ def test_aa_style_home_page():
         assert 'class="scatter-label"' not in html, "постоянных подписей точек нет"
         assert 'data-finish-id="alpha"' in html
         assert "Итоговый балл vs цена · 2 моделей с ценой" in html
+        assert "data-scatter-controls hidden" in html, "кнопки вида скрыты до JS"
+        assert "data-scatter-reset" in html and "Весь график" in html
+        assert "data-scatter-hint hidden" in html, "подсказка жестов скрыта до JS"
+        assert "Точка — модель с известной blended-ценой" not in html, "старый caption убран"
     print("aa-style home page: OK")
 
 

@@ -774,6 +774,13 @@ def scatter_context(pool: list[dict]) -> dict | None:
     if hi_log <= lo_log:
         hi_log = lo_log + 1
     y_max = max(10, math.ceil(max(p["personal"] for p in points) / 10) * 10)
+    # Исходный вид — под данные, как раньше. Пределы отдаления шире него:
+    # цена $0.01–$20 (лог. шкала не начинается с нуля), балл 0–100;
+    # расширяются лишь когда данные сами выходят за эти границы.
+    max_price = max(p["price"] for p in points)
+    lim_lo = min(lo_log, -2)
+    lim_hi = math.log10(20) if max_price <= 20 else hi_log
+    lim_y = max(100, y_max)
 
     width, height = 1000, 600
     left, right, top, bottom = 64, 20, 18, 52
@@ -789,28 +796,59 @@ def scatter_context(pool: list[dict]) -> dict | None:
     qx1, qy1 = x_of(med_price), y_of(med_personal)
     parts = [
         f'<svg class="aa-scatter-svg" viewBox="0 0 {width} {height}" '
+        f'data-x-lo="{lo_log}" data-x-hi="{hi_log}" data-y-max="{y_max}" '
+        f'data-lim-x-lo="{lim_lo}" data-lim-x-hi="{lim_hi!r}" data-lim-y-max="{lim_y}" '
+        f'data-w="{width}" data-h="{height}" data-left="{left}" data-right="{right}" '
+        f'data-top="{top}" data-bottom="{bottom}" '
+        f'data-med-price="{med_price!r}" data-med-score="{med_personal!r}" '
         f'role="img" aria-label="Scatter итогового балла к цене: '
         f'{len(points)} моделей с известной ценой">'
     ]
     parts.append(
+        f'<defs><clipPath id="scatter-clip">'
+        f'<rect x="{left}" y="{top}" width="{plot_w}" height="{plot_h}"/>'
+        f'</clipPath></defs><g clip-path="url(#scatter-clip)">'
+    )
+    parts.append(
+        f'<g class="scatter-bg">'
         f'<rect class="scatter-quadrant" x="{left:.1f}" y="{top:.1f}" '
         f'width="{qx1 - left:.1f}" height="{qy1 - top:.1f}"/>'
+        f'<line class="scatter-median scatter-median-v" x1="{qx1:.1f}" y1="{top:.1f}" '
+        f'x2="{qx1:.1f}" y2="{top + plot_h:.1f}"/>'
+        f'<line class="scatter-median scatter-median-h" x1="{left:.1f}" y1="{qy1:.1f}" '
+        f'x2="{left + plot_w:.1f}" y2="{qy1:.1f}"/>'
+        f'</g>'
     )
-    for tick in range(0, int(y_max) + 1, 10):
-        y = y_of(tick)
+    parts.append('<g class="scatter-grid-layer">')
+    tick_parts: list[str] = []
+    # Шаг тиков Y — та же политика, что niceStep в finish.js: серверная
+    # картинка и первый JS-рендер обязаны совпадать.
+    _raw = y_max / 6
+    _mag = 10 ** math.floor(math.log10(_raw))
+    _norm = _raw / _mag
+    y_step = next((m * _mag for m in (1, 2, 5, 10) if m >= _norm), 10 * _mag)
+    _tick_val = 0.0
+    while _tick_val <= y_max + 1e-9:
+        y = y_of(_tick_val)
         parts.append(
             f'<line class="scatter-grid" x1="{left}" y1="{y:.1f}" '
             f'x2="{width - right}" y2="{y:.1f}"/>'
-            f'<text class="scatter-tick" x="{left - 10:.1f}" y="{y + 4:.1f}" '
-            f'text-anchor="end">{tick}</text>'
         )
+        _label = f"{_tick_val:.0f}" if y_step >= 1 else str(round(_tick_val * 10) / 10)
+        tick_parts.append(
+            f'<text class="scatter-tick" x="{left - 10:.1f}" y="{y + 4:.1f}" '
+            f'text-anchor="end">{_label}</text>'
+        )
+        _tick_val += y_step
     for k in range(int(lo_log), int(hi_log) + 1):
         x = x_of(10**k) if k != 0 else x_of(1.0)
-        label = f"${10**k:g}"
-        parts.append(
-            f'<text class="scatter-tick" x="{x:.1f}" y="{height - bottom + 24:.1f}" '
+        label_x = min(max(x, left + 24), width - 24)
+        label = format_price(10**k)
+        tick_parts.append(
+            f'<text class="scatter-tick" x="{label_x:.1f}" y="{height - bottom + 24:.1f}" '
             f'text-anchor="middle">{html.escape(label)}</text>'
         )
+    parts.append("</g>")
     frontier_points = [p for p in by_price if p["id"] in frontier_ids]
     if len(frontier_points) >= 2:
         line = " ".join(
@@ -826,18 +864,23 @@ def scatter_context(pool: list[dict]) -> dict | None:
             + (" · Ушла из AA" if p["frozen"] else "")
         )
         frozen_attr = ' data-frozen="1"' if p["frozen"] else ""
+        frontier_attr = ' data-frontier="1"' if p["id"] in frontier_ids else ""
         parts.append(
             f'<a href="/model/{html.escape(p["id"], quote=True)}" '
             f'data-finish-id="{html.escape(p["id"], quote=True)}" '
             f'data-name="{html.escape(p["name"], quote=True)}" '
             f'data-score="{format_external_score(p["personal"])}" '
+            f'data-score-value="{p["personal"]!r}" '
             f'data-price="{format_price(p["price"])}" '
+            f'data-price-value="{p["price"]!r}" '
             f'data-lab="{p["lab"]}" data-lab-label="{html.escape(LAB_LABELS.get(p["lab"], p["lab"]), quote=True)}"'
-            f'{frozen_attr} aria-label="{html.escape(caption, quote=True)}">'
+            f'{frozen_attr}{frontier_attr} aria-label="{html.escape(caption, quote=True)}">'
             f'<title>{html.escape(caption)}</title>'
             f'<circle class="scatter-dot" cx="{cx:.1f}" cy="{cy:.1f}" r="7" '
             f'style="--lab:var(--lab-{p["lab"]})"/></a>'
         )
+    parts.append("</g>")
+    parts.append('<g class="scatter-ticks-layer">' + "".join(tick_parts) + "</g>")
     parts.append(
         f'<text class="scatter-axis-title" x="{left + plot_w / 2:.1f}" '
         f'y="{height - 8:.1f}" text-anchor="middle">'
@@ -1031,6 +1074,11 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
   <figure class="aa-chart-figure" data-scatter-figure>
     <div class="aa-chart-head">
       <figcaption>Итоговый балл vs цена · {{ finish.charts.scatter.count }} моделей с ценой</figcaption>
+      <div class="aa-scatter-controls" data-scatter-controls hidden>
+        <button type="button" class="aa-scatter-ctl" data-scatter-zoom-in aria-label="Приблизить диаграмму" title="Приблизить">+</button>
+        <button type="button" class="aa-scatter-ctl" data-scatter-zoom-out aria-label="Отдалить диаграмму" title="Отдалить">−</button>
+        <button type="button" class="aa-scatter-ctl aa-scatter-reset" data-scatter-reset aria-label="Показать весь график" title="Весь график" hidden>Весь график</button>
+      </div>
     </div>
     <div class="aa-scatter-legend">
       <span class="aa-scatter-legend-item"><i class="swatch-quadrant" aria-hidden="true"></i>Лучшее соотношение (выше медианного балла и дешевле медианной цены)</span>
@@ -1040,7 +1088,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
     {{ finish.charts.scatter.svg | safe }}
     <div class="aa-tooltip" data-scatter-tip hidden role="presentation"></div>
     <span class="visually-hidden">{{ finish.charts.scatter.sr_text }}</span>
-    <p class="aa-chart-caption">Точка — модель с известной blended-ценой за 1M токенов; дороже по оси X — цена выше. Пунктир — Pareto-фронтир: дальше вверх только за большую цену.</p>
+    <p class="aa-chart-caption" data-scatter-hint hidden>Колесо или щипок — масштаб, перетаскивание — сдвиг, двойной клик — ближе.</p>
   </figure>
   {% endif %}
   {% endif %}

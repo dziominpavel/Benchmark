@@ -61,10 +61,23 @@
       return row;
     }
 
+    function tipNote(cls, text) {
+      var note = document.createElement("div");
+      note.className = cls;
+      note.textContent = text;
+      return note;
+    }
+
     function showTip(link) {
       if (!tip || !scatterSvg || !link || !link.dataset.name) return;
       if (tipTimer) { clearTimeout(tipTimer); tipTimer = null; }
       tipLink = link;
+      /* Прямоугольники читаем до построения карточки: одна синхронная
+       * отрисовка на входе, а не после записей в DOM. */
+      var circle = link.querySelector(".scatter-dot");
+      if (!circle) return;
+      var cr = circle.getBoundingClientRect();
+      var fr = scatterFig.getBoundingClientRect();
       tip.textContent = "";
       var name = document.createElement("div");
       name.className = "aa-tip-name";
@@ -80,26 +93,21 @@
       tip.appendChild(labRow);
       tip.appendChild(tipRow("Итоговый балл", link.dataset.score || ""));
       tip.appendChild(tipRow("Цена за 1M токенов", link.dataset.price || ""));
-      if (link.dataset.frozen === "1") {
-        var frozen = document.createElement("div");
-        frozen.className = "aa-tip-frozen";
-        frozen.textContent = "Ушла из AA";
-        tip.appendChild(frozen);
+      if (link.dataset.frontier === "1") {
+        tip.appendChild(tipNote("aa-tip-frontier", "Pareto-фронт"));
       }
-      var circle = link.querySelector(".scatter-dot");
-      if (!circle) return;
-      var sr = scatterSvg.getBoundingClientRect();
-      var fr = scatterFig.getBoundingClientRect();
-      var cx = parseFloat(circle.getAttribute("cx")) || 0;
-      var cy = parseFloat(circle.getAttribute("cy")) || 0;
-      var x = sr.left - fr.left + (cx / 1000) * sr.width;
-      var y = sr.top - fr.top + (cy / 600) * sr.height;
+      if (link.dataset.frozen === "1") {
+        tip.appendChild(tipNote("aa-tip-frozen", "Ушла из AA"));
+      }
+      /* Экранные координаты круга: формула не зависит от масштаба диаграммы. */
+      var x = cr.left + cr.width / 2 - fr.left;
+      var y = cr.top + cr.height / 2 - fr.top;
       var half = 105;
       x = Math.min(Math.max(x, half), Math.max(half, fr.width - half));
       tip.style.left = x + "px";
       tip.style.top = y + "px";
       tip.style.setProperty("--lab", "var(--lab-" + (link.dataset.lab || "other") + ")");
-      tip.classList.toggle("is-below", (cy / 600) * sr.height < 110);
+      tip.classList.toggle("is-below", y < 110);
       tip.hidden = false;
       void tip.offsetHeight; /* reflow: переход стартует без зависимости от rAF */
       tip.classList.add("is-visible");
@@ -131,6 +139,440 @@
       });
       scatterFig.addEventListener("focusout", function () { hideTip(); });
       window.addEventListener("resize", hideTip);
+    }
+
+    /* ── Навигация scatter: зум и панорама перепроецированием ───────────
+     * Серверный SVG — начальная картинка и fallback без JS. Здесь живёт
+     * только видимый диапазон; render() пересчитывает координаты точек,
+     * квадранта, медиан, фронта и тиков, поэтому размеры шрифтов и точек
+     * не масштабируются вместе с данными. Домены, медианы и геометрия
+     * плато читаются из data-атрибутов SVG — единого источника в сервере. */
+    if (scatterFig && scatterSvg && scatterSvg.dataset.xLo !== undefined &&
+      scatterSvg.dataset.w !== undefined) {
+      var SVG_NS = "http://www.w3.org/2000/svg";
+      var SC_W = parseFloat(scatterSvg.dataset.w);
+      var SC_H = parseFloat(scatterSvg.dataset.h);
+      var SC_LEFT = parseFloat(scatterSvg.dataset.left);
+      var SC_RIGHT = parseFloat(scatterSvg.dataset.right);
+      var SC_TOP = parseFloat(scatterSvg.dataset.top);
+      var SC_BOTTOM = parseFloat(scatterSvg.dataset.bottom);
+      var SC_PLOT_W = SC_W - SC_LEFT - SC_RIGHT;
+      var SC_PLOT_H = SC_H - SC_TOP - SC_BOTTOM;
+      var MAX_ZOOM = 16;
+
+      function copyView(v) { return { x0: v.x0, x1: v.x1, y0: v.y0, y1: v.y1 }; }
+      /* Исходный вид — серверные домены под данные; fullView — лишь пределы
+       * отдаления (data-lim-* шире исходного), вид стартует с homeView. */
+      var homeView = {
+        x0: parseFloat(scatterSvg.dataset.xLo),
+        x1: parseFloat(scatterSvg.dataset.xHi),
+        y0: 0,
+        y1: parseFloat(scatterSvg.dataset.yMax),
+      };
+      var fullView = {
+        x0: parseFloat(scatterSvg.dataset.limXLo !== undefined ? scatterSvg.dataset.limXLo : scatterSvg.dataset.xLo),
+        x1: parseFloat(scatterSvg.dataset.limXHi !== undefined ? scatterSvg.dataset.limXHi : scatterSvg.dataset.xHi),
+        y0: 0,
+        y1: parseFloat(scatterSvg.dataset.limYMax !== undefined ? scatterSvg.dataset.limYMax : scatterSvg.dataset.yMax),
+      };
+      var medX = Math.log10(parseFloat(scatterSvg.dataset.medPrice));
+      var medY = parseFloat(scatterSvg.dataset.medScore);
+      var view = copyView(homeView);
+
+      var bgLayer = scatterSvg.querySelector(".scatter-bg");
+      var quadEl = bgLayer ? bgLayer.querySelector(".scatter-quadrant") : null;
+      var medV = bgLayer ? bgLayer.querySelector(".scatter-median-v") : null;
+      var medH = bgLayer ? bgLayer.querySelector(".scatter-median-h") : null;
+      var gridLayer = scatterSvg.querySelector(".scatter-grid-layer");
+      var tickLayer = scatterSvg.querySelector(".scatter-ticks-layer") || gridLayer;
+      var paretoEl = scatterSvg.querySelector(".scatter-pareto");
+
+      var scatterPts = [];
+      scatterSvg.querySelectorAll("[data-finish-id]").forEach(function (link) {
+        var circle = link.querySelector(".scatter-dot");
+        var price = numOf(link, "priceValue");
+        var score = numOf(link, "scoreValue");
+        if (!circle || price === null || score === null || price <= 0) return;
+        scatterPts.push({
+          link: link, circle: circle, price: price,
+          logPrice: Math.log10(price), score: score, off: undefined,
+          frontier: link.dataset.frontier === "1",
+        });
+      });
+      var frontierPts = scatterPts.filter(function (p) { return p.frontier; })
+        .sort(function (a, b) { return a.price - b.price; });
+
+      function clampNum(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+      /* Коэффициенты проекции пересчитываются один раз в render(). */
+      var kx = 0, ky = 0;
+      function xOf(logPrice) {
+        return SC_LEFT + kx * (logPrice - view.x0);
+      }
+      function yOf(score) {
+        return SC_TOP + ky * (view.y1 - score);
+      }
+      function isZoomed() { /* вид отличается от исходного в любую сторону */
+        return view.x0 > homeView.x0 + 1e-9 || view.x1 < homeView.x1 - 1e-9 ||
+          view.x0 < homeView.x0 - 1e-9 || view.x1 > homeView.x1 + 1e-9 ||
+          view.y0 > homeView.y0 + 1e-9 || view.y1 < homeView.y1 - 1e-9 ||
+          view.y0 < homeView.y0 - 1e-9 || view.y1 > homeView.y1 + 1e-9;
+      }
+      function fmtPrice(v) { /* те же правила, что у format_price в render_helpers.py */
+        return v >= 1 ? "$" + v.toFixed(2) : "$" + v.toFixed(3);
+      }
+      function niceStep(span, target) {
+        var raw = span / target;
+        var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        var norm = raw / mag;
+        var mults = [1, 2, 5, 10];
+        var m = 10;
+        for (var i = 0; i < mults.length; i++) {
+          if (mults[i] >= norm) { m = mults[i]; break; }
+        }
+        return m * mag;
+      }
+      function xTickValues() {
+        var lo = Math.pow(10, view.x0), hi = Math.pow(10, view.x1);
+        var mults = (view.x1 - view.x0) > 2.2 ? [1] : [1, 2, 5];
+        var out = [];
+        for (var k = Math.floor(view.x0) - 1; k <= Math.ceil(view.x1) + 1; k++) {
+          for (var i = 0; i < mults.length; i++) {
+            var v = mults[i] * Math.pow(10, k);
+            if (v >= lo && v <= hi) out.push(v);
+          }
+        }
+        while (out.length > 7) {
+          var kept = [];
+          for (var j = 0; j < out.length; j++) {
+            if (j % 2 === 0 || j === out.length - 1) kept.push(out[j]);
+          }
+          if (kept.length === out.length) break;
+          out = kept;
+        }
+        return out;
+      }
+      function svgEl(tag, attrs, text) {
+        var el = document.createElementNS(SVG_NS, tag);
+        for (var key in attrs) el.setAttribute(key, attrs[key]);
+        if (text !== null && text !== undefined) el.textContent = text;
+        return el;
+      }
+      /* Узлы сетки и подписей переиспользуются между кадрами: серверные
+       * узлы усыновляются в пулы, лишние прячутся, новые создаются только
+       * при росте числа тиков. */
+      var gridPool = [], tickPool = [];
+      if (gridLayer && tickLayer && tickLayer !== gridLayer) {
+        gridPool = Array.prototype.slice.call(gridLayer.children);
+        tickPool = Array.prototype.slice.call(tickLayer.children);
+      } else if (gridLayer) {
+        while (gridLayer.firstChild) gridLayer.removeChild(gridLayer.firstChild);
+      }
+      function poolNode(pool, layer, tag, cls, idx) {
+        var el = pool[idx];
+        if (!el) {
+          el = svgEl(tag, { "class": cls });
+          pool[idx] = el;
+          layer.appendChild(el);
+        }
+        if (el.style.display === "none") el.style.display = "";
+        return el;
+      }
+      function poolHide(pool, from) {
+        for (var i = from; i < pool.length; i++) pool[i].style.display = "none";
+      }
+      function renderGrid() {
+        if (!gridLayer) return;
+        var li = 0, ti = 0;
+        var step = niceStep(view.y1 - view.y0, 6);
+        var start = Math.ceil(view.y0 / step) * step;
+        for (var v = start; v <= view.y1 + 1e-9; v += step) {
+          var y = yOf(v);
+          var label = step >= 1 ? String(Math.round(v)) : String(Math.round(v * 10) / 10);
+          var line = poolNode(gridPool, gridLayer, "line", "scatter-grid", li++);
+          line.setAttribute("x1", SC_LEFT);
+          line.setAttribute("y1", y.toFixed(1));
+          line.setAttribute("x2", SC_LEFT + SC_PLOT_W);
+          line.setAttribute("y2", y.toFixed(1));
+          var t = poolNode(tickPool, tickLayer, "text", "scatter-tick", ti++);
+          t.setAttribute("x", (SC_LEFT - 10).toFixed(1));
+          t.setAttribute("y", (y + 4).toFixed(1));
+          t.setAttribute("text-anchor", "end");
+          if (t.textContent !== label) t.textContent = label;
+        }
+        poolHide(gridPool, li);
+        xTickValues().forEach(function (val) {
+          var lx = clampNum(xOf(Math.log10(val)), SC_LEFT + 24, SC_W - 24);
+          var xt = poolNode(tickPool, tickLayer, "text", "scatter-tick", ti++);
+          xt.setAttribute("x", lx.toFixed(1));
+          xt.setAttribute("y", (SC_H - SC_BOTTOM + 24).toFixed(1));
+          xt.setAttribute("text-anchor", "middle");
+          var xLabel = fmtPrice(val);
+          if (xt.textContent !== xLabel) xt.textContent = xLabel;
+        });
+        poolHide(tickPool, ti);
+      }
+
+      var resetBtn = scatterFig.querySelector("[data-scatter-reset]");
+      /* Прямоугольник SVG кэшируется на кадр: обработчики жестов читают
+       * его между кадрами без собственных синхронных отрисовок. */
+      var svgRect = null;
+      function getSvgRect() {
+        if (!svgRect) svgRect = scatterSvg.getBoundingClientRect();
+        return svgRect;
+      }
+      window.addEventListener("resize", function () { svgRect = null; });
+      window.addEventListener("scroll", function () { svgRect = null; }, { capture: true, passive: true });
+
+      function placeMedian(el, at, vertical) {
+        if (!el) return;
+        if (vertical) {
+          el.setAttribute("x1", at.toFixed(1));
+          el.setAttribute("x2", at.toFixed(1));
+          el.setAttribute("y1", SC_TOP.toFixed(1));
+          el.setAttribute("y2", (SC_TOP + SC_PLOT_H).toFixed(1));
+          el.style.display = (at < SC_LEFT || at > SC_LEFT + SC_PLOT_W) ? "none" : "";
+        } else {
+          el.setAttribute("y1", at.toFixed(1));
+          el.setAttribute("y2", at.toFixed(1));
+          el.setAttribute("x1", SC_LEFT.toFixed(1));
+          el.setAttribute("x2", (SC_LEFT + SC_PLOT_W).toFixed(1));
+          el.style.display = (at < SC_TOP || at > SC_TOP + SC_PLOT_H) ? "none" : "";
+        }
+      }
+      function render() {
+        kx = SC_PLOT_W / (view.x1 - view.x0);
+        ky = SC_PLOT_H / (view.y1 - view.y0);
+        svgRect = scatterSvg.getBoundingClientRect();
+        if (isFinite(medX)) {
+          var mx = xOf(medX), my = yOf(medY);
+          if (quadEl) {
+            quadEl.setAttribute("width", clampNum(mx - SC_LEFT, 0, SC_PLOT_W).toFixed(1));
+            quadEl.setAttribute("height", clampNum(my - SC_TOP, 0, SC_PLOT_H).toFixed(1));
+          }
+          placeMedian(medV, mx, true);
+          placeMedian(medH, my, false);
+        }
+        if (paretoEl && frontierPts.length >= 2) {
+          paretoEl.setAttribute("points", frontierPts.map(function (p) {
+            return xOf(p.logPrice).toFixed(1) + "," + yOf(p.score).toFixed(1);
+          }).join(" "));
+        }
+        scatterPts.forEach(function (p) {
+          var cx = xOf(p.logPrice);
+          var cy = yOf(p.score);
+          p.circle.setAttribute("cx", cx.toFixed(1));
+          p.circle.setAttribute("cy", cy.toFixed(1));
+          var off = cx < SC_LEFT || cx > SC_LEFT + SC_PLOT_W ||
+            cy < SC_TOP || cy > SC_TOP + SC_PLOT_H;
+          if (off !== p.off) {
+            p.off = off;
+            if (off) {
+              p.link.setAttribute("tabindex", "-1");
+              p.circle.style.pointerEvents = "none";
+            } else {
+              p.link.removeAttribute("tabindex");
+              p.circle.style.pointerEvents = "";
+            }
+          }
+        });
+        renderGrid();
+        if (resetBtn) resetBtn.hidden = !isZoomed();
+        scatterSvg.style.touchAction = (isZoomed() || activePointers.size > 0) ? "none" : "";
+      }
+      var rafId = null;
+      function scheduleRender() {
+        if (rafId !== null) return;
+        rafId = requestAnimationFrame(function () { rafId = null; render(); });
+      }
+
+      function clampIntoFull(v) {
+        if (v.x0 < fullView.x0) { v.x1 += fullView.x0 - v.x0; v.x0 = fullView.x0; }
+        if (v.x1 > fullView.x1) { v.x0 -= v.x1 - fullView.x1; v.x1 = fullView.x1; }
+        if (v.y0 < fullView.y0) { v.y1 += fullView.y0 - v.y0; v.y0 = fullView.y0; }
+        if (v.y1 > fullView.y1) { v.y0 -= v.y1 - fullView.y1; v.y1 = fullView.y1; }
+        return v;
+      }
+      function applyView(next) {
+        clampIntoFull(next);
+        var changed = Math.abs(next.x0 - view.x0) > 1e-12 ||
+          Math.abs(next.x1 - view.x1) > 1e-12 ||
+          Math.abs(next.y0 - view.y0) > 1e-12 ||
+          Math.abs(next.y1 - view.y1) > 1e-12;
+        if (changed) {
+          view = next;
+          hideTip(); /* смена вида прячет карточку — единственный владелец инварианта */
+        }
+        return changed;
+      }
+      /* factor > 1 — приближение. Якорь (ax — log10 цены, ay — балл) остаётся на месте. */
+      function zoomAt(ax, ay, factor) {
+        var sx = view.x1 - view.x0, sy = view.y1 - view.y0;
+        var fx = (ax - view.x0) / sx, fy = (ay - view.y0) / sy;
+        var nsx = clampNum(sx / factor, (fullView.x1 - fullView.x0) / MAX_ZOOM, fullView.x1 - fullView.x0);
+        var nsy = clampNum(sy / factor, (fullView.y1 - fullView.y0) / MAX_ZOOM, fullView.y1 - fullView.y0);
+        var changed = applyView({
+          x0: ax - fx * nsx, x1: ax + (1 - fx) * nsx,
+          y0: ay - fy * nsy, y1: ay + (1 - fy) * nsy,
+        });
+        if (changed) scheduleRender();
+        return changed;
+      }
+      function screenToData(clientX, clientY) {
+        var r = getSvgRect();
+        var vx = clampNum((clientX - r.left) / r.width * SC_W, SC_LEFT, SC_LEFT + SC_PLOT_W);
+        var vy = clampNum((clientY - r.top) / r.height * SC_H, SC_TOP, SC_TOP + SC_PLOT_H);
+        return {
+          x: view.x0 + (vx - SC_LEFT) / SC_PLOT_W * (view.x1 - view.x0),
+          y: view.y0 + (1 - (vy - SC_TOP) / SC_PLOT_H) * (view.y1 - view.y0),
+        };
+      }
+      function centerData() {
+        return { x: (view.x0 + view.x1) / 2, y: (view.y0 + view.y1) / 2 };
+      }
+
+      /* Родной drag ссылки и выделение текста на SVG перехватывают жест
+       * раньше порога панорамы: запрещающий курсор и «не тянется».
+       * Глушим оба на уровне события; мышь/перо — ещё и на pointerdown. */
+      scatterSvg.addEventListener("dragstart", function (ev) { ev.preventDefault(); });
+      scatterSvg.addEventListener("selectstart", function (ev) { ev.preventDefault(); });
+
+      /* Колесо над графиком страница не скроллит никогда — ни в обычном
+       * виде, ни упёршись в предел масштаба в любую сторону. */
+      scatterSvg.addEventListener("wheel", function (ev) {
+        var d = ev.deltaY;
+        if (!d) return;
+        ev.preventDefault();
+        if (ev.deltaMode === 1) d *= 16;
+        else if (ev.deltaMode === 2) d *= scatterFig.clientHeight || SC_H;
+        var a = screenToData(ev.clientX, ev.clientY);
+        zoomAt(a.x, a.y, Math.exp(-d * 0.002));
+      }, { passive: false });
+
+      scatterSvg.addEventListener("dblclick", function (ev) {
+        var a = screenToData(ev.clientX, ev.clientY);
+        if (zoomAt(a.x, a.y, 1.6)) ev.preventDefault();
+      });
+
+      var controlsEl = scatterFig.querySelector("[data-scatter-controls]");
+      if (controlsEl) controlsEl.hidden = false;
+      var hintEl = scatterFig.querySelector("[data-scatter-hint]");
+      if (hintEl) hintEl.hidden = false;
+      var btnIn = scatterFig.querySelector("[data-scatter-zoom-in]");
+      var btnOut = scatterFig.querySelector("[data-scatter-zoom-out]");
+      if (btnIn) btnIn.addEventListener("click", function () {
+        var c = centerData();
+        zoomAt(c.x, c.y, 1.5);
+      });
+      if (btnOut) btnOut.addEventListener("click", function () {
+        var c = centerData();
+        zoomAt(c.x, c.y, 1 / 1.5);
+      });
+      if (resetBtn) resetBtn.addEventListener("click", function () {
+        if (applyView(copyView(homeView))) scheduleRender();
+      });
+
+      /* Панорама и щипок указателями. До порога 4px жест — обычный клик по
+       * точке; после панорамы клик подавляется, чтобы перетаскивание не
+       * открывало страницу модели. touch-action динамический: в полном
+       * виде палец скроллит страницу, жест захватывается в зуме и щипке. */
+      var activePointers = new Map();
+      var dragState = null;
+      var pinchState = null;
+      var suppressClick = false;
+
+      function pinchGeom() {
+        var arr = Array.from(activePointers.values());
+        return {
+          dist: Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y),
+          midX: (arr[0].x + arr[1].x) / 2, midY: (arr[0].y + arr[1].y) / 2,
+        };
+      }
+      function panByScreen(dx, dy) {
+        var r = getSvgRect();
+        if (!r.width || !r.height) return false;
+        var dLog = (dx / r.width * SC_W) / SC_PLOT_W * (view.x1 - view.x0);
+        var dScore = (dy / r.height * SC_H) / SC_PLOT_H * (view.y1 - view.y0);
+        return applyView({
+          x0: view.x0 - dLog, x1: view.x1 - dLog,
+          y0: view.y0 + dScore, y1: view.y1 + dScore,
+        });
+      }
+      function endGesture() {
+        if (dragState && dragState.pan) suppressClick = true;
+        dragState = null;
+        pinchState = null;
+        scatterFig.classList.remove("is-panning");
+        scatterSvg.style.touchAction = isZoomed() ? "none" : "";
+      }
+
+      scatterSvg.addEventListener("pointerdown", function (ev) {
+        if (ev.pointerType === "mouse" || ev.pointerType === "pen") ev.preventDefault();
+        suppressClick = false;
+        activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (activePointers.size === 2) {
+          pinchState = { dist: pinchGeom().dist };
+          dragState = null;
+          scatterFig.classList.remove("is-panning");
+          scatterSvg.style.touchAction = "none";
+          hideTip();
+        } else if (activePointers.size === 1) {
+          dragState = {
+            startX: ev.clientX, startY: ev.clientY,
+            lastX: ev.clientX, lastY: ev.clientY, pan: false,
+          };
+        }
+      });
+      scatterSvg.addEventListener("pointermove", function (ev) {
+        if (!activePointers.has(ev.pointerId)) return;
+        activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (activePointers.size === 2 && pinchState) {
+          var g = pinchGeom();
+          if (pinchState.dist > 0 && g.dist > 0) {
+            var a = screenToData(g.midX, g.midY);
+            zoomAt(a.x, a.y, g.dist / pinchState.dist);
+          }
+          pinchState = { dist: g.dist };
+          return;
+        }
+        if (dragState && activePointers.size === 1) {
+          var dx = ev.clientX - dragState.lastX;
+          var dy = ev.clientY - dragState.lastY;
+          if (!dragState.pan) {
+            if (Math.hypot(ev.clientX - dragState.startX, ev.clientY - dragState.startY) < 4) {
+              dragState.lastX = ev.clientX;
+              dragState.lastY = ev.clientY;
+              return;
+            }
+            dragState.pan = true;
+            scatterFig.classList.add("is-panning");
+            hideTip();
+            try { scatterSvg.setPointerCapture(ev.pointerId); } catch (err) { /* захват не обязателен: pointerup подстрахован на window */ }
+          }
+          if (panByScreen(dx, dy)) scheduleRender();
+          dragState.lastX = ev.clientX;
+          dragState.lastY = ev.clientY;
+        }
+      });
+      function pointerDone(ev) {
+        activePointers.delete(ev.pointerId);
+        if (activePointers.size < 2) pinchState = null;
+        if (activePointers.size === 0) endGesture();
+      }
+      scatterSvg.addEventListener("pointerup", pointerDone);
+      scatterSvg.addEventListener("pointercancel", pointerDone);
+      /* Страховка на случай отпускания указателя вне SVG при неудавшемся
+       * захвате: pointerDone идемпотентен по отсутствующему id. */
+      window.addEventListener("pointerup", pointerDone);
+      window.addEventListener("pointercancel", pointerDone);
+      /* Capture-фаза на фигуре: клик после панорамы не доходит до точки-ссылки. */
+      scatterFig.addEventListener("click", function (ev) {
+        if (!suppressClick) return;
+        suppressClick = false;
+        ev.preventDefault();
+        ev.stopPropagation();
+      }, true);
+
+      render();
     }
 
     function setActive(id) {

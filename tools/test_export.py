@@ -717,6 +717,10 @@ def test_export_aa_charts_mirror():
             js = (root / "static" / "js" / "finish.js").read_text(encoding="utf-8")
             assert "initCharts" in js and "data-chart-metric" in js
             assert "showTip" in js and "data-scatter-tip" in js
+            assert '"wheel"' in js and "pointerdown" in js, "навигация scatter в JS слепка есть"
+            assert "dataset.frontier" in js, "Pareto-бейдж в JS слепка есть"
+            assert "data-scatter-controls" in index and "data-scatter-hint" in index
+            assert 'scatter-median-v' in index and "data-price-value" in index
             assert "initStrip" not in js, "зеркало: старый initStrip остался"
             css = (root / "static" / "css" / "console.css").read_text(encoding="utf-8")
             assert "--lab-anthropic" in css and "--lab-openai" in css
