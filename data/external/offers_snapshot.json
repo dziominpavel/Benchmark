@@ -1,8 +1,8 @@
 {
- "fetched_at": "2026-12-14T21:17:55.098230+00:00",
+ "fetched_at": "2026-12-15T18:14:28.504970+00:00",
  "providers": {
   "vercel": {
-   "fetched_at": "2026-12-14T21:17:55.098230+00:00",
+   "fetched_at": "2026-12-15T18:14:28.504970+00:00",
    "models": [
     {
      "id": "alibaba/qwen-3-14b",
@@ -656,9 +656,9 @@
     {
      "id": "deepseek/deepseek-v4.1-flash-1214",
      "name": "DeepSeek V4.1 Flash 1214",
-     "input": 0.09999999999999999,
-     "output": 0.39999999999999997,
-     "cache_read": 0.002,
+     "input": 0.3,
+     "output": 1.2,
+     "cache_read": 0.007,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -2139,6 +2139,28 @@
      "url": "https://vercel.com/ai-gateway/models/quiverai/arrow-2-telos"
     },
     {
+     "id": "quiverai/arrow-2.5",
+     "name": "Arrow 2.5",
+     "input": 0.0,
+     "output": 0.0,
+     "cache_read": null,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://vercel.com/ai-gateway/models/quiverai/arrow-2.5"
+    },
+    {
+     "id": "quiverai/arrow-2.5-telos",
+     "name": "Arrow 2.5 Telos",
+     "input": 6.0,
+     "output": 30.0,
+     "cache_read": 0.6,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://vercel.com/ai-gateway/models/quiverai/arrow-2.5-telos"
+    },
+    {
      "id": "recursive/flint-v1.1",
      "name": "Flint v1.1",
      "input": 0.0,
@@ -2757,7 +2779,7 @@
    ]
   },
   "openrouter": {
-   "fetched_at": "2026-12-14T21:17:55.098230+00:00",
+   "fetched_at": "2026-12-15T18:14:28.504970+00:00",
    "models": [
     {
      "id": "deepseek/deepseek-v4.1-flash-1214",
@@ -2780,17 +2802,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-6.3-astra"
-    },
-    {
-     "id": "openai/gpt-6.3-astra:batch",
-     "name": "OpenAI: GPT-6.3 Astra (batch)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.19999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6.3-astra:batch"
     },
     {
      "id": "google/gemini-nano-banana-3",
@@ -3079,17 +3090,6 @@
      "url": "https://openrouter.ai/google/gemini-4-neon"
     },
     {
-     "id": "google/gemini-4-neon:batch",
-     "name": "Google: Gemini 4 Neon (batch)",
-     "input": 1.5,
-     "output": 7.5,
-     "cache_read": 0.075,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-4-neon:batch"
-    },
-    {
      "id": "openai/gpt-6.2-astra-pro",
      "name": "OpenAI: GPT-6.2 Astra Pro",
      "input": 8.0,
@@ -3099,17 +3099,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-6.2-astra-pro"
-    },
-    {
-     "id": "openai/gpt-6.2-astra-pro:batch",
-     "name": "OpenAI: GPT-6.2 Astra Pro (batch)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.19999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6.2-astra-pro:batch"
     },
     {
      "id": "openai/gpt-6.2-astra",
@@ -3123,17 +3112,6 @@
      "url": "https://openrouter.ai/openai/gpt-6.2-astra"
     },
     {
-     "id": "openai/gpt-6.2-astra:batch",
-     "name": "OpenAI: GPT-6.2 Astra (batch)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.19999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6.2-astra:batch"
-    },
-    {
      "id": "openai/gpt-6.2-sol-pro",
      "name": "OpenAI: GPT-6.2 Sol Pro",
      "input": 2.0,
@@ -3145,17 +3123,6 @@
      "url": "https://openrouter.ai/openai/gpt-6.2-sol-pro"
     },
     {
-     "id": "openai/gpt-6.2-sol-pro:batch",
-     "name": "OpenAI: GPT-6.2 Sol Pro (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6.2-sol-pro:batch"
-    },
-    {
      "id": "openai/gpt-6.2-sol",
      "name": "OpenAI: GPT-6.2 Sol",
      "input": 2.0,
@@ -3165,17 +3132,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-6.2-sol"
-    },
-    {
-     "id": "openai/gpt-6.2-sol:batch",
-     "name": "OpenAI: GPT-6.2 Sol (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6.2-sol:batch"
     },
     {
      "id": "tencent/hy4-flash",
@@ -3222,17 +3178,6 @@
      "url": "https://openrouter.ai/google/gemini-4-hydrogen"
     },
     {
-     "id": "google/gemini-4-hydrogen:batch",
-     "name": "Google: Gemini 4 Hydrogen (batch)",
-     "input": 0.75,
-     "output": 3.75,
-     "cache_read": 0.0375,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-4-hydrogen:batch"
-    },
-    {
      "id": "baidu/ernie-5.5-flash-preview",
      "name": "Baidu: ERNIE-5.5-Flash-Preview",
      "input": 0.28,
@@ -3266,17 +3211,6 @@
      "url": "https://openrouter.ai/google/gemini-4-carbon"
     },
     {
-     "id": "google/gemini-4-carbon:batch",
-     "name": "Google: Gemini 4 Carbon (batch)",
-     "input": 2.0,
-     "output": 10.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-4-carbon:batch"
-    },
-    {
      "id": "thinkingmachines/inkling-2-small",
      "name": "Thinking Machines: Inkling 2 Small",
      "input": 0.3,
@@ -3297,17 +3231,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/anthropic/claude-fable-5.2"
-    },
-    {
-     "id": "anthropic/claude-fable-5.2:batch",
-     "name": "Anthropic: Claude Fable 5.2 (batch)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-fable-5.2:batch"
     },
     {
      "id": "meta/muse-ember",
@@ -3486,17 +3409,6 @@
      "url": "https://openrouter.ai/openai/gpt-6.1-terra-pro"
     },
     {
-     "id": "openai/gpt-6.1-terra-pro:batch",
-     "name": "OpenAI: GPT-6.1 Terra Pro (batch)",
-     "input": 0.5,
-     "output": 2.5,
-     "cache_read": 0.024999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6.1-terra-pro:batch"
-    },
-    {
      "id": "openai/gpt-6.1-terra",
      "name": "OpenAI: GPT-6.1 Terra",
      "input": 1.0,
@@ -3508,17 +3420,6 @@
      "url": "https://openrouter.ai/openai/gpt-6.1-terra"
     },
     {
-     "id": "openai/gpt-6.1-terra:batch",
-     "name": "OpenAI: GPT-6.1 Terra (batch)",
-     "input": 0.5,
-     "output": 2.5,
-     "cache_read": 0.024999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6.1-terra:batch"
-    },
-    {
      "id": "moonshotai/kimi-k3.1-pro",
      "name": "MoonshotAI: Kimi K3.1 Pro",
      "input": 0.21,
@@ -3528,17 +3429,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/moonshotai/kimi-k3.1-pro"
-    },
-    {
-     "id": "moonshotai/kimi-k3.1-pro:batch",
-     "name": "MoonshotAI: Kimi K3.1 Pro (batch)",
-     "input": 0.372,
-     "output": 5.582999999999999,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/moonshotai/kimi-k3.1-pro:batch"
     },
     {
      "id": "minimax/minimax-m3.1-flash",
@@ -3554,24 +3444,13 @@
     {
      "id": "deepseek/deepseek-v4.1-flash-1017",
      "name": "DeepSeek: DeepSeek V4.1 Flash 1017",
-     "input": 0.026000000000000002,
-     "output": 0.26,
-     "cache_read": 0.0013000000000000002,
+     "input": 0.036,
+     "output": 0.5,
+     "cache_read": 0.01,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017"
-    },
-    {
-     "id": "deepseek/deepseek-v4.1-flash-1017:batch",
-     "name": "DeepSeek: DeepSeek V4.1 Flash 1017 (batch)",
-     "input": 0.035,
-     "output": 0.149,
-     "cache_read": 0.0029,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017:batch"
     },
     {
      "id": "deepseek/deepseek-v4.1-flash-1017:tee",
@@ -3598,9 +3477,9 @@
     {
      "id": "reflection/beam-1.0-501b-a23b",
      "name": "Reflection: Beam 1.0 501B A23B",
-     "input": 0.25,
+     "input": 0.3,
      "output": 1.0,
-     "cache_read": 0.049999999999999996,
+     "cache_read": 0.04,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -3673,17 +3552,6 @@
      "url": "https://openrouter.ai/google/gemini-4-argon"
     },
     {
-     "id": "google/gemini-4-argon:batch",
-     "name": "Google: Gemini 4 Argon (batch)",
-     "input": 2.0,
-     "output": 10.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-4-argon:batch"
-    },
-    {
      "id": "scaledown/summarize",
      "name": "ScaleDown: Summarize",
      "input": 0.04,
@@ -3728,17 +3596,6 @@
      "url": "https://openrouter.ai/anthropic/claude-haiku-5.5"
     },
     {
-     "id": "anthropic/claude-haiku-5.5:batch",
-     "name": "Anthropic: Claude Haiku 5.5 (batch)",
-     "input": 0.049999999999999996,
-     "output": 0.25,
-     "cache_read": 0.005,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-haiku-5.5:batch"
-    },
-    {
      "id": "google/gemini-nano-banana-2.1",
      "name": "Google: Nano Banana 2.1",
      "input": 1.5,
@@ -3748,17 +3605,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/google/gemini-nano-banana-2.1"
-    },
-    {
-     "id": "google/gemini-nano-banana-2.1:batch",
-     "name": "Google: Nano Banana 2.1 (batch)",
-     "input": 0.75,
-     "output": 3.75,
-     "cache_read": 0.075,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-nano-banana-2.1:batch"
     },
     {
      "id": "mistralai/mistral-large-4-0",
@@ -3774,9 +3620,9 @@
     {
      "id": "inclusionai/ling-3.1-flash",
      "name": "inclusionAI: Ling 3.1 Flash",
-     "input": 0.3,
-     "output": 0.8999999999999999,
-     "cache_read": 0.06,
+     "input": 0.075,
+     "output": 0.22499999999999998,
+     "cache_read": 0.015,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -3794,17 +3640,6 @@
      "url": "https://openrouter.ai/openai/gpt-6.1-sol-pro"
     },
     {
-     "id": "openai/gpt-6.1-sol-pro:batch",
-     "name": "OpenAI: GPT-6.1 Sol Pro (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6.1-sol-pro:batch"
-    },
-    {
      "id": "openai/gpt-6.1-sol",
      "name": "OpenAI: GPT-6.1 Sol",
      "input": 2.0,
@@ -3816,17 +3651,6 @@
      "url": "https://openrouter.ai/openai/gpt-6.1-sol"
     },
     {
-     "id": "openai/gpt-6.1-sol:batch",
-     "name": "OpenAI: GPT-6.1 Sol (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6.1-sol:batch"
-    },
-    {
      "id": "anthropic/claude-sonnet-5.5",
      "name": "Anthropic: Claude Sonnet 5.5",
      "input": 2.0,
@@ -3836,17 +3660,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/anthropic/claude-sonnet-5.5"
-    },
-    {
-     "id": "anthropic/claude-sonnet-5.5:batch",
-     "name": "Anthropic: Claude Sonnet 5.5 (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-sonnet-5.5:batch"
     },
     {
      "id": "perceptron/perceptron-mk1.5",
@@ -3937,17 +3750,6 @@
      "url": "https://openrouter.ai/openai/gpt-6-luna-pro"
     },
     {
-     "id": "openai/gpt-6-luna-pro:batch",
-     "name": "OpenAI: GPT-6 Luna Pro (batch)",
-     "input": 0.049999999999999996,
-     "output": 0.25,
-     "cache_read": 0.005,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6-luna-pro:batch"
-    },
-    {
      "id": "openai/gpt-6-luna",
      "name": "OpenAI: GPT-6 Luna",
      "input": 0.09999999999999999,
@@ -3957,17 +3759,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-6-luna"
-    },
-    {
-     "id": "openai/gpt-6-luna:batch",
-     "name": "OpenAI: GPT-6 Luna (batch)",
-     "input": 0.049999999999999996,
-     "output": 0.25,
-     "cache_read": 0.005,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6-luna:batch"
     },
     {
      "id": "openai/gpt-6-sol-pro",
@@ -3981,17 +3772,6 @@
      "url": "https://openrouter.ai/openai/gpt-6-sol-pro"
     },
     {
-     "id": "openai/gpt-6-sol-pro:batch",
-     "name": "OpenAI: GPT-6 Sol Pro (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6-sol-pro:batch"
-    },
-    {
      "id": "openai/gpt-6-sol",
      "name": "OpenAI: GPT-6 Sol",
      "input": 2.0,
@@ -4003,17 +3783,6 @@
      "url": "https://openrouter.ai/openai/gpt-6-sol"
     },
     {
-     "id": "openai/gpt-6-sol:batch",
-     "name": "OpenAI: GPT-6 Sol (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6-sol:batch"
-    },
-    {
      "id": "anthropic/claude-opus-5.5",
      "name": "Anthropic: Claude Opus 5.5",
      "input": 4.0,
@@ -4023,17 +3792,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/anthropic/claude-opus-5.5"
-    },
-    {
-     "id": "anthropic/claude-opus-5.5:batch",
-     "name": "Anthropic: Claude Opus 5.5 (batch)",
-     "input": 2.0,
-     "output": 10.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-opus-5.5:batch"
     },
     {
      "id": "xiaomi/mimo-v2.6-pro-ultraspeed",
@@ -4078,17 +3836,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/x-ai/grok-4.7"
-    },
-    {
-     "id": "x-ai/grok-4.7:batch",
-     "name": "SpaceXSI: Grok 4.7 (batch)",
-     "input": 1.5999999999999999,
-     "output": 4.8,
-     "cache_read": 0.39999999999999997,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/x-ai/grok-4.7:batch"
     },
     {
      "id": "qwen/qwen3.8-omni-flash",
@@ -4245,17 +3992,6 @@
      "url": "https://openrouter.ai/sakana/fugu-max"
     },
     {
-     "id": "inclusionai/ling-3.0-flash-vl",
-     "name": "inclusionAI: Ling 3.0 Flash VL",
-     "input": 0.06,
-     "output": 0.18,
-     "cache_read": 0.012,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/inclusionai/ling-3.0-flash-vl"
-    },
-    {
      "id": "deepseek/deepseek-v4.1-flash",
      "name": "DeepSeek: DeepSeek V4.1 Flash",
      "input": 0.049999999999999996,
@@ -4265,17 +4001,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash"
-    },
-    {
-     "id": "deepseek/deepseek-v4.1-flash:batch",
-     "name": "DeepSeek: DeepSeek V4.1 Flash (batch)",
-     "input": 0.049999999999999996,
-     "output": 0.15,
-     "cache_read": 0.004,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash:batch"
     },
     {
      "id": "openai/gpt-6-astra",
@@ -4289,17 +4014,6 @@
      "url": "https://openrouter.ai/openai/gpt-6-astra"
     },
     {
-     "id": "openai/gpt-6-astra:batch",
-     "name": "OpenAI: GPT-6 Astra (batch)",
-     "input": 5.0,
-     "output": 25.0,
-     "cache_read": 0.5,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6-astra:batch"
-    },
-    {
      "id": "openai/gpt-6-astra-pro",
      "name": "OpenAI: GPT-6 Astra Pro",
      "input": 10.0,
@@ -4311,17 +4025,6 @@
      "url": "https://openrouter.ai/openai/gpt-6-astra-pro"
     },
     {
-     "id": "openai/gpt-6-astra-pro:batch",
-     "name": "OpenAI: GPT-6 Astra Pro (batch)",
-     "input": 5.0,
-     "output": 25.0,
-     "cache_read": 0.5,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-6-astra-pro:batch"
-    },
-    {
      "id": "qwen/qwen3.8-max-0902",
      "name": "Qwen: Qwen3.8 Max (0902)",
      "input": 2.0,
@@ -4331,17 +4034,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/qwen/qwen3.8-max-0902"
-    },
-    {
-     "id": "qwen/qwen3.8-max-0902:batch",
-     "name": "Qwen: Qwen3.8 Max (0902) (batch)",
-     "input": 1.15,
-     "output": 3.45,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/qwen/qwen3.8-max-0902:batch"
     },
     {
      "id": "meta/muse-spark-1.3-contributor",
@@ -4377,17 +4069,6 @@
      "url": "https://openrouter.ai/google/gemini-3.8-flash"
     },
     {
-     "id": "google/gemini-3.8-flash:batch",
-     "name": "Google: Gemini 3.8 Flash (batch)",
-     "input": 0.375,
-     "output": 1.875,
-     "cache_read": 0.0375,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-3.8-flash:batch"
-    },
-    {
      "id": "anthropic/claude-fable-5.1",
      "name": "Anthropic: Claude Fable 5.1",
      "input": 10.0,
@@ -4397,17 +4078,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/anthropic/claude-fable-5.1"
-    },
-    {
-     "id": "anthropic/claude-fable-5.1:batch",
-     "name": "Anthropic: Claude Fable 5.1 (batch)",
-     "input": 5.0,
-     "output": 25.0,
-     "cache_read": 0.125,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-fable-5.1:batch"
     },
     {
      "id": "ibm-granite/granite-4.2-8b",
@@ -4423,9 +4093,9 @@
     {
      "id": "~z-ai/glm-flash-latest",
      "name": "Z.ai: GLM Flash Latest",
-     "input": 0.041999999999999996,
-     "output": 0.184,
-     "cache_read": 0.041,
+     "input": 0.074,
+     "output": 0.24,
+     "cache_read": 0.02,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -4456,24 +4126,13 @@
     {
      "id": "z-ai/glm-5.3-flash",
      "name": "Z.ai: GLM 5.3 Flash",
-     "input": 0.041999999999999996,
-     "output": 0.184,
-     "cache_read": 0.041,
+     "input": 0.074,
+     "output": 0.24,
+     "cache_read": 0.02,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/z-ai/glm-5.3-flash"
-    },
-    {
-     "id": "z-ai/glm-5.3-flash:batch",
-     "name": "Z.ai: GLM 5.3 Flash (batch)",
-     "input": 0.023,
-     "output": 0.068,
-     "cache_read": 0.009,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/z-ai/glm-5.3-flash:batch"
     },
     {
      "id": "z-ai/glm-5.3-flash:tee",
@@ -4575,17 +4234,6 @@
      "url": "https://openrouter.ai/z-ai/glm-5.3"
     },
     {
-     "id": "z-ai/glm-5.3:batch",
-     "name": "Z.ai: GLM 5.3 (batch)",
-     "input": 0.28,
-     "output": 1.249,
-     "cache_read": 0.061000000000000006,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/z-ai/glm-5.3:batch"
-    },
-    {
      "id": "z-ai/glm-5.3:free",
      "name": "Z.ai: GLM 5.3 (free)",
      "input": 0.0,
@@ -4608,17 +4256,6 @@
      "url": "https://openrouter.ai/qwen/qwen3.8-27b"
     },
     {
-     "id": "qwen/qwen3.8-27b:batch",
-     "name": "Qwen: Qwen3.8 27B (batch)",
-     "input": 0.16,
-     "output": 2.0,
-     "cache_read": 0.04,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/qwen/qwen3.8-27b:batch"
-    },
-    {
      "id": "qwen/qwen3.8-27b:tee",
      "name": "Qwen: Qwen3.8 27B (TEE)",
      "input": 0.06,
@@ -4639,17 +4276,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/google/gemini-3.7-flash"
-    },
-    {
-     "id": "google/gemini-3.7-flash:batch",
-     "name": "Google: Gemini 3.7 Flash (batch)",
-     "input": 0.375,
-     "output": 1.875,
-     "cache_read": 0.0375,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-3.7-flash:batch"
     },
     {
      "id": "bytedance-seed/seed-2-1-turbo",
@@ -4694,17 +4320,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/x-ai/grok-4.6"
-    },
-    {
-     "id": "x-ai/grok-4.6:batch",
-     "name": "SpaceXSI: Grok 4.6 (batch)",
-     "input": 1.5999999999999999,
-     "output": 4.8,
-     "cache_read": 0.39999999999999997,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/x-ai/grok-4.6:batch"
     },
     {
      "id": "nvidia/nemotron-3.5-lightning",
@@ -4762,17 +4377,6 @@
      "url": "https://openrouter.ai/meta/muse-glimmer-30b"
     },
     {
-     "id": "meta/muse-glimmer-30b:batch",
-     "name": "Meta: Muse Glimmer 30B (batch)",
-     "input": 0.24,
-     "output": 0.96,
-     "cache_read": 0.032,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/meta/muse-glimmer-30b:batch"
-    },
-    {
      "id": "meta/muse-spark-1.2",
      "name": "Meta: Muse Spark 1.2",
      "input": 1.25,
@@ -4806,17 +4410,6 @@
      "url": "https://openrouter.ai/deepseek/deepseek-v4-flash-0731"
     },
     {
-     "id": "deepseek/deepseek-v4-flash-0731:batch",
-     "name": "DeepSeek: DeepSeek V4 Flash 0731 (batch)",
-     "input": 0.048,
-     "output": 0.144,
-     "cache_read": 0.012,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/deepseek/deepseek-v4-flash-0731:batch"
-    },
-    {
      "id": "thinkingmachines/inkling-small",
      "name": "Thinking Machines: Inkling Small",
      "input": 0.44999999999999996,
@@ -4826,17 +4419,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/thinkingmachines/inkling-small"
-    },
-    {
-     "id": "thinkingmachines/inkling-small:batch",
-     "name": "Thinking Machines: Inkling Small (batch)",
-     "input": 0.36,
-     "output": 0.96,
-     "cache_read": 0.08,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/thinkingmachines/inkling-small:batch"
     },
     {
      "id": "qwen/qwen3.7-flash",
@@ -4861,17 +4443,6 @@
      "url": "https://openrouter.ai/anthropic/claude-opus-5"
     },
     {
-     "id": "anthropic/claude-opus-5:batch",
-     "name": "Anthropic: Claude Opus 5 (batch)",
-     "input": 2.5,
-     "output": 12.5,
-     "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-opus-5:batch"
-    },
-    {
      "id": "inclusionai/ling-3.0-flash",
      "name": "inclusionAI: Ling 3.0 Flash",
      "input": 0.020999999999999998,
@@ -4894,17 +4465,6 @@
      "url": "https://openrouter.ai/google/gemini-3.6-flash"
     },
     {
-     "id": "google/gemini-3.6-flash:batch",
-     "name": "Google: Gemini 3.6 Flash (batch)",
-     "input": 0.375,
-     "output": 1.875,
-     "cache_read": 0.0375,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-3.6-flash:batch"
-    },
-    {
      "id": "google/gemini-3.5-flash-lite",
      "name": "Google: Gemini 3.5 Flash Lite",
      "input": 0.3,
@@ -4914,17 +4474,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/google/gemini-3.5-flash-lite"
-    },
-    {
-     "id": "google/gemini-3.5-flash-lite:batch",
-     "name": "Google: Gemini 3.5 Flash Lite (batch)",
-     "input": 0.15,
-     "output": 1.25,
-     "cache_read": 0.015,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-3.5-flash-lite:batch"
     },
     {
      "id": "thinkingmachines/inkling",
@@ -4949,17 +4498,6 @@
      "url": "https://openrouter.ai/moonshotai/kimi-k3"
     },
     {
-     "id": "moonshotai/kimi-k3:batch",
-     "name": "MoonshotAI: Kimi K3 (batch)",
-     "input": 2.2800000000000002,
-     "output": 11.399999999999999,
-     "cache_read": 0.228,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/moonshotai/kimi-k3:batch"
-    },
-    {
      "id": "meta/muse-spark-1.1",
      "name": "Meta: Muse Spark 1.1",
      "input": 1.25,
@@ -4982,17 +4520,6 @@
      "url": "https://openrouter.ai/openai/gpt-5.6-luna-pro"
     },
     {
-     "id": "openai/gpt-5.6-luna-pro:batch",
-     "name": "OpenAI: GPT-5.6 Luna Pro (batch)",
-     "input": 0.09999999999999999,
-     "output": 0.6,
-     "cache_read": 0.01,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.6-luna-pro:batch"
-    },
-    {
      "id": "openai/gpt-5.6-luna",
      "name": "OpenAI: GPT-5.6 Luna",
      "input": 0.19999999999999998,
@@ -5002,17 +4529,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-5.6-luna"
-    },
-    {
-     "id": "openai/gpt-5.6-luna:batch",
-     "name": "OpenAI: GPT-5.6 Luna (batch)",
-     "input": 0.09999999999999999,
-     "output": 0.6,
-     "cache_read": 0.01,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.6-luna:batch"
     },
     {
      "id": "openai/gpt-5.6-terra-pro",
@@ -5026,17 +4542,6 @@
      "url": "https://openrouter.ai/openai/gpt-5.6-terra-pro"
     },
     {
-     "id": "openai/gpt-5.6-terra-pro:batch",
-     "name": "OpenAI: GPT-5.6 Terra Pro (batch)",
-     "input": 1.0,
-     "output": 6.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.6-terra-pro:batch"
-    },
-    {
      "id": "openai/gpt-5.6-terra",
      "name": "OpenAI: GPT-5.6 Terra",
      "input": 2.0,
@@ -5046,17 +4551,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-5.6-terra"
-    },
-    {
-     "id": "openai/gpt-5.6-terra:batch",
-     "name": "OpenAI: GPT-5.6 Terra (batch)",
-     "input": 1.0,
-     "output": 6.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.6-terra:batch"
     },
     {
      "id": "openai/gpt-5.6-sol-pro",
@@ -5070,17 +4564,6 @@
      "url": "https://openrouter.ai/openai/gpt-5.6-sol-pro"
     },
     {
-     "id": "openai/gpt-5.6-sol-pro:batch",
-     "name": "OpenAI: GPT-5.6 Sol Pro (batch)",
-     "input": 2.5,
-     "output": 15.0,
-     "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.6-sol-pro:batch"
-    },
-    {
      "id": "openai/gpt-5.6-sol",
      "name": "OpenAI: GPT-5.6 Sol",
      "input": 5.0,
@@ -5090,17 +4573,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-5.6-sol"
-    },
-    {
-     "id": "openai/gpt-5.6-sol:batch",
-     "name": "OpenAI: GPT-5.6 Sol (batch)",
-     "input": 2.5,
-     "output": 15.0,
-     "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.6-sol:batch"
     },
     {
      "id": "x-ai/grok-4.5",
@@ -5158,17 +4630,6 @@
      "url": "https://openrouter.ai/anthropic/claude-sonnet-5"
     },
     {
-     "id": "anthropic/claude-sonnet-5:batch",
-     "name": "Anthropic: Claude Sonnet 5 (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-sonnet-5:batch"
-    },
-    {
      "id": "google/gemini-3.1-flash-lite-image",
      "name": "Google: Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)",
      "input": 0.25,
@@ -5178,17 +4639,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/google/gemini-3.1-flash-lite-image"
-    },
-    {
-     "id": "google/gemini-3.1-flash-lite-image:batch",
-     "name": "Google: Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image) (batch)",
-     "input": 0.125,
-     "output": 0.75,
-     "cache_read": 0.012499999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-3.1-flash-lite-image:batch"
     },
     {
      "id": "sakana/fugu-ultra",
@@ -5268,22 +4718,11 @@
      "url": "https://openrouter.ai/anthropic/claude-fable-5"
     },
     {
-     "id": "anthropic/claude-fable-5:batch",
-     "name": "Anthropic: Claude Fable 5 (batch)",
-     "input": 5.0,
-     "output": 25.0,
-     "cache_read": 0.5,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-fable-5:batch"
-    },
-    {
      "id": "nvidia/nemotron-3-ultra-550b-a55b",
      "name": "NVIDIA: Nemotron 3 Ultra",
-     "input": 0.3,
-     "output": 1.2,
-     "cache_read": 0.06,
+     "input": 0.5,
+     "output": 2.2,
+     "cache_read": 0.09999999999999999,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -5312,17 +4751,6 @@
      "url": "https://openrouter.ai/qwen/qwen3.7-plus"
     },
     {
-     "id": "qwen/qwen3.7-plus:batch",
-     "name": "Qwen: Qwen3.7 Plus (batch)",
-     "input": 0.22999999999999998,
-     "output": 0.9199999999999999,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/qwen/qwen3.7-plus:batch"
-    },
-    {
      "id": "minimax/minimax-m3",
      "name": "MiniMax: MiniMax M3",
      "input": 0.3,
@@ -5332,17 +4760,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/minimax/minimax-m3"
-    },
-    {
-     "id": "minimax/minimax-m3:batch",
-     "name": "MiniMax: MiniMax M3 (batch)",
-     "input": 0.224,
-     "output": 0.88,
-     "cache_read": 0.0448,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/minimax/minimax-m3:batch"
     },
     {
      "id": "stepfun/step-3.7-flash",
@@ -5367,17 +4784,6 @@
      "url": "https://openrouter.ai/anthropic/claude-opus-4.8"
     },
     {
-     "id": "anthropic/claude-opus-4.8:batch",
-     "name": "Anthropic: Claude Opus 4.8 (batch)",
-     "input": 2.5,
-     "output": 12.5,
-     "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-opus-4.8:batch"
-    },
-    {
      "id": "qwen/qwen3.7-max",
      "name": "Qwen: Qwen3.7 Max",
      "input": 1.475,
@@ -5398,17 +4804,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/google/gemini-3.5-flash"
-    },
-    {
-     "id": "google/gemini-3.5-flash:batch",
-     "name": "Google: Gemini 3.5 Flash (batch)",
-     "input": 0.75,
-     "output": 4.5,
-     "cache_read": 0.075,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-3.5-flash:batch"
     },
     {
      "id": "perceptron/perceptron-mk1",
@@ -5433,17 +4828,6 @@
      "url": "https://openrouter.ai/google/gemini-3.1-flash-lite"
     },
     {
-     "id": "google/gemini-3.1-flash-lite:batch",
-     "name": "Google: Gemini 3.1 Flash Lite (batch)",
-     "input": 0.125,
-     "output": 0.75,
-     "cache_read": 0.012499999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-3.1-flash-lite:batch"
-    },
-    {
      "id": "openai/gpt-chat-latest",
      "name": "OpenAI: GPT Chat Latest",
      "input": 5.0,
@@ -5466,17 +4850,6 @@
      "url": "https://openrouter.ai/x-ai/grok-4.3"
     },
     {
-     "id": "x-ai/grok-4.3:batch",
-     "name": "SpaceXSI: Grok 4.3 (batch)",
-     "input": 1.0,
-     "output": 2.0,
-     "cache_read": 0.16,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/x-ai/grok-4.3:batch"
-    },
-    {
      "id": "mistralai/mistral-medium-3-5",
      "name": "Mistral: Mistral Medium 3.5",
      "input": 1.5,
@@ -5486,17 +4859,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/mistralai/mistral-medium-3-5"
-    },
-    {
-     "id": "mistralai/mistral-medium-3-5:batch",
-     "name": "Mistral: Mistral Medium 3.5 (batch)",
-     "input": 0.75,
-     "output": 3.75,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/mistralai/mistral-medium-3-5:batch"
     },
     {
      "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
@@ -5600,9 +4962,9 @@
     {
      "id": "qwen/qwen3.6-35b-a3b",
      "name": "Qwen: Qwen3.6 35B A3B",
-     "input": 0.12,
-     "output": 0.8999999999999999,
-     "cache_read": 0.108,
+     "input": 0.117,
+     "output": 0.878,
+     "cache_read": 0.105,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -5642,17 +5004,6 @@
      "url": "https://openrouter.ai/openai/gpt-5.5-pro"
     },
     {
-     "id": "openai/gpt-5.5-pro:batch",
-     "name": "OpenAI: GPT-5.5 Pro (batch)",
-     "input": 15.0,
-     "output": 90.0,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.5-pro:batch"
-    },
-    {
      "id": "openai/gpt-5.5",
      "name": "OpenAI: GPT-5.5",
      "input": 5.0,
@@ -5664,22 +5015,11 @@
      "url": "https://openrouter.ai/openai/gpt-5.5"
     },
     {
-     "id": "openai/gpt-5.5:batch",
-     "name": "OpenAI: GPT-5.5 (batch)",
-     "input": 2.5,
-     "output": 15.0,
-     "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.5:batch"
-    },
-    {
      "id": "deepseek/deepseek-v4-pro",
      "name": "DeepSeek: DeepSeek V4 Pro 0423",
-     "input": 0.762212,
-     "output": 1.5625,
-     "cache_read": 0.29,
+     "input": 0.78599,
+     "output": 1.5652000000000001,
+     "cache_read": 0.19999999999999998,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -5741,17 +5081,6 @@
      "url": "https://openrouter.ai/anthropic/claude-opus-4.7"
     },
     {
-     "id": "anthropic/claude-opus-4.7:batch",
-     "name": "Anthropic: Claude Opus 4.7 (batch)",
-     "input": 2.5,
-     "output": 12.5,
-     "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-opus-4.7:batch"
-    },
-    {
      "id": "z-ai/glm-5.1",
      "name": "Z.ai: GLM 5.1",
      "input": 1.4,
@@ -5776,9 +5105,9 @@
     {
      "id": "google/gemma-4-26b-a4b-it",
      "name": "Google: Gemma 4 26B A4B ",
-     "input": 0.0765,
-     "output": 0.2295,
-     "cache_read": 0.03825,
+     "input": 0.09,
+     "output": 0.27,
+     "cache_read": 0.045,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -5939,17 +5268,6 @@
      "url": "https://openrouter.ai/openai/gpt-5.4-nano"
     },
     {
-     "id": "openai/gpt-5.4-nano:batch",
-     "name": "OpenAI: GPT-5.4 Nano (batch)",
-     "input": 0.09999999999999999,
-     "output": 0.625,
-     "cache_read": 0.01,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.4-nano:batch"
-    },
-    {
      "id": "openai/gpt-5.4-mini",
      "name": "OpenAI: GPT-5.4 Mini",
      "input": 0.75,
@@ -5961,17 +5279,6 @@
      "url": "https://openrouter.ai/openai/gpt-5.4-mini"
     },
     {
-     "id": "openai/gpt-5.4-mini:batch",
-     "name": "OpenAI: GPT-5.4 Mini (batch)",
-     "input": 0.375,
-     "output": 2.25,
-     "cache_read": 0.0375,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.4-mini:batch"
-    },
-    {
      "id": "mistralai/mistral-small-2603",
      "name": "Mistral: Mistral Small 4",
      "input": 0.15,
@@ -5981,17 +5288,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/mistralai/mistral-small-2603"
-    },
-    {
-     "id": "mistralai/mistral-small-2603:batch",
-     "name": "Mistral: Mistral Small 4 (batch)",
-     "input": 0.075,
-     "output": 0.3,
-     "cache_read": 0.0075,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/mistralai/mistral-small-2603:batch"
     },
     {
      "id": "z-ai/glm-5-turbo",
@@ -6029,9 +5325,9 @@
     {
      "id": "qwen/qwen3.5-9b",
      "name": "Qwen: Qwen3.5-9B",
-     "input": 0.079,
-     "output": 0.116,
-     "cache_read": 0.071,
+     "input": 0.08499999999999999,
+     "output": 0.125,
+     "cache_read": 0.0765,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -6049,17 +5345,6 @@
      "url": "https://openrouter.ai/openai/gpt-5.4-pro"
     },
     {
-     "id": "openai/gpt-5.4-pro:batch",
-     "name": "OpenAI: GPT-5.4 Pro (batch)",
-     "input": 15.0,
-     "output": 90.0,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.4-pro:batch"
-    },
-    {
      "id": "openai/gpt-5.4",
      "name": "OpenAI: GPT-5.4",
      "input": 2.5,
@@ -6069,17 +5354,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-5.4"
-    },
-    {
-     "id": "openai/gpt-5.4:batch",
-     "name": "OpenAI: GPT-5.4 (batch)",
-     "input": 1.25,
-     "output": 7.5,
-     "cache_read": 0.125,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.4:batch"
     },
     {
      "id": "google/gemini-3.1-flash-lite-preview",
@@ -6214,17 +5488,6 @@
      "url": "https://openrouter.ai/google/gemini-3.1-pro-preview"
     },
     {
-     "id": "google/gemini-3.1-pro-preview:batch",
-     "name": "Google: Gemini 3.1 Pro Preview (batch)",
-     "input": 1.0,
-     "output": 6.0,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-3.1-pro-preview:batch"
-    },
-    {
      "id": "anthropic/claude-sonnet-4.6",
      "name": "Anthropic: Claude Sonnet 4.6",
      "input": 3.0,
@@ -6234,17 +5497,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/anthropic/claude-sonnet-4.6"
-    },
-    {
-     "id": "anthropic/claude-sonnet-4.6:batch",
-     "name": "Anthropic: Claude Sonnet 4.6 (batch)",
-     "input": 1.5,
-     "output": 7.5,
-     "cache_read": 0.15,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-sonnet-4.6:batch"
     },
     {
      "id": "qwen/qwen3.5-plus-02-15",
@@ -6300,17 +5552,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/anthropic/claude-opus-4.6"
-    },
-    {
-     "id": "anthropic/claude-opus-4.6:batch",
-     "name": "Anthropic: Claude Opus 4.6 (batch)",
-     "input": 2.5,
-     "output": 12.5,
-     "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-opus-4.6:batch"
     },
     {
      "id": "qwen/qwen3-coder-next",
@@ -6392,9 +5633,9 @@
     {
      "id": "z-ai/glm-4.7",
      "name": "Z.ai: GLM 4.7",
-     "input": 0.6,
-     "output": 2.2,
-     "cache_read": 0.11,
+     "input": 0.39999999999999997,
+     "output": 1.75,
+     "cache_read": 0.08,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -6410,17 +5651,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/google/gemini-3-flash-preview"
-    },
-    {
-     "id": "google/gemini-3-flash-preview:batch",
-     "name": "Google: Gemini 3 Flash Preview (batch)",
-     "input": 0.25,
-     "output": 1.5,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/google/gemini-3-flash-preview:batch"
     },
     {
      "id": "nvidia/nemotron-3-nano-30b-a3b",
@@ -6456,17 +5686,6 @@
      "url": "https://openrouter.ai/openai/gpt-5.2-pro"
     },
     {
-     "id": "openai/gpt-5.2-pro:batch",
-     "name": "OpenAI: GPT-5.2 Pro (batch)",
-     "input": 10.5,
-     "output": 84.0,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.2-pro:batch"
-    },
-    {
      "id": "openai/gpt-5.2",
      "name": "OpenAI: GPT-5.2",
      "input": 1.75,
@@ -6476,17 +5695,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-5.2"
-    },
-    {
-     "id": "openai/gpt-5.2:batch",
-     "name": "OpenAI: GPT-5.2 (batch)",
-     "input": 0.875,
-     "output": 7.0,
-     "cache_read": 0.0875,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.2:batch"
     },
     {
      "id": "relace/relace-search",
@@ -6555,17 +5763,6 @@
      "url": "https://openrouter.ai/mistralai/ministral-8b-2512"
     },
     {
-     "id": "mistralai/ministral-8b-2512:batch",
-     "name": "Mistral: Ministral 3 8B 2512 (batch)",
-     "input": 0.075,
-     "output": 0.075,
-     "cache_read": 0.0075,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/mistralai/ministral-8b-2512:batch"
-    },
-    {
      "id": "mistralai/ministral-3b-2512",
      "name": "Mistral: Ministral 3 3B 2512",
      "input": 0.09999999999999999,
@@ -6586,17 +5783,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/mistralai/mistral-large-2512"
-    },
-    {
-     "id": "mistralai/mistral-large-2512:batch",
-     "name": "Mistral: Mistral Large 3 2512 (batch)",
-     "input": 0.25,
-     "output": 0.75,
-     "cache_read": 0.024999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/mistralai/mistral-large-2512:batch"
     },
     {
      "id": "deepseek/deepseek-v3.2",
@@ -6621,17 +5807,6 @@
      "url": "https://openrouter.ai/anthropic/claude-opus-4.5"
     },
     {
-     "id": "anthropic/claude-opus-4.5:batch",
-     "name": "Anthropic: Claude Opus 4.5 (batch)",
-     "input": 2.5,
-     "output": 12.5,
-     "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-opus-4.5:batch"
-    },
-    {
      "id": "google/gemini-3-pro-image-preview",
      "name": "Google: Nano Banana Pro (Gemini 3 Pro Image Preview)",
      "input": 2.0,
@@ -6652,17 +5827,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-5.1"
-    },
-    {
-     "id": "openai/gpt-5.1:batch",
-     "name": "OpenAI: GPT-5.1 (batch)",
-     "input": 0.625,
-     "output": 5.0,
-     "cache_read": 0.0625,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-5.1:batch"
     },
     {
      "id": "openai/gpt-5.1-codex",
@@ -6729,17 +5893,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/anthropic/claude-haiku-4.5"
-    },
-    {
-     "id": "anthropic/claude-haiku-4.5:batch",
-     "name": "Anthropic: Claude Haiku 4.5 (batch)",
-     "input": 0.5,
-     "output": 2.5,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-haiku-4.5:batch"
     },
     {
      "id": "qwen/qwen3-vl-8b-instruct",
@@ -6951,17 +6104,6 @@
      "url": "https://openrouter.ai/openai/gpt-oss-120b"
     },
     {
-     "id": "openai/gpt-oss-120b:batch",
-     "name": "OpenAI: gpt-oss-120b (batch)",
-     "input": 0.0296,
-     "output": 0.136,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-oss-120b:batch"
-    },
-    {
      "id": "openai/gpt-oss-20b",
      "name": "OpenAI: gpt-oss-20b",
      "input": 0.03,
@@ -6971,17 +6113,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-oss-20b"
-    },
-    {
-     "id": "openai/gpt-oss-20b:batch",
-     "name": "OpenAI: gpt-oss-20b (batch)",
-     "input": 0.024,
-     "output": 0.112,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-oss-20b:batch"
     },
     {
      "id": "anthropic/claude-opus-4.1",
@@ -6995,17 +6126,6 @@
      "url": "https://openrouter.ai/anthropic/claude-opus-4.1"
     },
     {
-     "id": "anthropic/claude-opus-4.1:batch",
-     "name": "Anthropic: Claude Opus 4.1 (batch)",
-     "input": 7.5,
-     "output": 37.5,
-     "cache_read": 0.75,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/anthropic/claude-opus-4.1:batch"
-    },
-    {
      "id": "mistralai/codestral-2508",
      "name": "Mistral: Codestral 2508",
      "input": 0.3,
@@ -7015,17 +6135,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/mistralai/codestral-2508"
-    },
-    {
-     "id": "mistralai/codestral-2508:batch",
-     "name": "Mistral: Codestral 2508 (batch)",
-     "input": 0.15,
-     "output": 0.44999999999999996,
-     "cache_read": 0.015,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/mistralai/codestral-2508:batch"
     },
     {
      "id": "qwen/qwen3-coder-30b-a3b-instruct",
@@ -7149,17 +6258,6 @@
      "url": "https://openrouter.ai/morph/morph-v3-large"
     },
     {
-     "id": "morph/morph-v3-large:batch",
-     "name": "Morph: Morph V3 Large (batch)",
-     "input": 0.44999999999999996,
-     "output": 0.95,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/morph/morph-v3-large:batch"
-    },
-    {
      "id": "morph/morph-v3-fast",
      "name": "Morph: Morph V3 Fast",
      "input": 0.7999999999999999,
@@ -7169,17 +6267,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/morph/morph-v3-fast"
-    },
-    {
-     "id": "morph/morph-v3-fast:batch",
-     "name": "Morph: Morph V3 Fast (batch)",
-     "input": 0.39999999999999997,
-     "output": 0.6,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/morph/morph-v3-fast:batch"
     },
     {
      "id": "mistralai/mistral-small-3.2-24b-instruct",
@@ -7270,17 +6357,6 @@
      "url": "https://openrouter.ai/openai/gpt-4.1"
     },
     {
-     "id": "openai/gpt-4.1:batch",
-     "name": "OpenAI: GPT-4.1 (batch)",
-     "input": 1.0,
-     "output": 4.0,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-4.1:batch"
-    },
-    {
      "id": "openai/gpt-4.1-mini",
      "name": "OpenAI: GPT-4.1 Mini",
      "input": 0.39999999999999997,
@@ -7290,17 +6366,6 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://openrouter.ai/openai/gpt-4.1-mini"
-    },
-    {
-     "id": "openai/gpt-4.1-mini:batch",
-     "name": "OpenAI: GPT-4.1 Mini (batch)",
-     "input": 0.19999999999999998,
-     "output": 0.7999999999999999,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-4.1-mini:batch"
     },
     {
      "id": "openai/gpt-4.1-nano",
@@ -7743,17 +6808,6 @@
      "url": "https://openrouter.ai/openai/gpt-4o-mini-2024-07-18"
     },
     {
-     "id": "openai/gpt-4o-mini:batch",
-     "name": "OpenAI: GPT-4o-mini (batch)",
-     "input": 0.075,
-     "output": 0.3,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-4o-mini:batch"
-    },
-    {
      "id": "google/gemma-2-27b-it",
      "name": "Google: Gemma 2 27B",
      "input": 0.65,
@@ -7787,17 +6841,6 @@
      "url": "https://openrouter.ai/openai/gpt-4o-2024-05-13"
     },
     {
-     "id": "openai/gpt-4o:batch",
-     "name": "OpenAI: GPT-4o (batch)",
-     "input": 1.25,
-     "output": 5.0,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": "https://openrouter.ai/openai/gpt-4o:batch"
-    },
-    {
      "id": "gryphe/mythomax-l2-13b",
      "name": "MythoMax 13B",
      "input": 0.08,
@@ -7822,7 +6865,7 @@
    ]
   },
   "kilo": {
-   "fetched_at": "2026-12-14T21:17:55.098230+00:00",
+   "fetched_at": "2026-12-15T18:14:28.504970+00:00",
    "models": [
     {
      "id": "kilo-auto/free",
@@ -8916,9 +7959,9 @@
     {
      "id": "~deepseek/deepseek-flash-latest",
      "name": "DeepSeek: DeepSeek Flash Latest",
-     "input": 0.3,
-     "output": 1.2,
-     "cache_read": 0.007,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.003,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -9018,17 +8061,6 @@
      "input": 2.0,
      "output": 6.0,
      "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "inclusionai/ling-3.0-flash-vl",
-     "name": "inclusionAI: Ling 3.0 Flash VL",
-     "input": 0.06,
-     "output": 0.18,
-     "cache_read": 0.012,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -10060,9 +9092,9 @@
     {
      "id": "deepseek/deepseek-v4-pro",
      "name": "DeepSeek: DeepSeek V4 Pro 0423",
-     "input": 0.762212,
-     "output": 1.5625,
-     "cache_read": 0.29,
+     "input": 0.78599,
+     "output": 1.5652000000000001,
+     "cache_read": 0.19999999999999998,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -10654,9 +9686,9 @@
     {
      "id": "z-ai/glm-4.7",
      "name": "Z.ai: GLM 4.7",
-     "input": 0.6,
-     "output": 2.2,
-     "cache_read": 0.11,
+     "input": 0.39999999999999997,
+     "output": 1.75,
+     "cache_read": 0.08,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -11873,11 +10905,22 @@
      "url": null
     },
     {
-     "id": "openai/gpt-6.3-astra-fast",
-     "name": "OpenAI: GPT-6.3 Astra (Fast) ($$$$)",
-     "input": 16.0,
-     "output": 80.0,
-     "cache_read": 0.7999999999999999,
+     "id": "quiverai/arrow-2.5",
+     "name": "Arrow 2.5",
+     "input": 0.0,
+     "output": 0.0,
+     "cache_read": 0.0,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "quiverai/arrow-2.5-telos",
+     "name": "Arrow 2.5 Telos",
+     "input": 6.0,
+     "output": 30.0,
+     "cache_read": 0.6,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -11917,17 +10960,6 @@
      "url": null
     },
     {
-     "id": "reflection/beam-contributor",
-     "name": "Reflection: Beam 1.0 Contributor",
-     "input": 0.0,
-     "output": 0.0,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "scaledown/toolcall",
      "name": "ScaleDown: Toolcall",
      "input": 0.0,
@@ -11939,55 +10971,11 @@
      "url": null
     },
     {
-     "id": "google/gemini-4-neon-fast",
-     "name": "Google: Gemini 4 Neon (Fast)",
-     "input": 5.4,
-     "output": 27.0,
-     "cache_read": 0.27,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.2-astra-fast",
-     "name": "OpenAI: GPT-6.2 Astra (Fast) ($$$$)",
-     "input": 16.0,
-     "output": 80.0,
-     "cache_read": 0.7999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.2-sol-fast",
-     "name": "OpenAI: GPT-6.2 Sol (Fast)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.19999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "paperinstruments/ultramarine-1-flash",
      "name": "Ultramarine 1 Flash",
      "input": 0.15,
      "output": 0.5,
      "cache_read": 0.03,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "anthropic/claude-fable-5.2-fast",
-     "name": "Anthropic: Claude Fable 5.2 (Fast)",
-     "input": 16.0,
-     "output": 80.0,
-     "cache_read": 0.39999999999999997,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12049,17 +11037,6 @@
      "url": null
     },
     {
-     "id": "openai/gpt-6.1-terra-fast",
-     "name": "OpenAI: GPT-6.1 Terra (Fast)",
-     "input": 2.0,
-     "output": 10.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "moonshotai/kimi-k3.1-pro-highspeed",
      "name": "MoonshotAI: Kimi K3.1 Pro Highspeed",
      "input": 4.0,
@@ -12093,17 +11070,6 @@
      "url": null
     },
     {
-     "id": "deepseek/deepseek-v4.1-flash-1017-fast",
-     "name": "DeepSeek: DeepSeek V4.1 Flash 1017 Fast",
-     "input": 0.6,
-     "output": 2.4,
-     "cache_read": 0.014,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "callstack/apex",
      "name": "Apex",
      "input": 0.5,
@@ -12120,61 +11086,6 @@
      "input": 0.0,
      "output": 0.0,
      "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "deepseek/deepseek-v4.1-flash-fast",
-     "name": "DeepSeek: DeepSeek V4.1 Flash Fast",
-     "input": 0.6,
-     "output": 2.4,
-     "cache_read": 0.014,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.1-sol-fast",
-     "name": "OpenAI: GPT-6.1 Sol (Fast)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.19999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "anthropic/claude-opus-5.5-fast",
-     "name": "Anthropic: Claude Opus 5.5 (Fast)",
-     "input": 8.0,
-     "output": 40.0,
-     "cache_read": 0.39999999999999997,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6-luna-fast",
-     "name": "OpenAI: GPT-6 Luna (Fast)",
-     "input": 0.19999999999999998,
-     "output": 1.0,
-     "cache_read": 0.02,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6-sol-fast",
-     "name": "OpenAI: GPT-6 Sol (Fast)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.39999999999999997,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12214,8 +11125,8 @@
      "url": null
     },
     {
-     "id": "inclusionai/ling-3.0-flash-sante",
-     "name": "inclusionAI: Ling 3.0 Flash Sante",
+     "id": "inclusionai/ling-3.0-flash-vl",
+     "name": "inclusionAI: Ling 3.0 Flash VL",
      "input": 0.075,
      "output": 0.22,
      "cache_read": 0.015,
@@ -12225,22 +11136,11 @@
      "url": null
     },
     {
-     "id": "openai/gpt-6-astra-fast",
-     "name": "OpenAI: GPT-6 Astra (Fast) ($$$$)",
-     "input": 20.0,
-     "output": 100.0,
-     "cache_read": 2.0,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "z-ai/glm-5.3-fast",
-     "name": "Z.ai: GLM 5.3 Fast",
-     "input": 2.8,
-     "output": 8.8,
-     "cache_read": 0.56,
+     "id": "inclusionai/ling-3.0-flash-sante",
+     "name": "inclusionAI: Ling 3.0 Flash Sante",
+     "input": 0.075,
+     "output": 0.22,
+     "cache_read": 0.015,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12291,61 +11191,6 @@
      "url": null
     },
     {
-     "id": "moonshotai/kimi-k3-fast",
-     "name": "MoonshotAI: Kimi K3 Fast",
-     "input": 4.5,
-     "output": 22.5,
-     "cache_read": 0.44999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "anthropic/claude-opus-5-fast",
-     "name": "Anthropic: Claude Opus 5 (Fast)",
-     "input": 10.0,
-     "output": 50.0,
-     "cache_read": 1.0,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.6-luna-fast",
-     "name": "OpenAI: GPT 5.6 Luna (Fast)",
-     "input": 0.39999999999999997,
-     "output": 2.4,
-     "cache_read": 0.04,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.6-sol-fast",
-     "name": "OpenAI: GPT 5.6 Sol (Fast)",
-     "input": 8.0,
-     "output": 40.0,
-     "cache_read": 0.7999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.6-terra-fast",
-     "name": "OpenAI: GPT 5.6 Terra (Fast)",
-     "input": 4.0,
-     "output": 24.0,
-     "cache_read": 0.39999999999999997,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "tencent/hy3",
      "name": "Tencent: Tencent Hy3",
      "input": 0.14,
@@ -12368,55 +11213,11 @@
      "url": null
     },
     {
-     "id": "z-ai/glm-5.2-fast",
-     "name": "Z.ai: GLM 5.2 Fast",
-     "input": 2.8,
-     "output": 8.8,
-     "cache_read": 0.56,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "moonshotai/kimi-k2.7-code-highspeed",
      "name": "MoonshotAI: Kimi K2.7 Code High Speed",
      "input": 1.9,
      "output": 8.0,
      "cache_read": 0.38,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "anthropic/claude-opus-4.8-fast",
-     "name": "Anthropic: Claude Opus 4.8 (Fast)",
-     "input": 10.0,
-     "output": 50.0,
-     "cache_read": 1.0,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.5-fast",
-     "name": "OpenAI: GPT 5.5 (Fast)",
-     "input": 12.5,
-     "output": 75.0,
-     "cache_read": 1.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.4-mini-fast",
-     "name": "OpenAI: GPT 5.4 Mini (Fast)",
-     "input": 1.5,
-     "output": 9.0,
-     "cache_read": 0.15,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12478,17 +11279,6 @@
      "url": null
     },
     {
-     "id": "openai/gpt-5.4-fast",
-     "name": "OpenAI: GPT 5.4 (Fast)",
-     "input": 5.0,
-     "output": 30.0,
-     "cache_read": 0.5,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "qwen/qwen3.5-flash",
      "name": "Qwen: Qwen 3.5 Flash",
      "input": 0.09999999999999999,
@@ -12505,17 +11295,6 @@
      "input": 0.39999999999999997,
      "output": 2.4,
      "cache_read": 0.04,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.3-codex-fast",
-     "name": "OpenAI: GPT 5.3 Codex (Fast)",
-     "input": 3.5,
-     "output": 28.0,
-     "cache_read": 0.35,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12549,17 +11328,6 @@
      "input": 0.5,
      "output": 3.0,
      "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.2-fast",
-     "name": "OpenAI: GPT 5.2 (Fast)",
-     "input": 3.5,
-     "output": 28.0,
-     "cache_read": 0.35,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12604,17 +11372,6 @@
      "input": 1.25,
      "output": 10.0,
      "cache_read": 0.125,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.1-thinking-fast",
-     "name": "OpenAI: GPT 5.1 Thinking (Fast)",
-     "input": 2.5,
-     "output": 20.0,
-     "cache_read": 0.25,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12676,33 +11433,11 @@
      "url": null
     },
     {
-     "id": "openai/gpt-4.1-mini-fast",
-     "name": "OpenAI: GPT-4.1 mini (Fast)",
-     "input": 0.7,
-     "output": 2.8,
-     "cache_read": 0.175,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "openai/o4-mini",
      "name": "OpenAI: o4-mini",
      "input": 1.1,
      "output": 4.4,
      "cache_read": 0.275,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-4.1-fast",
-     "name": "OpenAI: GPT-4.1 (Fast)",
-     "input": 3.5,
-     "output": 14.0,
-     "cache_read": 0.875,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12830,33 +11565,11 @@
      "url": null
     },
     {
-     "id": "openai/gpt-4o-mini-fast",
-     "name": "OpenAI: GPT-4o mini (Fast)",
-     "input": 0.25,
-     "output": 1.0,
-     "cache_read": 0.125,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "mistralai/codestral",
      "name": "Mistral: Mistral Codestral",
      "input": 0.3,
      "output": 0.8999999999999999,
      "cache_read": 0.03,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-4o-fast",
-     "name": "OpenAI: GPT-4o (Fast)",
-     "input": 4.25,
-     "output": 17.0,
-     "cache_read": 2.125,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12876,7 +11589,7 @@
    ]
   },
   "opencode": {
-   "fetched_at": "2026-12-14T21:17:55.098230+00:00",
+   "fetched_at": "2026-12-15T18:14:28.504970+00:00",
    "models": [
     {
      "id": "big-pickle",
@@ -12902,7 +11615,7 @@
     },
     {
      "id": "deepseek-v4.1-flash-free",
-     "name": "DeepSeek V4.1 Flash Free",
+     "name": "DeepSeek V4.1 Flash 1214 Free",
      "input": 0.0,
      "output": 0.0,
      "cache_read": 0.0,
@@ -13056,7 +11769,7 @@
     },
     {
      "id": "deepseek-v4.1-flash",
-     "name": "DeepSeek V4.1 Flash",
+     "name": "DeepSeek V4.1 Flash 1214",
      "input": 0.12,
      "output": 0.48,
      "cache_read": 0.0024,
@@ -13760,7 +12473,7 @@
     },
     {
      "id": "deepseek-v4.1-flash-ultra-fast",
-     "name": "DeepSeek V4.1 Flash Ultra Fast",
+     "name": "DeepSeek V4.1 Flash 1214 Ultra Fast",
      "input": 1.2,
      "output": 4.8,
      "cache_read": 0.024,
@@ -13845,11 +12558,22 @@
      "list_output": null,
      "list_cache_read": null,
      "url": null
+    },
+    {
+     "id": "deepseek-v4.1-flash-fast",
+     "name": "DeepSeek V4.1 Flash 1214 Fast",
+     "input": 0.6,
+     "output": 2.4,
+     "cache_read": 0.012,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
     }
    ]
   },
   "nous": {
-   "fetched_at": "2026-12-14T21:17:55.098230+00:00",
+   "fetched_at": "2026-12-15T18:14:28.504970+00:00",
    "models": [
     {
      "id": "deepseek/deepseek-v4.1-flash-1214",
@@ -13857,28 +12581,6 @@
      "input": 0.15,
      "output": 0.6,
      "cache_read": 0.003,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.3-astra",
-     "name": "OpenAI: GPT-6.3 Astra",
-     "input": 8.0,
-     "output": 40.0,
-     "cache_read": 0.39999999999999997,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.3-astra:batch",
-     "name": "OpenAI: GPT-6.3 Astra (batch)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.19999999999999998,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -13923,17 +12625,6 @@
      "input": 1.4,
      "output": 4.4,
      "cache_read": 0.26,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "amazon/ergo-1.0",
-     "name": "Amazon Ergo",
-     "input": 1.0,
-     "output": 3.0,
-     "cache_read": 0.03,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14105,61 +12796,6 @@
      "url": null
     },
     {
-     "id": "google/gemini-4-neon:batch",
-     "name": "Google: Gemini 4 Neon (batch)",
-     "input": 1.5,
-     "output": 7.5,
-     "cache_read": 0.075,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.2-astra-pro:batch",
-     "name": "OpenAI: GPT-6.2 Astra Pro (batch)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.19999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.2-astra:batch",
-     "name": "OpenAI: GPT-6.2 Astra (batch)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.19999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.2-sol-pro:batch",
-     "name": "OpenAI: GPT-6.2 Sol Pro (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.2-sol:batch",
-     "name": "OpenAI: GPT-6.2 Sol (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "tencent/hy4-flash",
      "name": "Tencent: Hy4 flash",
      "input": 0.07,
@@ -14204,17 +12840,6 @@
      "url": null
     },
     {
-     "id": "google/gemini-4-hydrogen:batch",
-     "name": "Google: Gemini 4 Hydrogen (batch)",
-     "input": 0.75,
-     "output": 3.75,
-     "cache_read": 0.0375,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "baidu/ernie-5.5-flash-preview",
      "name": "Baidu: ERNIE-5.5-Flash-Preview",
      "input": 0.28,
@@ -14248,33 +12873,11 @@
      "url": null
     },
     {
-     "id": "google/gemini-4-carbon:batch",
-     "name": "Google: Gemini 4 Carbon (batch)",
-     "input": 2.0,
-     "output": 10.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "thinkingmachines/inkling-2-small",
      "name": "Thinking Machines: Inkling 2 Small",
      "input": 0.3,
      "output": 1.0,
      "cache_read": 0.03,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "anthropic/claude-fable-5.2:batch",
-     "name": "Anthropic: Claude Fable 5.2 (batch)",
-     "input": 4.0,
-     "output": 20.0,
-     "cache_read": 0.09999999999999999,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14358,55 +12961,11 @@
      "url": null
     },
     {
-     "id": "openai/gpt-6.1-terra-pro:batch",
-     "name": "OpenAI: GPT-6.1 Terra Pro (batch)",
-     "input": 0.5,
-     "output": 2.5,
-     "cache_read": 0.024999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.1-terra:batch",
-     "name": "OpenAI: GPT-6.1 Terra (batch)",
-     "input": 0.5,
-     "output": 2.5,
-     "cache_read": 0.024999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "moonshotai/kimi-k3.1-pro:batch",
-     "name": "MoonshotAI: Kimi K3.1 Pro (batch)",
-     "input": 0.372,
-     "output": 5.582999999999999,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "minimax/minimax-m3.1-flash",
      "name": "MiniMax: MiniMax M3.1 Flash",
      "input": 0.075,
      "output": 0.3,
      "cache_read": 0.0075,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "deepseek/deepseek-v4.1-flash-1017:batch",
-     "name": "DeepSeek: DeepSeek V4.1 Flash 1017 (batch)",
-     "input": 0.035,
-     "output": 0.149,
-     "cache_read": 0.0029,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14437,9 +12996,9 @@
     {
      "id": "reflection/beam-1.0-501b-a23b",
      "name": "Reflection: Beam 1.0 501B A23B",
-     "input": 0.25,
+     "input": 0.3,
      "output": 1.0,
-     "cache_read": 0.049999999999999996,
+     "cache_read": 0.04,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14501,17 +13060,6 @@
      "url": null
     },
     {
-     "id": "google/gemini-4-argon:batch",
-     "name": "Google: Gemini 4 Argon (batch)",
-     "input": 2.0,
-     "output": 10.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "meta/muse-wonder",
      "name": "Meta: Muse Wonder",
      "input": 4.0,
@@ -14523,33 +13071,11 @@
      "url": null
     },
     {
-     "id": "anthropic/claude-haiku-5.5:batch",
-     "name": "Anthropic: Claude Haiku 5.5 (batch)",
-     "input": 0.049999999999999996,
-     "output": 0.25,
-     "cache_read": 0.005,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "google/gemini-nano-banana-2.1",
      "name": "Google: Nano Banana 2.1",
      "input": 1.5,
      "output": 7.5,
      "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "google/gemini-nano-banana-2.1:batch",
-     "name": "Google: Nano Banana 2.1 (batch)",
-     "input": 0.75,
-     "output": 3.75,
-     "cache_read": 0.075,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14569,42 +13095,9 @@
     {
      "id": "inclusionai/ling-3.1-flash",
      "name": "inclusionAI: Ling 3.1 Flash",
-     "input": 0.3,
-     "output": 0.8999999999999999,
-     "cache_read": 0.06,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.1-sol-pro:batch",
-     "name": "OpenAI: GPT-6.1 Sol Pro (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6.1-sol:batch",
-     "name": "OpenAI: GPT-6.1 Sol (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "anthropic/claude-sonnet-5.5:batch",
-     "name": "Anthropic: Claude Sonnet 5.5 (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.049999999999999996,
+     "input": 0.075,
+     "output": 0.22499999999999998,
+     "cache_read": 0.015,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14688,61 +13181,6 @@
      "url": null
     },
     {
-     "id": "openai/gpt-6-luna-pro:batch",
-     "name": "OpenAI: GPT-6 Luna Pro (batch)",
-     "input": 0.049999999999999996,
-     "output": 0.25,
-     "cache_read": 0.005,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6-luna:batch",
-     "name": "OpenAI: GPT-6 Luna (batch)",
-     "input": 0.049999999999999996,
-     "output": 0.25,
-     "cache_read": 0.005,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6-sol-pro:batch",
-     "name": "OpenAI: GPT-6 Sol Pro (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6-sol:batch",
-     "name": "OpenAI: GPT-6 Sol (batch)",
-     "input": 1.0,
-     "output": 5.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "anthropic/claude-opus-5.5:batch",
-     "name": "Anthropic: Claude Opus 5.5 (batch)",
-     "input": 2.0,
-     "output": 10.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "xiaomi/mimo-v2.6-pro-ultraspeed",
      "name": "Xiaomi: MiMo-V2.6-Pro-UltraSpeed",
      "input": 4.35,
@@ -14770,17 +13208,6 @@
      "input": 0.435,
      "output": 0.87,
      "cache_read": 0.0036,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "x-ai/grok-4.7:batch",
-     "name": "SpaceXSI: Grok 4.7 (batch)",
-     "input": 1.5999999999999999,
-     "output": 4.8,
-     "cache_read": 0.39999999999999997,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14919,66 +13346,11 @@
      "url": null
     },
     {
-     "id": "inclusionai/ling-3.0-flash-vl",
-     "name": "inclusionAI: Ling 3.0 Flash VL",
-     "input": 0.06,
-     "output": 0.18,
-     "cache_read": 0.012,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "deepseek/deepseek-v4.1-flash:batch",
-     "name": "DeepSeek: DeepSeek V4.1 Flash (batch)",
-     "input": 0.049999999999999996,
-     "output": 0.15,
-     "cache_read": 0.004,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6-astra:batch",
-     "name": "OpenAI: GPT-6 Astra (batch)",
-     "input": 5.0,
-     "output": 25.0,
-     "cache_read": 0.5,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6-astra-pro:batch",
-     "name": "OpenAI: GPT-6 Astra Pro (batch)",
-     "input": 5.0,
-     "output": 25.0,
-     "cache_read": 0.5,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "qwen/qwen3.8-max-0902",
      "name": "Qwen: Qwen3.8 Max (0902)",
      "input": 2.0,
      "output": 6.0,
      "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "qwen/qwen3.8-max-0902:batch",
-     "name": "Qwen: Qwen3.8 Max (0902) (batch)",
-     "input": 1.15,
-     "output": 3.45,
-     "cache_read": null,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15007,28 +13379,6 @@
      "url": null
     },
     {
-     "id": "google/gemini-3.8-flash:batch",
-     "name": "Google: Gemini 3.8 Flash (batch)",
-     "input": 0.375,
-     "output": 1.875,
-     "cache_read": 0.0375,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "anthropic/claude-fable-5.1:batch",
-     "name": "Anthropic: Claude Fable 5.1 (batch)",
-     "input": 5.0,
-     "output": 25.0,
-     "cache_read": 0.125,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "ibm-granite/granite-4.2-8b",
      "name": "IBM: Granite 4.2 8B",
      "input": 0.06,
@@ -15042,9 +13392,9 @@
     {
      "id": "~z-ai/glm-flash-latest",
      "name": "Z.ai: GLM Flash Latest",
-     "input": 0.041999999999999996,
-     "output": 0.184,
-     "cache_read": 0.041,
+     "input": 0.074,
+     "output": 0.24,
+     "cache_read": 0.02,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15067,17 +13417,6 @@
      "input": 0.15,
      "output": 0.47,
      "cache_read": 0.016,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "z-ai/glm-5.3-flash:batch",
-     "name": "Z.ai: GLM 5.3 Flash (batch)",
-     "input": 0.023,
-     "output": 0.068,
-     "cache_read": 0.009,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15117,33 +13456,11 @@
      "url": null
     },
     {
-     "id": "z-ai/glm-5.3:batch",
-     "name": "Z.ai: GLM 5.3 (batch)",
-     "input": 0.28,
-     "output": 1.249,
-     "cache_read": 0.061000000000000006,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "qwen/qwen3.8-27b",
      "name": "Qwen: Qwen3.8 27B",
      "input": 0.035,
      "output": 1.5,
      "cache_read": 0.0175,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "qwen/qwen3.8-27b:batch",
-     "name": "Qwen: Qwen3.8 27B (batch)",
-     "input": 0.16,
-     "output": 2.0,
-     "cache_read": 0.04,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15169,17 +13486,6 @@
      "list_input": 1.5,
      "list_output": 7.5,
      "list_cache_read": 0.15,
-     "url": null
-    },
-    {
-     "id": "google/gemini-3.7-flash:batch",
-     "name": "Google: Gemini 3.7 Flash (batch)",
-     "input": 0.375,
-     "output": 1.875,
-     "cache_read": 0.0375,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
      "url": null
     },
     {
@@ -15210,17 +13516,6 @@
      "input": 0.55,
      "output": 2.0,
      "cache_read": 0.3,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "x-ai/grok-4.6:batch",
-     "name": "SpaceXSI: Grok 4.6 (batch)",
-     "input": 1.5999999999999999,
-     "output": 4.8,
-     "cache_read": 0.39999999999999997,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15260,17 +13555,6 @@
      "url": null
     },
     {
-     "id": "meta/muse-glimmer-30b:batch",
-     "name": "Meta: Muse Glimmer 30B (batch)",
-     "input": 0.24,
-     "output": 0.96,
-     "cache_read": 0.032,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "meta/muse-spark-1.2",
      "name": "Meta: Muse Spark 1.2",
      "input": 1.25,
@@ -15293,17 +13577,6 @@
      "url": null
     },
     {
-     "id": "deepseek/deepseek-v4-flash-0731:batch",
-     "name": "DeepSeek: DeepSeek V4 Flash 0731 (batch)",
-     "input": 0.048,
-     "output": 0.144,
-     "cache_read": 0.012,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "thinkingmachines/inkling-small",
      "name": "Thinking Machines: Inkling Small",
      "input": 0.44999999999999996,
@@ -15315,33 +13588,11 @@
      "url": null
     },
     {
-     "id": "thinkingmachines/inkling-small:batch",
-     "name": "Thinking Machines: Inkling Small (batch)",
-     "input": 0.36,
-     "output": 0.96,
-     "cache_read": 0.08,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "qwen/qwen3.7-flash",
      "name": "Qwen: Qwen3.7 Flash",
      "input": 0.03,
      "output": 0.13,
      "cache_read": 0.006,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "anthropic/claude-opus-5:batch",
-     "name": "Anthropic: Claude Opus 5 (batch)",
-     "input": 2.5,
-     "output": 12.5,
-     "cache_read": 0.25,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15370,17 +13621,6 @@
      "url": null
     },
     {
-     "id": "google/gemini-3.6-flash:batch",
-     "name": "Google: Gemini 3.6 Flash (batch)",
-     "input": 0.375,
-     "output": 1.875,
-     "cache_read": 0.0375,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "google/gemini-3.5-flash-lite",
      "name": "Google: Gemini 3.5 Flash Lite",
      "input": 0.3,
@@ -15392,99 +13632,11 @@
      "url": null
     },
     {
-     "id": "google/gemini-3.5-flash-lite:batch",
-     "name": "Google: Gemini 3.5 Flash Lite (batch)",
-     "input": 0.15,
-     "output": 1.25,
-     "cache_read": 0.015,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "thinkingmachines/inkling",
      "name": "Thinking Machines: Inkling",
      "input": 1.2,
      "output": 5.0,
      "cache_read": 0.27,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "moonshotai/kimi-k3:batch",
-     "name": "MoonshotAI: Kimi K3 (batch)",
-     "input": 2.2800000000000002,
-     "output": 11.399999999999999,
-     "cache_read": 0.228,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.6-luna-pro:batch",
-     "name": "OpenAI: GPT-5.6 Luna Pro (batch)",
-     "input": 0.09999999999999999,
-     "output": 0.6,
-     "cache_read": 0.01,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.6-luna:batch",
-     "name": "OpenAI: GPT-5.6 Luna (batch)",
-     "input": 0.09999999999999999,
-     "output": 0.6,
-     "cache_read": 0.01,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.6-terra-pro:batch",
-     "name": "OpenAI: GPT-5.6 Terra Pro (batch)",
-     "input": 1.0,
-     "output": 6.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.6-terra:batch",
-     "name": "OpenAI: GPT-5.6 Terra (batch)",
-     "input": 1.0,
-     "output": 6.0,
-     "cache_read": 0.09999999999999999,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.6-sol-pro:batch",
-     "name": "OpenAI: GPT-5.6 Sol Pro (batch)",
-     "input": 2.5,
-     "output": 15.0,
-     "cache_read": 0.25,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-5.6-sol:batch",
-     "name": "OpenAI: GPT-5.6 Sol (batch)",
-     "input": 2.5,
-     "output": 15.0,
-     "cache_read": 0.25,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15570,9 +13722,9 @@
     {
      "id": "nvidia/nemotron-3-ultra-550b-a55b",
      "name": "NVIDIA: Nemotron 3 Ultra",
-     "input": 0.3,
-     "output": 1.2,
-     "cache_read": 0.06,
+     "input": 0.5,
+     "output": 2.2,
+     "cache_read": 0.09999999999999999,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15590,33 +13742,11 @@
      "url": null
     },
     {
-     "id": "qwen/qwen3.7-plus:batch",
-     "name": "Qwen: Qwen3.7 Plus (batch)",
-     "input": 0.22999999999999998,
-     "output": 0.9199999999999999,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "minimax/minimax-m3",
      "name": "MiniMax: MiniMax M3",
      "input": 0.3,
      "output": 1.2,
      "cache_read": 0.06,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "minimax/minimax-m3:batch",
-     "name": "MiniMax: MiniMax M3 (batch)",
-     "input": 0.224,
-     "output": 0.88,
-     "cache_read": 0.0448,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15656,33 +13786,11 @@
      "url": null
     },
     {
-     "id": "google/gemini-3.5-flash:batch",
-     "name": "Google: Gemini 3.5 Flash (batch)",
-     "input": 0.75,
-     "output": 4.5,
-     "cache_read": 0.075,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "google/gemini-3.1-flash-lite",
      "name": "Google: Gemini 3.1 Flash Lite",
      "input": 0.25,
      "output": 1.5,
      "cache_read": 0.024999999999999998,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "google/gemini-3.1-flash-lite:batch",
-     "name": "Google: Gemini 3.1 Flash Lite (batch)",
-     "input": 0.125,
-     "output": 0.75,
-     "cache_read": 0.012499999999999999,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15711,32 +13819,10 @@
      "url": null
     },
     {
-     "id": "x-ai/grok-4.3:batch",
-     "name": "SpaceXSI: Grok 4.3 (batch)",
-     "input": 1.0,
-     "output": 2.0,
-     "cache_read": 0.16,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "mistralai/mistral-medium-3-5",
      "name": "Mistral: Mistral Medium 3.5",
      "input": 1.5,
      "output": 7.5,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "mistralai/mistral-medium-3-5:batch",
-     "name": "Mistral: Mistral Medium 3.5 (batch)",
-     "input": 0.75,
-     "output": 3.75,
      "cache_read": null,
      "list_input": null,
      "list_output": null,
@@ -15834,9 +13920,9 @@
     {
      "id": "qwen/qwen3.6-35b-a3b",
      "name": "Qwen: Qwen3.6 35B A3B",
-     "input": 0.12,
-     "output": 0.8999999999999999,
-     "cache_read": 0.108,
+     "input": 0.117,
+     "output": 0.878,
+     "cache_read": 0.105,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15944,9 +14030,9 @@
     {
      "id": "google/gemma-4-26b-a4b-it",
      "name": "Google: Gemma 4 26B A4B ",
-     "input": 0.0765,
-     "output": 0.2295,
-     "cache_read": 0.0383,
+     "input": 0.09,
+     "output": 0.27,
+     "cache_read": 0.045,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -16068,17 +14154,6 @@
      "input": 0.15,
      "output": 0.6,
      "cache_read": 0.015,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "mistralai/mistral-small-2603:batch",
-     "name": "Mistral: Mistral Small 4 (batch)",
-     "input": 0.075,
-     "output": 0.3,
-     "cache_read": 0.0075,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -16272,17 +14347,6 @@
      "url": null
     },
     {
-     "id": "google/gemini-3.1-pro-preview:batch",
-     "name": "Google: Gemini 3.1 Pro Preview (batch)",
-     "input": 1.0,
-     "output": 6.0,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "anthropic/claude-sonnet-4.6",
      "name": "Anthropic: Claude Sonnet 4.6",
      "input": 3.0,
@@ -16417,9 +14481,9 @@
     {
      "id": "z-ai/glm-4.7",
      "name": "Z.ai: GLM 4.7",
-     "input": 0.6,
-     "output": 2.2,
-     "cache_read": 0.11,
+     "input": 0.39999999999999997,
+     "output": 1.75,
+     "cache_read": 0.08,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -16431,17 +14495,6 @@
      "input": 0.5,
      "output": 3.0,
      "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "google/gemini-3-flash-preview:batch",
-     "name": "Google: Gemini 3 Flash Preview (batch)",
-     "input": 0.25,
-     "output": 1.5,
-     "cache_read": null,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -16547,17 +14600,6 @@
      "url": null
     },
     {
-     "id": "mistralai/ministral-8b-2512:batch",
-     "name": "Mistral: Ministral 3 8B 2512 (batch)",
-     "input": 0.075,
-     "output": 0.075,
-     "cache_read": 0.0075,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "mistralai/ministral-3b-2512",
      "name": "Mistral: Ministral 3 3B 2512",
      "input": 0.09999999999999999,
@@ -16574,17 +14616,6 @@
      "input": 0.5,
      "output": 1.5,
      "cache_read": 0.049999999999999996,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "mistralai/mistral-large-2512:batch",
-     "name": "Mistral: Mistral Large 3 2512 (batch)",
-     "input": 0.25,
-     "output": 0.75,
-     "cache_read": 0.024999999999999998,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -16822,33 +14853,11 @@
      "url": null
     },
     {
-     "id": "openai/gpt-oss-120b:batch",
-     "name": "OpenAI: gpt-oss-120b (batch)",
-     "input": 0.0296,
-     "output": 0.136,
-     "cache_read": null,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "openai/gpt-oss-20b",
      "name": "OpenAI: gpt-oss-20b",
      "input": 0.03,
      "output": 0.13,
      "cache_read": 0.03,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-oss-20b:batch",
-     "name": "OpenAI: gpt-oss-20b (batch)",
-     "input": 0.024,
-     "output": 0.112,
-     "cache_read": null,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -16871,17 +14880,6 @@
      "input": 0.3,
      "output": 0.8999999999999999,
      "cache_read": 0.03,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "mistralai/codestral-2508:batch",
-     "name": "Mistral: Codestral 2508 (batch)",
-     "input": 0.15,
-     "output": 0.44999999999999996,
-     "cache_read": 0.015,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -17339,33 +15337,11 @@
      "url": null
     },
     {
-     "id": "openai/gpt-6-astra-fast",
-     "name": "OpenAI: GPT-6 Astra Fast",
-     "input": 20.0,
-     "output": 100.0,
-     "cache_read": 2.0,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "openai/gpt-6-astra-flex",
      "name": "OpenAI: GPT-6 Astra Flex",
      "input": 5.0,
      "output": 25.0,
      "cache_read": 0.5,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
-     "id": "openai/gpt-6-astra-pro-fast",
-     "name": "OpenAI: GPT-6 Astra Pro Fast",
-     "input": 20.0,
-     "output": 100.0,
-     "cache_read": 2.0,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -17548,6 +15524,17 @@
      "url": null
     },
     {
+     "id": "amazon/ergo-1.0",
+     "name": "Amazon Ergo",
+     "input": 1.0,
+     "output": 3.0,
+     "cache_read": 0.03,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
      "id": "deepseek/deepseek-v4-pro",
      "name": "DeepSeek: DeepSeek V4 Pro",
      "input": 1.32,
@@ -17652,6 +15639,17 @@
      "input": 1.0,
      "output": 5.0,
      "cache_read": 0.049999999999999996,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "openai/gpt-6.3-astra",
+     "name": "OpenAI: GPT-6.3 Astra",
+     "input": 8.0,
+     "output": 40.0,
+     "cache_read": 0.39999999999999997,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,

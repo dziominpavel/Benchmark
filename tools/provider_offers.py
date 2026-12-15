@@ -146,6 +146,8 @@ def _parse_openai_catalog(data, *, url_template=None, with_original=False):
     records = []
     if not isinstance(data, list):
         return records
+    known_ids = {m.get("id") for m in data
+                 if isinstance(m, dict) and isinstance(m.get("id"), str)}
     for m in data:
         if not isinstance(m, dict):
             continue
@@ -154,6 +156,14 @@ def _parse_openai_catalog(data, *, url_template=None, with_original=False):
             continue
         model_id = m.get("id")
         if not isinstance(model_id, str):
+            continue
+        # Batch-варианты — тарифный тир, не базовая модель. Fast-вариация
+        # отсекается только когда базовая модель есть в том же каталоге
+        # (модели с собственным именем …-fast без базы — настоящие модели).
+        if model_id.endswith((":batch", "-batch")):
+            continue
+        if (model_id.endswith(":fast") or model_id.endswith("-fast")) \
+                and model_id[:-len("-fast")] in known_ids:
             continue
         pricing = m.get("pricing") or {}
         list_input = list_output = list_cache = None

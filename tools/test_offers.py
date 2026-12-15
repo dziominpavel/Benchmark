@@ -46,6 +46,15 @@ OPENROUTER = [
     {"id": "some/image-model", "name": "Image Model",
      "architecture": {"output_modalities": ["image"]},
      "pricing": {"prompt": "0.000001", "completion": "0.000002"}},
+    {"id": "anthropic/claude-sonnet-5.5:batch", "name": "Claude Sonnet 5.5 (batch)",
+     "architecture": {"output_modalities": ["text"]},
+     "pricing": {"prompt": "0.000001", "completion": "0.000005"}},
+    {"id": "anthropic/claude-sonnet-5.5-fast", "name": "Claude Sonnet 5.5 (fast)",
+     "architecture": {"output_modalities": ["text"]},
+     "pricing": {"prompt": "0.000004", "completion": "0.00002"}},
+    {"id": "morph/morph-v3-fast", "name": "Morph V3 Fast",
+     "architecture": {"output_modalities": ["text"]},
+     "pricing": {"prompt": "0.0000005", "completion": "0.0000015"}},
 ]
 
 KILO = [
@@ -58,6 +67,12 @@ KILO = [
     {"id": "upstage/solar-mini-4-5-free", "name": "Solar Mini 4.5 (free)",
      "architecture": {"output_modalities": ["text"]}, "isFree": True,
      "pricing": {"prompt": "0", "completion": "0"}},
+    {"id": "openai/gpt-6.3-astra", "name": "GPT-6.3 Astra",
+     "architecture": {"output_modalities": ["text"]},
+     "pricing": {"prompt": "0.000008", "completion": "0.00004"}},
+    {"id": "openai/gpt-6.3-astra-fast", "name": "GPT-6.3 Astra (fast)",
+     "architecture": {"output_modalities": ["text"]},
+     "pricing": {"prompt": "0.000016", "completion": "0.00008"}},
 ]
 
 OPENCODE = [
@@ -85,6 +100,10 @@ NOUS = [
     {"id": "upstage/solar-mini-4-5:free", "name": "Solar Mini 4.5 (free)",
      "architecture": {"output_modalities": ["text"]},
      "pricing": {"prompt": "0", "completion": "0"}},
+    {"id": "deepseek/deepseek-v4.1-flash-1017:batch",
+     "name": "DeepSeek V4.1 Flash 1017 (batch)",
+     "architecture": {"output_modalities": ["text"]},
+     "pricing": {"prompt": "0.00000007", "completion": "0.00000027"}},
 ]
 
 NOW = datetime(2026, 12, 14, tzinfo=timezone.utc)
@@ -108,12 +127,14 @@ def test_adapters_units_and_tiers():
 
     openrouter = po.parse_openrouter(OPENROUTER)
     assert [r["id"] for r in openrouter] == [
-        "anthropic/claude-sonnet-5.5", "meta/muse-ember-1.1:free"], openrouter
+        "anthropic/claude-sonnet-5.5", "meta/muse-ember-1.1:free",
+        "morph/morph-v3-fast"], openrouter
     assert openrouter[0]["input"] == 2.0  # override на $4 проигнорирован
 
     kilo = po.parse_kilo(KILO)
     assert [r["id"] for r in kilo] == [
-        "anthropic/claude-sonnet-5.5", "upstage/solar-mini-4-5-free"], kilo
+        "anthropic/claude-sonnet-5.5", "upstage/solar-mini-4-5-free",
+        "openai/gpt-6.3-astra"], kilo
 
     opencode = po.parse_opencode(OPENCODE)
     assert [r["id"] for r in opencode] == ["claude-fable-5-1", "big-pickle"], opencode

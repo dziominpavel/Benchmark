@@ -1290,14 +1290,15 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
     <button class="btn btn-sm" type="submit">Применить</button>
   </form>
   <p class="hint" id="offers-count">Показано {{ shown }} из {{ total }}</p>
+  {% if read_only() %}<p class="hint" id="offers-hidden-line" hidden>Скрыто моделей: <span id="offers-hidden-count">0</span> · <label><input type="checkbox" id="offers-show-hidden"> Показать скрытые</label></p>{% endif %}
   {% if rows %}
   <div class="table-wrap">
   <table class="about-table offers-table" id="offers-table">
     <thead><tr><th scope="col">Модель</th><th scope="col">Лучший доступ</th><th scope="col">Blended $/1M</th><th scope="col">Вход / выход / кэш</th><th scope="col">Предложение</th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr class="offer-row" data-name="{{ r.search_text }}" data-free="{{ '1' if r.is_free else '0' }}" data-offer="{{ '1' if r.is_offer else '0' }}" data-providers="{{ r.provider_keys }}" data-price="{{ r.best_blended }}" data-discount="{{ r.discount_pct_raw }}">
-        <td>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}{% if r.other_providers %}
+      <tr class="offer-row" data-group-key="{{ r.key }}" data-name="{{ r.search_text }}" data-free="{{ '1' if r.is_free else '0' }}" data-offer="{{ '1' if r.is_offer else '0' }}" data-providers="{{ r.provider_keys }}" data-price="{{ r.best_blended }}" data-discount="{{ r.discount_pct_raw }}">
+        <td>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}{% if read_only() %}<button type="button" class="hide-model-btn offer-hide-btn" data-hide-offer="{{ r.key }}" aria-label="Скрыть модель {{ r.name }}" title="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>{% endif %}{% if r.other_providers %}
           <details class="offer-more"><summary>ещё {{ r.other_providers|length }} шлюз.</summary><ul>{% for p in r.other_providers %}<li>{{ p.label }} — {{ p.blended_label }} <span class="hint">({{ p.id }})</span></li>{% endfor %}</ul></details>{% endif %}
         </td>
         <td>{{ r.best_label }}</td>
@@ -1757,6 +1758,7 @@ def _offer_row_view(row: dict) -> dict:
     if cache is None:
         cache = row["best_input"]
     return {
+        "key": row["key"],
         "name": row["name"],
         "url": row["url"],
         "is_free": row["is_free"],

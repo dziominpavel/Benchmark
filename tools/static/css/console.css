@@ -1398,3 +1398,6 @@ tr.is-reference td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .offer-badge-new { font-weight: 700; }
 .offer-more summary { cursor: pointer; color: var(--muted); }
 .offer-more ul { margin: 4px 0 0; padding-left: 18px; }
+.offer-hide-btn { margin-left: 8px; vertical-align: middle; }
+body[data-mirror-root] .offer-hide-btn { display: inline-flex; }
+.offer-hide-btn.is-hidden-model { color: var(--accent); border-color: var(--accent); }
