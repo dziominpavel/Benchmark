@@ -1,7 +1,7 @@
 {
   "version": 3,
   "updated": "2026-12-15",
-  "external_digest": "c7dbd731c5cf70473f8a4f575d41489294e0c2f5aeaed929752cfc31d5a28512",
+  "external_digest": "d3e2e6f3b9481c3493bd0dff551510c4865346cf60177caced9028bccf055d9d",
   "models": {
     "a-x-k2": {
       "name": "A.X-K2",
@@ -50,6 +50,10 @@
     "command-a-plus": {
       "name": "Command A+",
       "added": "2026-12-13"
+    },
+    "deepseek-v4-1-flash": {
+      "name": "DeepSeek V4.1 Flash 1214",
+      "added": "2026-12-15"
     },
     "deepseek-v4-1-flash-1017": {
       "name": "DeepSeek V4.1 Flash 1017",
@@ -392,7 +396,7 @@
     "personal_index_version": "p2",
     "aa_index_version": "5.0.2",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-15T18:36:40.629511+00:00",
+    "fetched_at": "2026-12-15T19:03:10.640264+00:00",
     "models": {
       "a-x-k2": {
         "personal": 9.508833333333333,
@@ -637,6 +641,27 @@
           "input": 0.0,
           "output": 0.0,
           "cache_discount": null
+        },
+        "frozen": false,
+        "last_seen_at": null,
+        "aa_index_version": "5.0.2"
+      },
+      "deepseek-v4-1-flash": {
+        "personal": 42.8625,
+        "categories": {
+          "coding": 38.24,
+          "knowledge": 57.59199999999999,
+          "general": 36.80333333333333
+        },
+        "aa_index": 41,
+        "effort_used": "max",
+        "briefcase_norm": 59.17999999999997,
+        "briefcase_out_of_range": false,
+        "price": 0.1842,
+        "pricing": {
+          "input": 0.3,
+          "output": 1.2,
+          "cache_discount": 98.0
         },
         "frozen": false,
         "last_seen_at": null,

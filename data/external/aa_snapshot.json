@@ -1,6 +1,6 @@
 {
   "aa_index_version": "5.0.2",
-  "fetched_at": "2026-12-15T18:36:40.629511+00:00",
+  "fetched_at": "2026-12-15T19:03:10.640264+00:00",
   "models": {
     "a-x-k2": {
       "aa_index": 9,
@@ -247,6 +247,27 @@
         "cache_discount": null,
         "input": 0.0,
         "output": 0.0
+      }
+    },
+    "deepseek-v4-1-flash": {
+      "aa_index": 41,
+      "effort_used": "max",
+      "evaluations": {
+        "aa_briefcase": 1636.0,
+        "automation_bench": 73.4,
+        "critpt_hard": 42.0,
+        "frontier_code": 28.4,
+        "gdp_pdf": 22.8,
+        "hle_diamond": 33.1,
+        "omniscience_accuracy": 38.77,
+        "omniscience_non_hallucination": 35.82,
+        "terminal_bench": 53.0,
+        "terminal_bench_science": 30.5
+      },
+      "pricing": {
+        "cache_discount": 98.0,
+        "input": 0.3,
+        "output": 1.2
       }
     },
     "deepseek-v4-1-flash-1017": {

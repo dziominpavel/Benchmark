@@ -40,6 +40,9 @@ models:
   - id: command-a-plus
     name: Command A+
     added: 2026-12-13
+  - id: deepseek-v4-1-flash
+    name: DeepSeek V4.1 Flash 1214
+    added: 2026-12-15
   - id: deepseek-v4-1-flash-1017
     name: DeepSeek V4.1 Flash 1017
     added: 2026-10-15
