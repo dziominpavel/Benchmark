@@ -581,7 +581,7 @@
           if (prefsStatusEl)
             prefsStatusEl.textContent = "Модель скрыта. Вернуть можно в настройках.";
           apply();
-          if (settingsToggle) settingsToggle.focus();
+          if (settingsToggle) settingsToggle.focus({ preventScroll: true });
         }
         return;
       }
@@ -637,7 +637,7 @@
             if (prefsStatusEl)
               prefsStatusEl.textContent = "Модель возвращена в рейтинг.";
             apply();
-            if (settingsToggle) settingsToggle.focus();
+            if (settingsToggle) settingsToggle.focus({ preventScroll: true });
           }
           return;
         }

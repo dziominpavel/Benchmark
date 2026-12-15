@@ -944,7 +944,7 @@ def _about_block_html() -> str:
     <p>{PRICE_SHORT}
     Это list price за токены у провайдера по умолчанию со страницы AA;
     у open-weights моделей цена другого провайдера может отличаться, а это
-    не стоимость задачи в контуре владельца.
+    не стоимость вашей реальной задачи разработки.
     <a href="/methodology#method-price">Как считается blended-цена</a>.</p>
     <p><a href="/methodology">Подробная методика итогового балла</a> — категории простым языком и каждый бенчмарк подробно.</p>
   </div>
@@ -1170,7 +1170,11 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
 <div class="method-page">
   <h1>Как считается итоговый балл</h1>
   <p class="method-lead">Итоговый балл — взвешенный результат публичных оценок
-  Artificial Analysis по шкале 0–100. Каждая модель оценивается на одной
+  Artificial Analysis по шкале 0–100. Это рейтинг языковых моделей для
+  программиста: балл перевзвешен под повседневную разработку — мобильную
+  (Android, Kotlin, Java), веб и backend (Java, Spring, PostgreSQL),
+  сервисы на Go, настольные приложения под Windows и служебные скрипты, —
+  где кодинг важнее науки и общих знаний. Каждая модель оценивается на одной
   конфигурации усилия (effort): все подоценки берутся из одного снимка
   страницы AA. Подробно о методологии AA —
   <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">artificialanalysis.ai/methodology</a>.</p>
@@ -1178,7 +1182,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   <h2 id="method-stack">Почему Personal, а не официальный AA Index</h2>
   <p>{{ stack_description }}</p>
   <table class="about-table">
-    <thead><tr><th scope="col">Направление стека владельца</th><th scope="col">Что внутри</th><th scope="col">Категории балла</th></tr></thead>
+    <thead><tr><th scope="col">Направление разработки</th><th scope="col">Что внутри</th><th scope="col">Категории балла</th></tr></thead>
     <tbody>
       {% for d in stack_directions %}<tr><td>{{ d.label }}</td><td>{{ d.detail }}</td><td>{{ d.cat_labels }}</td></tr>{% endfor %}
     </tbody>

@@ -1207,8 +1207,7 @@ html.finish-ready .compare-hint { display: block; }
 .scale-legend { color: var(--muted); font-size: 12px; margin-bottom: var(--sp-3); }
 html.finish-ready .compare-btn { display: inline-flex; }
 .compare-btn[aria-pressed="true"] { background: var(--accent-strong); color: var(--on-accent); border-color: var(--accent-strong); }
-.compare-gap { display: block; font-size: 13px; line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.has-reference .compare-gap { min-height: 18px; }
+.compare-gap { display: block; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .compare-gap.pos { color: var(--pos-text); }
 
 /* локальные настройки слепка: кнопка скрытия строки и панель */

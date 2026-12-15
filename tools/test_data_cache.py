@@ -456,7 +456,7 @@ def test_routes_smoke():
             assert f'id="{anchor}"' in method_html, f"нет якоря #{anchor} на странице методики"
         for phrase in (
             "Почему Personal, а не официальный AA Index",
-            "стек владельца: программирование получает 60 из 100",
+            "профиль разработчика: программирование получает 60 из 100",
             "Мобильная разработка",
             "Android, Kotlin, Java",
             "Java, Spring, PostgreSQL, веб-приложения",
@@ -829,12 +829,12 @@ def test_wave3_rating_search_sort():
         for frag in ("method-stack", "method-excluded", "method-price"):
             assert f'href="/methodology#{frag}"' in html, f"нет ссылки на #{frag} в блоке"
         for phrase in (
-            "стек владельца",
+            "профиль разработчика",
             "Science целиком",
             "HLE-Diamond внутри General",
             "условная list price",
             "не самая объективная оценка реальных трат",
-            "не стоимость задачи в контуре владельца",
+            "не стоимость вашей реальной задачи разработки",
         ):
             assert phrase in html, f"нет фразы «{phrase}» в блоке «Как считается»"
     print("wave3 rating search and sort: OK")
@@ -1134,7 +1134,7 @@ def test_rating_price_column_and_sort():
         assert 'value="price:asc"' in html, "compact select без опции цены"
         assert "$1.47" in html
         assert "blended-цена за 1M токенов" in html
-        assert "не стоимость задачи в контуре владельца" in html
+        assert "не стоимость вашей реальной задачи разработки" in html
         rows = _rating_rows(html)
         assert "model/alpha" in rows[0] and "$1.47" in rows[0]
         assert "нет данных AA" in rows[1], "beta без цены — «нет данных AA»"
