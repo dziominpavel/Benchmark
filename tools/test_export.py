@@ -840,6 +840,44 @@ def test_client_settings_mirror():
     print("client settings mirror: OK")
 
 
+def test_new_model_badge():
+    # Хелпер новизны: стартовое окно 1 день от даты снимка.
+    fetched = "2026-12-11T05:42:00+00:00"
+    assert server._is_new_model("2026-12-11", fetched), "день снимка — новое"
+    assert not server._is_new_model("2026-12-10", fetched), "день до снимка вне окна 1"
+    assert not server._is_new_model("2026-12-12", fetched), "added в будущем — не новое"
+    assert not server._is_new_model("", fetched), "пустой added — не новое"
+    assert not server._is_new_model("мусор", fetched), "невалидный added — не новое"
+    assert not server._is_new_model("2026-12-11", None), "нет снимка — не новое"
+    assert not server._is_new_model("2026-12-11", ""), "пустой fetched_at — не новое"
+
+    # Интеграция: alpha добавлена в день снимка фикстуры (2026-12-11), beta — нет.
+    with _temp_storage() as paths:
+        _write(paths["models"], MODELS_YAML.replace(
+            "added: 2026-01-01", "added: 2026-12-11", 1))
+        data_cache.clear()
+        idx = server.ensure_index()
+        sel = server.rating_selection(idx, "")
+        flags = {m["id"]: m["is_new"] for m in sel["models_pool"]}
+        assert flags == {"alpha": True, "beta": False}, \
+            f"флаги новизны строк: {flags}"
+
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        home = client.get("/").get_data(as_text=True)
+        assert home.count("offer-badge-new") == 1, \
+            "живая консоль: бейдж «новое» ровно у alpha"
+        assert ">новое</span>" in home
+
+        with tempfile.TemporaryDirectory(prefix="bench_new_badge_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            mirror = (Path(out) / "index.html").read_text(encoding="utf-8")
+            assert mirror.count("offer-badge-new") == 1, \
+                "зеркало: бейдж «новое» совпадает с консолью"
+    print("new model badge: OK")
+
+
 if __name__ == "__main__":
     test_read_only_two_modes()
     test_read_only_inert_controls()
@@ -856,4 +894,5 @@ if __name__ == "__main__":
     test_board_pagination_mirror()
     test_export_mobile_rating_card_grid()
     test_client_settings_mirror()
+    test_new_model_badge()
     print("\nALL EXPORT TESTS PASSED")

@@ -448,6 +448,9 @@ def rating_selection(index_data: dict, query: str) -> dict:
         r["ext_price"] = ext.get("price")
         r["ext_frozen"] = bool(ext.get("frozen"))
         r["ext_briefcase_out_of_range"] = bool(ext.get("briefcase_out_of_range"))
+        r["is_new"] = _is_new_model(
+            r.get("added", ""), ext_section.get("fetched_at")
+        )
         for key in CATEGORY_KEYS:
             r[f"ext_{key}"] = ext_cats.get(key)
         rated.append(r)
@@ -509,6 +512,29 @@ def _snapshot_is_stale(fetched_at: str | None, now: datetime | None = None) -> b
     if current.tzinfo is None:
         current = current.replace(tzinfo=timezone.utc)
     return (current - fetched).total_seconds() > SNAPSHOT_STALE_DAYS * 86400
+
+
+NEW_MODEL_DAYS = 1
+
+
+def _is_new_model(added: str | None, fetched_at: str | None) -> bool:
+    """Модель добавлена в окне новизны от даты снимка AA.
+
+    Окно — `NEW_MODEL_DAYS` календарных дней: бейдж при разнице
+    снимок − added от 0 до окна (не включая само окно); при стартовом
+    окне 1 день подсвечиваются только добавленные в день снимка.
+    Пустые/невалидные даты — не новая. Даты сравниваются срезами
+    `[:10]` (обе UTC: sync пишет `added` UTC-датой, `fetched_at` —
+    UTC ISO), как в `_snapshot_date_label`.
+    """
+    added10 = _valid_iso_date((added or "")[:10])
+    fetched10 = _valid_iso_date((fetched_at or "")[:10])
+    if not added10 or not fetched10:
+        return False
+    delta = (
+        date.fromisoformat(fetched10) - date.fromisoformat(added10)
+    ).days
+    return 0 <= delta < NEW_MODEL_DAYS
 
 
 _PREV_CACHE: dict = {}
@@ -1114,6 +1140,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                     <button type="button" class="compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать остальные модели с {{ m.name }}" title="Сравнивать остальные модели с {{ m.name }}"><svg class="compare-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="M12 3v18"/><path d="M7 21h10"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/></svg></button>
                     <div class="model-name">
                       <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
+                      {% if m.is_new %}<span class="offer-badge offer-badge-new">новое</span>{% endif %}
                       {% if m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
                     </div>
                     {% if read_only() %}<button type="button" class="hide-model-btn" data-hide-model="{{ m.id }}" aria-label="Скрыть модель {{ m.name }}" title="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>{% endif %}
