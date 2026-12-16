@@ -926,10 +926,13 @@ def test_client_settings_mirror():
 
 
 def test_new_model_badge():
-    # Хелпер новизны: стартовое окно 1 день от даты снимка.
+    # Хелпер новизны: окно 7 дней от даты снимка (delta 0..6 — новое).
     fetched = "2026-12-11T05:42:00+00:00"
+    assert server.NEW_MODEL_DAYS == 7, "окно новизны — неделя"
     assert server._is_new_model("2026-12-11", fetched), "день снимка — новое"
-    assert not server._is_new_model("2026-12-10", fetched), "день до снимка вне окна 1"
+    assert server._is_new_model("2026-12-10", fetched), "день до снимка — новое"
+    assert server._is_new_model("2026-12-05", fetched), "шесть дней до снимка — новое (граница окна)"
+    assert not server._is_new_model("2026-12-04", fetched), "семь дней до снимка — вне окна 7"
     assert not server._is_new_model("2026-12-12", fetched), "added в будущем — не новое"
     assert not server._is_new_model("", fetched), "пустой added — не новое"
     assert not server._is_new_model("мусор", fetched), "невалидный added — не новое"

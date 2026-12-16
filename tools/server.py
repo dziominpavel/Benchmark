@@ -514,16 +514,16 @@ def _snapshot_is_stale(fetched_at: str | None, now: datetime | None = None) -> b
     return (current - fetched).total_seconds() > SNAPSHOT_STALE_DAYS * 86400
 
 
-NEW_MODEL_DAYS = 1
+NEW_MODEL_DAYS = 7
 
 
 def _is_new_model(added: str | None, fetched_at: str | None) -> bool:
     """Модель добавлена в окне новизны от даты снимка AA.
 
     Окно — `NEW_MODEL_DAYS` календарных дней: бейдж при разнице
-    снимок − added от 0 до окна (не включая само окно); при стартовом
-    окне 1 день подсвечиваются только добавленные в день снимка.
-    Пустые/невалидные даты — не новая. Даты сравниваются срезами
+    снимок − added от 0 до окна (не включая само окно); при окне
+    7 дней подсвечиваются добавленные в день снимка и в течение
+    шести предыдущих дней. Пустые/невалидные даты — не новая. Даты сравниваются срезами
     `[:10]` (обе UTC: sync пишет `added` UTC-датой, `fetched_at` —
     UTC ISO), как в `_snapshot_date_label`.
     """
