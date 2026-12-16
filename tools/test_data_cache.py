@@ -451,6 +451,20 @@ def test_routes_smoke():
             "Знания и точность",
         ):
             assert label in method_html, f"нет «{label}» на странице методики"
+        # Таблица формул ведёт на якоря подробных разделов той же страницы;
+        # внешний URL бенчмарка на AA встречается один раз на раздел —
+        # внутри подробной секции, без дубля таблицей формул.
+        bench_urls = [meta[2] for meta in server.BENCHMARK_META.values()]
+        for key, (_label, _desc, url, _cat) in server.BENCHMARK_META.items():
+            assert f'href="#bench-{key}"' in method_html, (
+                f"нет якорной ссылки таблицы формул на #{key}"
+            )
+            assert method_html.count(f'href="{url}"') == bench_urls.count(url), (
+                f"URL бенчмарка {key} дублируется на странице методики"
+            )
+        assert method_html.count("Оригинал на AA ↗") == len(server.BENCHMARK_META), (
+            "внешняя ссылка «Оригинал на AA» должна быть по одной на бенчмарк"
+        )
         # Разделы стека, исключений и цены (methodology-stack-price-notes)
         for anchor in ("method-stack", "method-excluded", "method-price"):
             assert f'id="{anchor}"' in method_html, f"нет якоря #{anchor} на странице методики"
@@ -825,16 +839,31 @@ def test_wave3_rating_search_sort():
         assert "sort-arrow" in html
         assert 'id="verdictForm"' not in html, "формы вердикта на главной нет"
         assert "Как считается итоговый балл" in html, "нет блока про итоговый балл"
-        # Краткие абзацы стека, исключений и цены со ссылками на методику
+        # Краткие абзацы стека, исключений и цены без хвостовых ссылок:
+        # переход в методику даёт финальная ссылка блока, бенчмарки ведут
+        # на свои разделы /methodology по якорям.
         for frag in ("method-stack", "method-excluded", "method-price"):
-            assert f'href="/methodology#{frag}"' in html, f"нет ссылки на #{frag} в блоке"
+            assert f'href="/methodology#{frag}"' not in html, (
+                f"хвостовая ссылка на #{frag} осталась в блоке"
+            )
+        for key in server.BENCHMARK_META:
+            assert f'href="/methodology#bench-{key}"' in html, (
+                f"нет ссылки на раздел бенчмарка {key} в блоке"
+            )
+        about_html = html.split('<details class="about-block">', 1)[1].split(
+            "</details>", 1
+        )[0]
+        assert about_html.count('href="https://artificialanalysis.ai') == 1, (
+            "в блоке должна остаться одна внешняя ссылка — методология AA"
+        )
+        assert 'href="https://artificialanalysis.ai/methodology/' in about_html
         for phrase in (
             "профиль разработчика",
             "Science целиком",
             "HLE-Diamond внутри General",
             "условная list price",
             "не самая объективная оценка реальных трат",
-            "не стоимость вашей реальной задачи разработки",
+            "не измеренная стоимость задачи",
         ):
             assert phrase in html, f"нет фразы «{phrase}» в блоке «Как считается»"
     print("wave3 rating search and sort: OK")
@@ -1012,6 +1041,24 @@ def test_wave4_profile():
         assert "Покрытие задач" not in html
         assert "trend-arrow" not in html
 
+        # Подоценки ведут на разделы методики по якорям, прямые ссылки
+        # на страницы бенчмарков AA со страницы модели убраны; внешняя
+        # ссылка в блоке внешнего рейтинга одна — методология AA.
+        for key in server.BENCHMARK_META:
+            assert f'href="/methodology#bench-{key}"' in html, (
+                f"нет ссылки на раздел бенчмарка {key} на странице модели"
+            )
+        for _label, _desc, url, _cat in server.BENCHMARK_META.values():
+            assert f'href="{url}"' not in html, (
+                f"прямая ссылка на бенчмарк AA осталась на странице модели: {url}"
+            )
+        assert html.count(
+            'href="https://artificialanalysis.ai/methodology/intelligence-benchmarking"'
+        ) == 1, "на странице модели должна быть одна ссылка на методологию AA"
+        assert html.count(">методология AA<") == 1, (
+            "текст ссылки на методологию AA на странице модели — «методология AA»"
+        )
+
         # Метаданные профиля — только дата добавления
         assert 'id="model-meta"' in html
         assert "<dt>Добавлена</dt><dd>2026-01-01</dd>" in html
@@ -1134,7 +1181,7 @@ def test_rating_price_column_and_sort():
         assert 'value="price:asc"' in html, "compact select без опции цены"
         assert "$1.47" in html
         assert "blended-цена за 1M токенов" in html
-        assert "не стоимость вашей реальной задачи разработки" in html
+        assert "не измеренная стоимость задачи" in html
         rows = _rating_rows(html)
         assert "model/alpha" in rows[0] and "$1.47" in rows[0]
         assert "нет данных AA" in rows[1], "beta без цены — «нет данных AA»"

@@ -980,9 +980,9 @@ def _csv_text(header: list[str], rows: list[list]) -> str:
 def _about_block_html() -> str:
     """Блок «Как считается» строится из реестра бенчмарков и весов."""
     rows = []
-    for key, (label, desc, url, cat) in BENCHMARK_META.items():
+    for key, (label, desc, _url, cat) in BENCHMARK_META.items():
         rows.append(
-            f'<tr><td><a href="{url}" target="_blank" rel="noopener">{label}</a></td>'
+            f'<tr><td><a href="/methodology#bench-{key}">{label}</a></td>'
             f"<td>{desc}</td><td>{PERSONAL_WEIGHTS[key]}</td>"
             f"<td>{CATEGORY_LABELS[cat]}</td></tr>"
         )
@@ -991,10 +991,9 @@ def _about_block_html() -> str:
   <summary>Как считается итоговый балл?</summary>
   <div class="about-body">
     <p>Итоговый балл — взвешенный результат публичных оценок
-    <a href="https://artificialanalysis.ai" target="_blank" rel="noopener">Artificial Analysis</a>
-    по шкале 0–100. Каждая модель оценивается на её основной (headline) конфигурации.</p>
-    <p>{STACK_SHORT}
-    <a href="/methodology#method-stack">Подробнее о стеке и выборе весов</a>.</p>
+    Artificial Analysis по шкале 0–100. Каждая модель оценивается на её
+    основной (headline) конфигурации.</p>
+    <p>{STACK_SHORT}</p>
     <table class="about-table">
       <thead><tr><th scope="col">Бенчмарк</th><th scope="col">Что измеряет</th><th scope="col">Вес</th><th scope="col">Категория</th></tr></thead>
       <tbody>
@@ -1006,15 +1005,11 @@ def _about_block_html() -> str:
     восстанавливаем из официального индекса AA и остальных оценок модели
     (residual-нормировка), чтобы шкалы были совместимы.
     Категории считаются взвешенно по своим бенчмаркам. Подробно:
-    <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a> и
-    <a href="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" target="_blank" rel="noopener">состав Intelligence Index</a>.</p>
-    <p>{EXCLUDED_SHORT}
-    <a href="/methodology#method-excluded">Почему они исключены и при чём тут Briefcase</a>.</p>
+    <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a>.</p>
+    <p>{EXCLUDED_SHORT}</p>
     <p>{PRICE_SHORT}
     Это list price за токены у провайдера по умолчанию со страницы AA;
-    у open-weights моделей цена другого провайдера может отличаться, а это
-    не стоимость вашей реальной задачи разработки.
-    <a href="/methodology#method-price">Как считается blended-цена</a>.</p>
+    у open-weights моделей цена другого провайдера может отличаться.</p>
     <p><a href="/methodology">Подробная методика итогового балла</a> — категории простым языком и каждый бенчмарк подробно.</p>
   </div>
 </details>"""
@@ -1252,7 +1247,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   где кодинг важнее науки и общих знаний. Каждая модель оценивается на одной
   конфигурации усилия (effort): все подоценки берутся из одного снимка
   страницы AA. Подробно о методологии AA —
-  <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">artificialanalysis.ai/methodology</a>.</p>
+  <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a>.</p>
 
   <h2 id="method-stack">Почему Personal, а не официальный AA Index</h2>
   <p>{{ stack_description }}</p>
@@ -1269,7 +1264,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   <table class="about-table">
     <thead><tr><th scope="col">Бенчмарк</th><th scope="col">Что измеряет</th><th scope="col">Вес</th><th scope="col">Категория</th></tr></thead>
     <tbody>
-      {% for b in benchmarks %}<tr><td><a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.label }}</a></td><td>{{ b.desc }}</td><td>{{ b.weight }}</td><td>{{ b.cat_label }}</td></tr>{% endfor %}
+      {% for b in benchmarks %}<tr><td><a href="#bench-{{ b.key }}">{{ b.label }}</a></td><td>{{ b.desc }}</td><td>{{ b.weight }}</td><td>{{ b.cat_label }}</td></tr>{% endfor %}
     </tbody>
   </table>
 
@@ -1288,7 +1283,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
     <h3>{{ b.label }} <span class="hint">вес {{ b.weight }} · {{ b.cat_label }}</span></h3>
     <p><strong>Что измеряет.</strong> {{ b.what }}</p>
     <p><strong>Как устроен.</strong> {{ b.how }}</p>
-    <p><a href="{{ b.url }}" target="_blank" rel="noopener">Страница бенчмарка на Artificial Analysis</a></p>
+    <p><a href="{{ b.url }}" target="_blank" rel="noopener">Оригинал на AA ↗</a></p>
   </section>
   {% endfor %}
 
@@ -1460,7 +1455,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
     <ul class="bench-list">
       {% for b in cat_items %}
       <li data-bench-key="{{ b.key }}" data-num="{{ b.num }}" data-name="{{ b.label }}" data-weight="{{ b.weight }}">
-        <span class="bench-name"><span class="bench-num" aria-hidden="true">{{ '%02d' % b.num }}</span> <a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.label }}</a></span>
+        <span class="bench-name"><span class="bench-num" aria-hidden="true">{{ '%02d' % b.num }}</span> <a href="/methodology#bench-{{ b.key }}">{{ b.label }}</a></span>
         <span class="bench-weight">Вес {{ b.weight }}{% if b.note %} · {{ b.note }}{% endif %}</span>
         <span class="bench-value">{{ format_external_score(b.value) if b.value is not none else 'Нет оценки' }}</span>
         {% if b.value is not none %}<span class="score-bar" style="--bar-color: var(--{{ b.category }})" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(b.value) }}%"></span></span>{% endif %}
@@ -1468,7 +1463,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
       {% endfor %}
     </ul>
     {% endfor %}
-    <div class="hint">Методология AA: <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">artificialanalysis.ai/methodology</a></div>
+    <div class="hint">Подробнее: <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a></div>
   </div>
   {% elif external_missing_note %}
   <div class="card" id="external-missing">
@@ -1553,7 +1548,7 @@ def model_page(model_id: str):
             value = external_evals.get(key)
             note = ""
         benchmarks.append({
-            "key": key, "label": label, "url": _url, "category": _cat,
+            "key": key, "label": label, "category": _cat,
             "weight": PERSONAL_WEIGHTS[key],
             "note": note, "value": value,
         })

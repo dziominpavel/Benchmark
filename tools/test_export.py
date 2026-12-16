@@ -460,12 +460,24 @@ def test_export_mirror_layer():
             assert "FrontierCode-AA 2.0" in method_html, "нет бенчмарков на странице методики"
             assert "Деловые задачи" in method_html, "нет категорий на странице методики"
             assert 'href="methodology/"' in index, "ссылка на методику не относительная"
-            # Фрагменты ссылок блока на разделы методики сохраняются в слепке
-            for frag in ("method-stack", "method-excluded", "method-price"):
-                assert f'href="methodology/#{frag}"' in index, (
-                    f"ссылка на #{frag} потеряна или не относительная в слепке"
+            # Ссылки блока на разделы бенчмарков сохраняются в слепке как
+            # относительные с фрагментами; сами якоря разделов — на месте.
+            # Хвостовых ссылок на #method-stack/#method-excluded/#method-price
+            # с главной больше нет: разделы методики остаются на своей странице.
+            for key in external_rating.BENCHMARK_META:
+                assert f'href="methodology/#bench-{key}"' in index, (
+                    f"ссылка на #bench-{key} потеряна или не относительная в слепке"
                 )
-                assert f'id="{frag}"' in method_html, f"якорь #{frag} потерян в слепке методики"
+                assert f'id="bench-{key}"' in method_html, (
+                    f"якорь #bench-{key} потерян в слепке методики"
+                )
+            for anchor in ("method-stack", "method-excluded", "method-price"):
+                assert f'id="{anchor}"' in method_html, (
+                    f"якорь #{anchor} потерян в слепке методики"
+                )
+                assert f'href="methodology/#{anchor}"' not in index, (
+                    f"хвостовая ссылка на #{anchor} осталась на главной слепка"
+                )
             assert not (root / "settings" / "index.html").exists()
             script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
             assert "dataset.modelId" in script, "mirror.js: id из data-атрибута строки"
