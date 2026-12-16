@@ -1,8 +1,8 @@
 {
- "fetched_at": "2026-12-16T02:22:03.173389+00:00",
+ "fetched_at": "2026-12-16T17:16:18.403331+00:00",
  "providers": {
   "vercel": {
-   "fetched_at": "2026-12-16T02:22:03.173389+00:00",
+   "fetched_at": "2026-12-16T17:16:18.403331+00:00",
    "models": [
     {
      "id": "alibaba/qwen-3-14b",
@@ -1184,9 +1184,9 @@
     {
      "id": "meta/muse-ember-1.1",
      "name": "Muse Ember 1.1",
-     "input": 0.0,
-     "output": 0.0,
-     "cache_read": null,
+     "input": 0.07,
+     "output": 0.35,
+     "cache_read": 0.002,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -2779,7 +2779,7 @@
    ]
   },
   "openrouter": {
-   "fetched_at": "2026-12-16T02:22:03.173389+00:00",
+   "fetched_at": "2026-12-16T17:16:18.403331+00:00",
    "models": [
     {
      "id": "google/lyria-4",
@@ -2828,9 +2828,9 @@
     {
      "id": "deepseek/deepseek-v4.1-flash-1214",
      "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
-     "input": 0.3,
-     "output": 1.2,
-     "cache_read": 0.006,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.003,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -2859,15 +2859,15 @@
      "url": "https://openrouter.ai/google/gemini-nano-banana-3"
     },
     {
-     "id": "meta/muse-ember-1.1:free",
-     "name": "Meta: Muse Ember 1.1 (free)",
-     "input": 0.0,
-     "output": 0.0,
-     "cache_read": null,
+     "id": "meta/muse-ember-1.1",
+     "name": "Meta: Muse Ember 1.1",
+     "input": 0.07,
+     "output": 0.35,
+     "cache_read": 0.002,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
-     "url": "https://openrouter.ai/meta/muse-ember-1.1:free"
+     "url": "https://openrouter.ai/meta/muse-ember-1.1"
     },
     {
      "id": "qwen/qwen4-35b-a3b",
@@ -3477,9 +3477,9 @@
     {
      "id": "minimax/minimax-m3.1-flash",
      "name": "MiniMax: MiniMax M3.1 Flash",
-     "input": 0.15,
-     "output": 0.6,
-     "cache_read": 0.015,
+     "input": 0.075,
+     "output": 0.3,
+     "cache_read": 0.0075,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -3488,9 +3488,9 @@
     {
      "id": "deepseek/deepseek-v4.1-flash-1017",
      "name": "DeepSeek: DeepSeek V4.1 Flash 1017",
-     "input": 0.036,
-     "output": 0.5,
-     "cache_read": 0.01,
+     "input": 0.045,
+     "output": 0.25,
+     "cache_read": 0.0025,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -3917,9 +3917,9 @@
     {
      "id": "~deepseek/deepseek-pro-latest",
      "name": "DeepSeek: DeepSeek Pro Latest",
-     "input": 1.32,
-     "output": 3.9600000000000004,
-     "cache_read": 0.044,
+     "input": 0.66,
+     "output": 1.9800000000000002,
+     "cache_read": 0.022,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -3928,9 +3928,9 @@
     {
      "id": "~deepseek/deepseek-flash-latest",
      "name": "DeepSeek: DeepSeek Flash Latest",
-     "input": 0.3,
-     "output": 1.2,
-     "cache_read": 0.006,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.003,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -4346,9 +4346,9 @@
     {
      "id": "deepseek/deepseek-v4-pro-0813",
      "name": "DeepSeek: DeepSeek V4 Pro 0813",
-     "input": 1.32,
-     "output": 3.9600000000000004,
-     "cache_read": 0.044,
+     "input": 0.66,
+     "output": 1.9800000000000002,
+     "cache_read": 0.022,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -5061,9 +5061,9 @@
     {
      "id": "deepseek/deepseek-v4-pro",
      "name": "DeepSeek: DeepSeek V4 Pro 0423",
-     "input": 0.56122,
-     "output": 1.5451000000000001,
-     "cache_read": 0.22,
+     "input": 0.814586,
+     "output": 1.5369000000000002,
+     "cache_read": 0.19999999999999998,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -5149,9 +5149,9 @@
     {
      "id": "google/gemma-4-26b-a4b-it",
      "name": "Google: Gemma 4 26B A4B ",
-     "input": 0.0765,
-     "output": 0.2295,
-     "cache_read": 0.03825,
+     "input": 0.09,
+     "output": 0.27,
+     "cache_read": 0.045,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -5369,9 +5369,9 @@
     {
      "id": "qwen/qwen3.5-9b",
      "name": "Qwen: Qwen3.5-9B",
-     "input": 0.071,
-     "output": 0.10400000000000001,
-     "cache_read": 0.064,
+     "input": 0.08499999999999999,
+     "output": 0.125,
+     "cache_read": 0.0765,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -5435,9 +5435,9 @@
     {
      "id": "qwen/qwen3.5-35b-a3b",
      "name": "Qwen: Qwen3.5-35B-A3B",
-     "input": 0.15,
-     "output": 1.0,
-     "cache_read": 0.049999999999999996,
+     "input": 0.065,
+     "output": 0.75,
+     "cache_read": 0.0325,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -6029,9 +6029,9 @@
     {
      "id": "qwen/qwen3-vl-235b-a22b-instruct",
      "name": "Qwen: Qwen3 VL 235B A22B Instruct",
-     "input": 0.19999999999999998,
-     "output": 0.88,
-     "cache_read": 0.11,
+     "input": 0.21,
+     "output": 1.9,
+     "cache_read": 0.09999999999999999,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -6062,9 +6062,9 @@
     {
      "id": "qwen/qwen3-next-80b-a3b-instruct",
      "name": "Qwen: Qwen3 Next 80B A3B Instruct",
-     "input": 0.09,
+     "input": 0.09999999999999999,
      "output": 1.1,
-     "cache_read": null,
+     "cache_read": 0.07,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -6909,7 +6909,7 @@
    ]
   },
   "kilo": {
-   "fetched_at": "2026-12-16T02:22:03.173389+00:00",
+   "fetched_at": "2026-12-16T17:16:18.403331+00:00",
    "models": [
     {
      "id": "kilo-auto/free",
@@ -6936,9 +6936,9 @@
     {
      "id": "deepseek/deepseek-v4.1-flash-1214",
      "name": "DeepSeek: DeepSeek V4.1 Flash 1214 (new)",
-     "input": 0.3,
-     "output": 1.2,
-     "cache_read": 0.006,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.003,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -7033,11 +7033,11 @@
      "url": null
     },
     {
-     "id": "meta/muse-ember-1.1:free",
-     "name": "Meta: Muse Ember 1.1 (free)",
-     "input": 0.0,
-     "output": 0.0,
-     "cache_read": null,
+     "id": "meta/muse-ember-1.1",
+     "name": "Meta: Muse Ember 1.1",
+     "input": 0.07,
+     "output": 0.35,
+     "cache_read": 0.002,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -7607,9 +7607,9 @@
     {
      "id": "minimax/minimax-m3.1-flash",
      "name": "MiniMax: MiniMax M3.1 Flash",
-     "input": 0.09,
-     "output": 0.44999999999999996,
-     "cache_read": 0.0075,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.015,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -8036,9 +8036,9 @@
     {
      "id": "~deepseek/deepseek-pro-latest",
      "name": "DeepSeek: DeepSeek Pro Latest",
-     "input": 1.32,
-     "output": 3.9600000000000004,
-     "cache_read": 0.044,
+     "input": 0.66,
+     "output": 1.9800000000000002,
+     "cache_read": 0.022,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -8047,9 +8047,9 @@
     {
      "id": "~deepseek/deepseek-flash-latest",
      "name": "DeepSeek: DeepSeek Flash Latest",
-     "input": 0.3,
-     "output": 1.2,
-     "cache_read": 0.006,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.003,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -8465,9 +8465,9 @@
     {
      "id": "deepseek/deepseek-v4-pro-0813",
      "name": "DeepSeek: DeepSeek V4 Pro 0813",
-     "input": 1.32,
-     "output": 3.9600000000000004,
-     "cache_read": 0.044,
+     "input": 0.66,
+     "output": 1.9800000000000002,
+     "cache_read": 0.022,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -9180,9 +9180,9 @@
     {
      "id": "deepseek/deepseek-v4-pro",
      "name": "DeepSeek: DeepSeek V4 Pro 0423",
-     "input": 0.56122,
-     "output": 1.5451000000000001,
-     "cache_read": 0.22,
+     "input": 0.81641,
+     "output": 1.5369000000000002,
+     "cache_read": 0.19999999999999998,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -11015,17 +11015,6 @@
      "url": null
     },
     {
-     "id": "meta/muse-ember-1.1",
-     "name": "Meta: Muse Ember 1.1",
-     "input": 0.0,
-     "output": 0.0,
-     "cache_read": 0.0,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
-     "url": null
-    },
-    {
      "id": "recursive/flint-v1.1",
      "name": "Recursive: Flint v1.1",
      "input": 0.0,
@@ -11677,7 +11666,7 @@
    ]
   },
   "opencode": {
-   "fetched_at": "2026-12-16T02:22:03.173389+00:00",
+   "fetched_at": "2026-12-16T17:16:18.403331+00:00",
    "models": [
     {
      "id": "big-pickle",
@@ -12661,14 +12650,25 @@
    ]
   },
   "nous": {
-   "fetched_at": "2026-12-16T02:22:03.173389+00:00",
+   "fetched_at": "2026-12-16T17:16:18.403331+00:00",
    "models": [
+    {
+     "id": "qwen/qwen3.8-flash-next",
+     "name": "Qwen: Qwen3.8 Flash Next",
+     "input": 0.15,
+     "output": 0.5,
+     "cache_read": 0.03,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
     {
      "id": "deepseek/deepseek-v4.1-flash-1214",
      "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
-     "input": 0.3,
-     "output": 1.2,
-     "cache_read": 0.006,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.003,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12680,6 +12680,17 @@
      "input": 1.5,
      "output": 7.5,
      "cache_read": null,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "meta/muse-ember-1.1",
+     "name": "Meta: Muse Ember 1.1",
+     "input": 0.07,
+     "output": 0.35,
+     "cache_read": 0.002,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -12812,9 +12823,9 @@
      "input": 0.03,
      "output": 0.12,
      "cache_read": 0.003,
-     "list_input": null,
-     "list_output": null,
-     "list_cache_read": null,
+     "list_input": 0.09999999999999999,
+     "list_output": 0.39999999999999997,
+     "list_cache_read": 0.01,
      "url": null
     },
     {
@@ -13051,9 +13062,9 @@
     {
      "id": "minimax/minimax-m3.1-flash",
      "name": "MiniMax: MiniMax M3.1 Flash",
-     "input": 0.15,
-     "output": 0.6,
-     "cache_read": 0.015,
+     "input": 0.075,
+     "output": 0.3,
+     "cache_read": 0.0075,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -13326,9 +13337,9 @@
     {
      "id": "~deepseek/deepseek-pro-latest",
      "name": "DeepSeek: DeepSeek Pro Latest",
-     "input": 1.32,
-     "output": 3.9600000000000004,
-     "cache_read": 0.044,
+     "input": 0.66,
+     "output": 1.9800000000000002,
+     "cache_read": 0.022,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -13337,9 +13348,9 @@
     {
      "id": "~deepseek/deepseek-flash-latest",
      "name": "DeepSeek: DeepSeek Flash Latest",
-     "input": 0.3,
-     "output": 1.2,
-     "cache_read": 0.006,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.003,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -13590,9 +13601,9 @@
     {
      "id": "deepseek/deepseek-v4-pro-0813",
      "name": "DeepSeek: DeepSeek V4 Pro 0813",
-     "input": 1.32,
-     "output": 3.9600000000000004,
-     "cache_read": 0.044,
+     "input": 0.66,
+     "output": 1.9800000000000002,
+     "cache_read": 0.022,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14107,9 +14118,9 @@
     {
      "id": "google/gemma-4-26b-a4b-it",
      "name": "Google: Gemma 4 26B A4B ",
-     "input": 0.0765,
-     "output": 0.2295,
-     "cache_read": 0.0383,
+     "input": 0.09,
+     "output": 0.27,
+     "cache_read": 0.045,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14272,9 +14283,9 @@
     {
      "id": "qwen/qwen3.5-9b",
      "name": "Qwen: Qwen3.5-9B",
-     "input": 0.071,
-     "output": 0.10400000000000001,
-     "cache_read": 0.064,
+     "input": 0.08499999999999999,
+     "output": 0.125,
+     "cache_read": 0.0765,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14327,9 +14338,9 @@
     {
      "id": "qwen/qwen3.5-35b-a3b",
      "name": "Qwen: Qwen3.5-35B-A3B",
-     "input": 0.15,
-     "output": 1.0,
-     "cache_read": 0.049999999999999996,
+     "input": 0.065,
+     "output": 0.75,
+     "cache_read": 0.0325,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14833,9 +14844,9 @@
     {
      "id": "qwen/qwen3-vl-235b-a22b-instruct",
      "name": "Qwen: Qwen3 VL 235B A22B Instruct",
-     "input": 0.19999999999999998,
-     "output": 0.88,
-     "cache_read": 0.11,
+     "input": 0.21,
+     "output": 1.9,
+     "cache_read": 0.09999999999999999,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -14855,9 +14866,9 @@
     {
      "id": "qwen/qwen3-next-80b-a3b-instruct",
      "name": "Qwen: Qwen3 Next 80B A3B Instruct",
-     "input": 0.09,
+     "input": 0.09999999999999999,
      "output": 1.1,
-     "cache_read": null,
+     "cache_read": 0.07,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
