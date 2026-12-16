@@ -1264,11 +1264,30 @@ def test_aa_style_charts_context():
     assert personal_bars[11]["id"] == "m11", "ничья на границе: меньшее место"
     assert all(b["id"] != "m12" for b in personal_bars)
     assert personal_bars[0]["value_int"] == 100
-    assert personal_bars[0]["height"] == 100.0
+    assert personal_bars[0]["height"] == 85.71, "динамическая шкала: 40–110"
+    assert personal_bars[11]["height"] == 14.29, "динамическая шкала: низ набора"
     assert personal_bars[5]["frozen"] is True, "замороженная модель в барах"
     coding_bars = charts["metrics"][1]["bars"]
     assert coding_bars[0]["id"] == "m13", "coding-топ пересчитан по категории"
     assert charts["scatter"] is None, "без цен scatter отсутствует"
+
+    # Динамическая шкала: набор 49.7–58.8 -> границы 45/65 (спека)
+    span_values = [58.8, 58.0, 57.0, 56.0, 55.0, 54.0, 53.0, 52.0, 51.5, 51.0, 50.5, 49.7]
+    span_pool = [
+        row(f"s{i:02d}", f"Span {i:02d}", i + 1, v) for i, v in enumerate(span_values)
+    ]
+    span_charts = server.charts_context(span_pool)
+    assert span_charts is not None
+    span_bars = span_charts["metrics"][0]["bars"]
+    assert span_bars[0]["height"] == 69.0, "верх набора 58.8 на шкале 45–65"
+    assert span_bars[-1]["height"] == 23.5, "низ набора 49.7 на шкале 45–65"
+
+    # Все значения равны и кратны 5: шкала не вырождена, высоты равны
+    equal_pool = [row(f"e{i:02d}", f"Equal {i:02d}", i + 1, 60.0) for i in range(12)]
+    equal_charts = server.charts_context(equal_pool)
+    assert equal_charts is not None
+    equal_bars = equal_charts["metrics"][0]["bars"]
+    assert {b["height"] for b in equal_bars} == {50.0}, "равные значения — равные высоты"
 
     # Scatter: A дешёвая слабая, B средняя сильная, C дорогая сильнейшая,
     # D дорогая но слабее B — фронт A, B, C; D не подписана

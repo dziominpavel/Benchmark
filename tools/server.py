@@ -705,17 +705,32 @@ def charts_context(pool: list[dict]) -> dict | None:
             candidates,
             key=lambda m: (-float(m[field]), m.get("rank") or 0, m["id"]),
         )[:CHART_TOP_N]
+        # Динамическая шкала набора: отступ 15% диапазона от экстремумов,
+        # границы притянуты наружу к кратным 5 — различия в 1–2 балла видны.
+        if ordered:
+            values = [float(m[field]) for m in ordered]
+            vmin, vmax = min(values), max(values)
+            pad = 0.15 * (vmax - vmin)
+            scale_lo = math.floor((vmin - pad) / 5) * 5
+            scale_hi = math.ceil((vmax + pad) / 5) * 5
+            if scale_hi <= scale_lo:
+                scale_lo -= 5
+                scale_hi += 5
         bars = []
         for m in ordered:
             value = float(m[field])
             clipped = min(100.0, max(0.0, value))
+            height = min(
+                100.0,
+                max(0.0, 100.0 * (value - scale_lo) / (scale_hi - scale_lo)),
+            )
             bars.append(
                 {
                     "id": m["id"],
                     "name": m.get("name") or m["id"],
                     "value": value,
                     "value_int": int(round(clipped)),
-                    "height": round(clipped, 2),
+                    "height": round(height, 2),
                     "score_text": format_external_score(value),
                     "lab": lab_key_for_name(m.get("name") or m["id"]),
                     "frozen": bool(m.get("ext_frozen")),
