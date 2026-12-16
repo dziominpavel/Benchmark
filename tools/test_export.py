@@ -639,34 +639,55 @@ def test_export_frozen_fresh_snapshot():
 
 
 def test_export_compare_icon():
-    """Слепок: контрол эталона — иконка весов в слоте перед названием
-    (change compare-icon-before-model-name), та же разметка, что на живой
-    консоли: svg, title равен aria-label, нет текста кнопки и подписи."""
+    """Слепок: контрол эталона — призрачная иконка весов в колонке действий
+    после «Цены» (change quiet-row-actions), та же разметка, что на живой
+    консоли: svg, data-tip равен aria-label, нет title, текста кнопки,
+    подписи и подсказки над таблицей."""
     with _temp_storage():
         with tempfile.TemporaryDirectory(prefix="bench_mirror_compare_") as out:
             with _read_only():
                 assert export_web.main(["--out", out]) == 0
             html = (Path(out) / "index.html").read_text(encoding="utf-8")
 
-            buttons = re.findall(r'<button type="button" class="compare-btn"[^>]*>', html)
+            buttons = re.findall(
+                r'<button type="button" class="[^"]*compare-btn[^"]*"[^>]*>', html
+            )
             assert buttons, "слепок: кнопок сравнения в строках нет"
 
-            slots = re.findall(r'class="model-head">\s*<button[^>]*data-compare=', html)
-            assert len(slots) == len(buttons), "слепок: кнопка не первый элемент model-head"
+            assert re.search(r'class="model-head">\s*<button', html) is None, (
+                "слепок: кнопка осталась внутри model-head перед названием"
+            )
+            for m_btn in re.finditer(
+                r'<button type="button" class="[^"]*compare-btn[^"]*"[^>]*data-compare=',
+                html,
+            ):
+                window = html[max(0, m_btn.start() - 900):m_btn.start()]
+                actions_pos = window.rfind('class="row-actions"')
+                assert actions_pos != -1, "слепок: кнопка не в ячейке действий"
+                assert "</td>" not in window[actions_pos:], (
+                    "слепок: кнопка не внутри ячейки действий"
+                )
+                price_pos = window.rfind(">Цена</span>")
+                assert price_pos != -1 and price_pos < actions_pos, (
+                    "слепок: ячейка действий не идёт после ячейки цены"
+                )
 
             for btn in buttons:
                 m_label = re.search(r'aria-label="([^"]*)"', btn)
-                m_title = re.search(r'title="([^"]*)"', btn)
-                assert m_label and m_title, f"слепок: нет aria-label/title: {btn[:200]}"
-                assert m_label.group(1) == m_title.group(1), "слепок: title не равен aria-label"
+                m_tip = re.search(r'data-tip="([^"]*)"', btn)
+                assert m_label and m_tip, f"слепок: нет aria-label/data-tip: {btn[:200]}"
+                assert "title=" not in btn, "слепок: на кнопке остался нативный title"
+                assert m_tip.group(1) == m_label.group(1), "слепок: data-tip не равен aria-label"
                 assert m_label.group(1).startswith("Сравнивать остальные модели с "), m_label.group(1)
 
             icons = re.findall(
-                r'<button type="button" class="compare-btn"[^>]*>\s*<svg[^>]*aria-hidden="true"', html
+                r'<button type="button" class="[^"]*compare-btn[^"]*"[^>]*>\s*<svg[^>]*aria-hidden="true"',
+                html,
             )
             assert len(icons) == len(buttons), "слепок: не в каждой кнопке svg-иконка"
 
             assert ">Сравнить</button>" not in html, "слепок: текст «Сравнить» остался"
+            assert "compare-hint" not in html, "слепок: подсказка над таблицей осталась"
             assert "compare-ref-label" not in html, "слепок: подпись «Эталон» осталась"
             assert "compare-check" not in html, "слепок: галочка compare-check осталась"
     print("export compare icon: OK")
@@ -818,6 +839,8 @@ def test_client_settings_mirror():
             "живая консоль: навигация не «Главная»"
         assert "data-settings-toggle" not in live
         assert "data-hide-model=" not in live
+        assert "data-favorite=" not in live
+        assert "data-hide-toast" not in live
         assert "client-prefs.js" not in live
         live_model = client.get("/model/alpha").get_data(as_text=True)
         assert ">Главная</a>" in live_model, "крошки живой консоли не «Главная»"
@@ -836,6 +859,8 @@ def test_client_settings_mirror():
             assert 'id="client-settings-panel"' in index
             assert "data-show-all-hidden" in index
             assert "data-reset-prefs" in index
+            assert "data-hide-toast" in index
+            assert "data-hide-toast-undo" in index
 
             row_ids = re.findall(r'data-model-id="([^"]+)"', index)
             hide_ids = re.findall(r'data-hide-model="([^"]+)"', index)
@@ -843,6 +868,11 @@ def test_client_settings_mirror():
             assert len(hide_ids) == len(row_ids), \
                 "слепок: кнопка скрытия не в каждой строке доски"
             assert set(hide_ids) == set(row_ids)
+
+            fav_ids = re.findall(r'data-favorite="([^"]+)"', index)
+            assert len(fav_ids) == len(row_ids), \
+                "слепок: звезда избранного не в каждой строке доски"
+            assert set(fav_ids) == set(row_ids)
 
             model_page = (root / "model" / "alpha" / "index.html").read_text(
                 encoding="utf-8")
@@ -855,17 +885,27 @@ def test_client_settings_mirror():
             assert "benchmark:prefs:v1" in prefs_js, \
                 "client-prefs.js: нет стабильного ключа хранилища"
             assert "BenchmarkPrefs" in prefs_js
+            for marker in ("getFavorites", "setFavorites", "toggleFavorites", "LIST_KEYS"):
+                assert marker in prefs_js, f"client-prefs.js: нет маркера {marker}"
 
             script = (root / "static" / "js" / "mirror.js").read_text(
                 encoding="utf-8")
             for marker in ("hiddenIds", "data-hide-model", "data-restore-model",
                            "data-settings-toggle", "renderHiddenPanel",
-                           "BenchmarkPrefs"):
+                           "BenchmarkPrefs", "favoriteIds", "data-favorite",
+                           "is-favorite", "applyFavoriteStates",
+                           "showHideToast", "data-hide-toast-undo"):
                 assert marker in script, f"mirror.js: нет маркера {marker}"
 
             css = (root / "static" / "css" / "console.css").read_text(
                 encoding="utf-8")
             assert ".hide-model-btn" in css and ".client-settings-panel" in css
+            assert "tr.is-favorite .edit-link" in css, \
+                "зеркало: нет жирного имени избранной модели"
+            assert ".row-action-btn" in css and "attr(data-tip)" in css, \
+                "зеркало: нет призрачных действий строки и подсказок"
+            assert ".hide-toast" in css and ".hide-toast[hidden]" in css, \
+                "зеркало: нет стилей тоста скрытия"
     print("client settings mirror: OK")
 
 

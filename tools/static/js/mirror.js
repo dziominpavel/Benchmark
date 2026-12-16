@@ -225,15 +225,25 @@
       }
     }
 
-    // Локальные настройки слепка (client-prefs.js): скрытые модели.
+    // Локальные настройки слепка (client-prefs.js): скрытые и избранные модели.
     // Множество обрезается до строк текущей доски: id удалённых моделей
     // не попадают ни в таблицу, ни в панель, а при следующей записи
     // префов вычищаются и из хранилища.
     const prefsApi = window.BenchmarkPrefs || null;
-    const hiddenIds = new Set(prefsApi ? prefsApi.getHidden() : []);
-    for (const mid of [...hiddenIds]) {
-      if (!rowsById.has(mid)) hiddenIds.delete(mid);
+    function pruneToRows(set) {
+      for (const mid of [...set]) {
+        if (!rowsById.has(mid)) set.delete(mid);
+      }
+      return set;
     }
+    function loadIdSet(getterName) {
+      const getter = prefsApi ? prefsApi[getterName] : null;
+      return pruneToRows(
+        new Set(typeof getter === "function" ? getter.call(prefsApi) : []),
+      );
+    }
+    const hiddenIds = loadIdSet("getHidden");
+    const favoriteIds = loadIdSet("getFavorites");
     const settingsRoot = document.querySelector("[data-client-settings]");
     const settingsToggle = settingsRoot
       ? settingsRoot.querySelector("[data-settings-toggle]")
@@ -253,10 +263,108 @@
     const prefsStatusEl = settingsRoot
       ? settingsRoot.querySelector("[data-prefs-status]")
       : null;
+    const toastEl = document.querySelector("[data-hide-toast]");
+    const toastTextEl = toastEl
+      ? toastEl.querySelector("[data-hide-toast-text]")
+      : null;
+    const toastUndoBtn = toastEl
+      ? toastEl.querySelector("[data-hide-toast-undo]")
+      : null;
+    let toastTimer = null;
+    let toastLastHiddenId = null;
+
+    function saveIdSet(set, setterName) {
+      // Записывается уже обрезанное множество: устаревшие id вычищаются.
+      // Проверка существования сеттера защищает от закэшированного старого
+      // client-prefs.js без нового API (shell грузит файлы без cache-busting).
+      const setter = prefsApi ? prefsApi[setterName] : null;
+      if (typeof setter === "function") setter.call(prefsApi, [...set]);
+    }
 
     function saveHidden() {
-      // Записывается уже обрезанное множество: устаревшие id вычищаются.
-      if (prefsApi) prefsApi.setHidden([...hiddenIds]);
+      saveIdSet(hiddenIds, "setHidden");
+    }
+
+    function saveFavorites() {
+      saveIdSet(favoriteIds, "setFavorites");
+    }
+
+    function applyFavoriteState(mid) {
+      const row = rowsById.get(mid);
+      if (!row) return;
+      const on = favoriteIds.has(mid);
+      row.classList.toggle("is-favorite", on);
+      const btn = row.querySelector("[data-favorite]");
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      // Тексты обоих состояний рендерит сервер (data-label-*/data-tip-*
+      // на кнопке): зеркало только подставляет готовые значения.
+      btn.setAttribute(
+        "aria-label",
+        on ? btn.dataset.labelOn : btn.dataset.labelOff,
+      );
+      btn.dataset.tip = on ? btn.dataset.tipOn : btn.dataset.tipOff;
+    }
+
+    function applyFavoriteStates(ids) {
+      ids.forEach((mid) => applyFavoriteState(mid));
+    }
+
+    // Сервер рендерит дефолтное (неизбранное) состояние каждой звезды,
+    // поэтому на старте трогаем только реально избранные строки.
+    applyFavoriteStates(favoriteIds);
+
+    function hideToast() {
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+      toastLastHiddenId = null;
+      if (toastEl) toastEl.hidden = true;
+    }
+
+    function showHideToast(mid) {
+      if (!toastEl) return;
+      toastLastHiddenId = mid;
+      if (toastTextEl)
+        toastTextEl.textContent = "Модель скрыта: " + modelName(mid);
+      toastEl.hidden = false;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 5000);
+    }
+
+    function restoreHidden(mid) {
+      if (!hiddenIds.has(mid)) return false;
+      hiddenIds.delete(mid);
+      saveHidden();
+      if (prefsStatusEl)
+        prefsStatusEl.textContent = "Модель возвращена в рейтинг.";
+      apply();
+      return true;
+    }
+
+    function focusNextHideButton(fromRow) {
+      // Видимость строки ведёт setShown инлайновым display (render уже
+      // отработал в apply() выше): проверяем именно его, без getComputedStyle.
+      let sib = fromRow;
+      while (sib) {
+        sib = sib.nextElementSibling;
+        if (
+          sib &&
+          sib.matches("tr[data-model-id]") &&
+          sib.style.display !== "none"
+        )
+          return sib.querySelector("[data-hide-model]");
+      }
+      return null;
+    }
+
+    if (toastUndoBtn) {
+      toastUndoBtn.addEventListener("click", () => {
+        const mid = toastLastHiddenId;
+        hideToast();
+        if (mid) restoreHidden(mid);
+      });
     }
 
     function renderHiddenPanel() {
@@ -571,17 +679,37 @@
     };
 
     card.addEventListener("click", (event) => {
+      const favBtn = event.target.closest("[data-favorite]");
+      if (favBtn) {
+        event.preventDefault();
+        const mid = favBtn.dataset.favorite;
+        if (mid && rowsById.has(mid)) {
+          if (favoriteIds.has(mid)) favoriteIds.delete(mid);
+          else favoriteIds.add(mid);
+          saveFavorites();
+          applyFavoriteState(mid);
+        }
+        return;
+      }
       const hideBtn = event.target.closest("[data-hide-model]");
       if (hideBtn) {
         event.preventDefault();
         const mid = hideBtn.dataset.hideModel;
         if (mid && rowsById.has(mid) && !hiddenIds.has(mid)) {
+          // Клик с клавиатуры приходит с detail === 0, мышью — с detail >= 1.
+          const keyboardHide = event.detail === 0;
           hiddenIds.add(mid);
           saveHidden();
           if (prefsStatusEl)
             prefsStatusEl.textContent = "Модель скрыта. Вернуть можно в настройках.";
           apply();
-          if (settingsToggle) settingsToggle.focus({ preventScroll: true });
+          showHideToast(mid);
+          if (keyboardHide) {
+            const nextBtn = focusNextHideButton(rowsById.get(mid));
+            if (nextBtn) nextBtn.focus({ preventScroll: true });
+            else if (settingsToggle)
+              settingsToggle.focus({ preventScroll: true });
+          }
         }
         return;
       }
@@ -631,12 +759,7 @@
         const restoreBtn = event.target.closest("[data-restore-model]");
         if (restoreBtn) {
           const mid = restoreBtn.dataset.restoreModel;
-          if (mid && hiddenIds.has(mid)) {
-            hiddenIds.delete(mid);
-            saveHidden();
-            if (prefsStatusEl)
-              prefsStatusEl.textContent = "Модель возвращена в рейтинг.";
-            apply();
+          if (mid && restoreHidden(mid)) {
             if (settingsToggle) settingsToggle.focus({ preventScroll: true });
           }
           return;
@@ -650,9 +773,12 @@
           return;
         }
         if (event.target.closest("[data-reset-prefs]")) {
+          const prevFavorites = [...favoriteIds];
           hiddenIds.clear();
+          favoriteIds.clear();
           if (prefsApi) prefsApi.reset();
           else saveHidden();
+          applyFavoriteStates(prevFavorites);
           if (prefsStatusEl) prefsStatusEl.textContent = "Настройки сброшены.";
           apply();
         }

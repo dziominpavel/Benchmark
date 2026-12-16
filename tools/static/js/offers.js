@@ -63,7 +63,7 @@
       var isHidden = hiddenSet.has(row.dataset.groupKey);
       btn.classList.toggle("is-hidden-model", isHidden);
       btn.setAttribute("aria-label", isHidden ? "Вернуть модель" : "Скрыть модель");
-      btn.title = isHidden ? "Вернуть модель" : "Скрыть модель";
+      btn.dataset.tip = isHidden ? "Вернуть модель" : "Скрыть модель";
     });
   }
 

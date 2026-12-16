@@ -1127,33 +1127,54 @@ def test_wave5_chart_links():
 
 
 def test_compare_icon_button():
-    """Контрол эталона — иконка весов в слоте перед названием модели
-    (change compare-icon-before-model-name): без текста «Сравнить» и без
-    подписи «Эталон» под именем; title равен aria-label."""
+    """Контрол эталона — призрачная иконка весов в колонке действий после
+    «Цены» (change quiet-row-actions): без текста «Сравнить» на десктопе,
+    без `title`, подсказка — `data-tip`; перед названием кнопок нет,
+    подписи «Эталон» под именем нет."""
     with _temp_storage():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
         html = client.get("/").get_data(as_text=True)
 
-        buttons = re.findall(r'<button type="button" class="compare-btn"[^>]*>', html)
+        buttons = re.findall(
+            r'<button type="button" class="[^"]*compare-btn[^"]*"[^>]*>', html
+        )
         assert buttons, "кнопок сравнения в строках рейтинга нет"
 
-        slots = re.findall(r'class="model-head">\s*<button[^>]*data-compare=', html)
-        assert len(slots) == len(buttons), "кнопка эталона — не первый элемент model-head"
+        assert re.search(r'class="model-head">\s*<button', html) is None, (
+            "кнопка осталась внутри model-head перед названием"
+        )
+        for m_btn in re.finditer(
+            r'<button type="button" class="[^"]*compare-btn[^"]*"[^>]*data-compare=',
+            html,
+        ):
+            window = html[max(0, m_btn.start() - 900):m_btn.start()]
+            actions_pos = window.rfind('class="row-actions"')
+            assert actions_pos != -1, "кнопка сравнения не в ячейке действий"
+            assert "</td>" not in window[actions_pos:], (
+                "кнопка сравнения не внутри ячейки действий"
+            )
+            price_pos = window.rfind(">Цена</span>")
+            assert price_pos != -1 and price_pos < actions_pos, (
+                "ячейка действий не идёт после ячейки цены"
+            )
 
         for btn in buttons:
             m_label = re.search(r'aria-label="([^"]*)"', btn)
-            m_title = re.search(r'title="([^"]*)"', btn)
-            assert m_label and m_title, f"нет aria-label/title: {btn[:200]}"
-            assert m_label.group(1) == m_title.group(1), "title не равен aria-label"
+            m_tip = re.search(r'data-tip="([^"]*)"', btn)
+            assert m_label and m_tip, f"нет aria-label/data-tip: {btn[:200]}"
+            assert "title=" not in btn, "на кнопке остался нативный title"
+            assert m_tip.group(1) == m_label.group(1), "data-tip не равен aria-label"
             assert m_label.group(1).startswith("Сравнивать остальные модели с "), m_label.group(1)
 
         icons = re.findall(
-            r'<button type="button" class="compare-btn"[^>]*>\s*<svg[^>]*aria-hidden="true"', html
+            r'<button type="button" class="[^"]*compare-btn[^"]*"[^>]*>\s*<svg[^>]*aria-hidden="true"',
+            html,
         )
         assert len(icons) == len(buttons), "в каждой кнопке сравнения нет svg-иконки"
 
         assert ">Сравнить</button>" not in html, "текст «Сравнить» на кнопке остался"
+        assert "compare-hint" not in html, "подсказка над таблицей осталась"
         assert "compare-ref-label" not in html, "подпись «Эталон» под именем осталась"
         assert "compare-check" not in html, "галочка compare-check осталась"
     print("compare icon button: OK")

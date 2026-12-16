@@ -3,7 +3,7 @@
  * Хранилище: localStorage под стабильным неймспейсным ключом (витрина
  * публикует приложения в подкаталогах одного origin, а localStorage
  * привязан к origin — голый ключ коллидировал бы с соседними
- * приложениями). Значение — версионируемый JSON {v: 1, hidden: [...]}:
+ * приложениями). Значение — версионируемый JSON {v: 1, hidden: [...], favorites: [...]}:
  * версия живёт внутри значения, ключ не переименовывается никогда
  * (переименование равносильно сбросу настроек у посетителей).
  * Пересборка слепка заменяет файлы на сервере и хранилище в браузере
@@ -21,19 +21,55 @@
   var VERSION = 1;
   var EVENT_NAME = "benchmark:prefs-changed";
 
+  /* Списки id моделей в настройках: форма хранилища собирается из этого
+     реестра в одном месте, публичные get/set/toggle по каждому списку —
+     тонкие алиасы в конце файла. */
+  var LIST_KEYS = ["hidden", "favorites"];
+
+  function emptyLists() {
+    var out = {};
+    LIST_KEYS.forEach(function (key) {
+      out[key] = [];
+    });
+    return out;
+  }
+
+  function copyLists(source) {
+    var out = {};
+    LIST_KEYS.forEach(function (key) {
+      out[key] = source[key].slice();
+    });
+    return out;
+  }
+
   function defaults() {
-    return { v: VERSION, hidden: [] };
+    var prefs = { v: VERSION };
+    var lists = emptyLists();
+    LIST_KEYS.forEach(function (key) {
+      prefs[key] = lists[key];
+    });
+    return prefs;
+  }
+
+  function sanitizeIds(list) {
+    var out = [];
+    var seen = {};
+    if (Array.isArray(list)) {
+      list.forEach(function (id) {
+        if (typeof id === "string" && id && !seen[id]) {
+          seen[id] = true;
+          out.push(id);
+        }
+      });
+    }
+    return out;
   }
 
   function sanitize(value) {
     var prefs = defaults();
-    if (value && typeof value === "object" && Array.isArray(value.hidden)) {
-      var seen = {};
-      value.hidden.forEach(function (id) {
-        if (typeof id === "string" && id && !seen[id]) {
-          seen[id] = true;
-          prefs.hidden.push(id);
-        }
+    if (value && typeof value === "object") {
+      LIST_KEYS.forEach(function (key) {
+        prefs[key] = sanitizeIds(value[key]);
       });
     }
     return prefs;
@@ -61,7 +97,7 @@
     }
     try {
       window.dispatchEvent(
-        new CustomEvent(EVENT_NAME, { detail: { hidden: memory.hidden.slice() } })
+        new CustomEvent(EVENT_NAME, { detail: copyLists(memory) }),
       );
     } catch (err) {
       /* среда без DOM-событий: потребители перечитают префы через API */
@@ -71,38 +107,68 @@
 
   function copy() {
     var current = load();
-    return { v: current.v, hidden: current.hidden.slice() };
+    var out = { v: current.v };
+    var lists = copyLists(current);
+    LIST_KEYS.forEach(function (key) {
+      out[key] = lists[key];
+    });
+    return out;
   }
 
-  function setHidden(ids) {
+  function getList(key) {
+    return load()[key].slice();
+  }
+
+  function setList(key, ids) {
     var prefs = copy();
-    prefs.hidden = Array.isArray(ids) ? ids.slice() : [];
+    prefs[key] = Array.isArray(ids) ? ids.slice() : [];
     save(prefs);
     return copy();
   }
 
+  function toggleList(key, id) {
+    var list = load()[key].slice();
+    var index = list.indexOf(id);
+    if (index >= 0) list.splice(index, 1);
+    else list.push(id);
+    return setList(key, list);
+  }
+
+  function setHidden(ids) {
+    return setList("hidden", ids);
+  }
+
   function toggleHidden(id) {
-    var hidden = load().hidden.slice();
-    var index = hidden.indexOf(id);
-    if (index >= 0) hidden.splice(index, 1);
-    else hidden.push(id);
-    return setHidden(hidden);
+    return toggleList("hidden", id);
+  }
+
+  function setFavorites(ids) {
+    return setList("favorites", ids);
+  }
+
+  function toggleFavorites(id) {
+    return toggleList("favorites", id);
   }
 
   window.BenchmarkPrefs = {
     KEY: KEY,
     get: copy,
     getHidden: function () {
-      return load().hidden.slice();
+      return getList("hidden");
+    },
+    getFavorites: function () {
+      return getList("favorites");
     },
     setHidden: setHidden,
+    setFavorites: setFavorites,
     toggleHidden: toggleHidden,
+    toggleFavorites: toggleFavorites,
     reset: function () {
       return save(defaults());
     },
     onChange: function (listener) {
       window.addEventListener(EVENT_NAME, function (event) {
-        listener(event.detail || { hidden: [] });
+        listener(event.detail || emptyLists());
       });
     },
   };

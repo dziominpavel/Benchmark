@@ -1133,6 +1133,10 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
         <span class="visually-hidden" role="status" aria-live="polite" data-prefs-status></span>
       </div>
     </div>
+    <div class="hide-toast" data-hide-toast role="status" hidden>
+      <span data-hide-toast-text>Модель скрыта</span>
+      <button type="button" class="btn btn-secondary btn-sm" data-hide-toast-undo>Вернуть</button>
+    </div>
     {% endif %}
   </div>
 
@@ -1159,7 +1163,6 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
           <span class="compare-bar-note">Разница в баллах: модель в строке минус эталон. Плюс — выше, минус — ниже.</span>
           <button type="button" class="btn btn-secondary" data-compare-clear>Убрать сравнение</button>
         </div>
-        <div class="compare-hint" data-compare-hint>Выберите модель, чтобы сравнить с ней остальные</div>
         <span class="visually-hidden" role="status" aria-live="polite" data-compare-status></span>
         <div class="scale-legend">Каждая шкала — от 0 до 100{% if prev_date_label %} · <span class="prev-legend"><i aria-hidden="true"></i>Черта — балл на {{ prev_date_label }}</span>{% endif %}</div>
         <div class="sort-compact">
@@ -1187,6 +1190,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <th scope="col" data-sort-col="knowledge"{% if sort == 'knowledge' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('knowledge') }}" title="Сортировать по категории «Деловые задачи»">Деловые задачи{% if sort == 'knowledge' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="general"{% if sort == 'general' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('general') }}" title="Сортировать по категории «Знания и точность»">Знания и точность{% if sort == 'general' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="price"{% if sort == 'price' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('price') }}" title="Сортировать по blended-цене за 1M токенов (кэш/вход/выход 7:2:1)">Цена{% if sort == 'price' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+                <th scope="col" class="row-actions-col"><span class="visually-hidden">Действия строки</span></th>
               </tr>
             </thead>
             <tbody>
@@ -1195,13 +1199,11 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <td class="rank"><span class="rank-num">{{ ('%02d' % m.rank) if m.rank is not none else '—' }}</span></td>
                 <td class="model-cell">
                   <div class="model-head">
-                    <button type="button" class="compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать остальные модели с {{ m.name }}" title="Сравнивать остальные модели с {{ m.name }}"><svg class="compare-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="M12 3v18"/><path d="M7 21h10"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/></svg></button>
                     <div class="model-name">
                       <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
                       {% if m.is_new %}<span class="new-model-badge"><svg class="new-model-badge-icon" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>новое</span>{% endif %}
                       {% if m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
                     </div>
-                    {% if read_only() %}<button type="button" class="hide-model-btn" data-hide-model="{{ m.id }}" aria-label="Скрыть модель {{ m.name }}" title="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>{% endif %}
                   </div>
                 </td>
                 <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.prev_personal is not none %}<span class="visually-hidden prev-caption">На {{ prev_date_label }} — {{ format_external_score(m.prev_personal) }}</span>{% endif %}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
@@ -1209,6 +1211,11 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Дела</span>{{ format_external_score(m.ext_knowledge) }}<span class="compare-gap" data-gap="knowledge"></span>{{ score_bar(m.ext_knowledge, 'var(--knowledge)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Знания</span>{{ format_external_score(m.ext_general) }}<span class="compare-gap" data-gap="general"></span>{{ score_bar(m.ext_general, 'var(--general)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Цена</span>{{ format_price(m.ext_price) }}</td>
+                <td class="row-actions">
+                  {% if read_only() %}<button type="button" class="row-action-btn favorite-btn" data-favorite="{{ m.id }}" aria-pressed="false" aria-label="В избранное: {{ m.name }}" data-tip="В избранное" data-tip-off="В избранное" data-tip-on="Убрать из избранного" data-label-off="В избранное: {{ m.name }}" data-label-on="Убрать из избранного: {{ m.name }}"><svg class="favorite-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span class="row-action-label">Избранное</span></button>{% endif %}
+                  <button type="button" class="row-action-btn compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать остальные модели с {{ m.name }}" data-tip="Сравнивать остальные модели с {{ m.name }}"><svg class="compare-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="M12 3v18"/><path d="M7 21h10"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/></svg><span class="row-action-label">Сравнить</span></button>
+                  {% if read_only() %}<button type="button" class="row-action-btn hide-model-btn" data-hide-model="{{ m.id }}" aria-label="Скрыть модель {{ m.name }}" data-tip="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span class="row-action-label">Скрыть</span></button>{% endif %}
+                </td>
               </tr>
               {% endfor %}
             </tbody>
@@ -1383,7 +1390,7 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
     <tbody>
     {% for r in rows %}
       <tr class="offer-row" data-group-key="{{ r.key }}" data-name="{{ r.search_text }}" data-free="{{ '1' if r.is_free else '0' }}" data-offer="{{ '1' if r.is_offer else '0' }}" data-providers="{{ r.provider_keys }}" data-price="{{ r.best_blended }}" data-discount="{{ r.discount_pct_raw }}">
-        <td>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}{% if read_only() %}<button type="button" class="hide-model-btn offer-hide-btn" data-hide-offer="{{ r.key }}" aria-label="Скрыть модель {{ r.name }}" title="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>{% endif %}{% if r.other_providers %}
+        <td>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}{% if read_only() %}<button type="button" class="row-action-btn hide-model-btn offer-hide-btn" data-hide-offer="{{ r.key }}" aria-label="Скрыть модель {{ r.name }}" data-tip="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>{% endif %}{% if r.other_providers %}
           <details class="offer-more"><summary>ещё {{ r.other_providers|length }} шлюз.</summary><ul>{% for p in r.other_providers %}<li>{{ p.label }} — {{ p.blended_label }} <span class="hint">({{ p.id }})</span></li>{% endfor %}</ul></details>{% endif %}
         </td>
         <td>{{ r.best_label }}</td>
