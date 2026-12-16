@@ -904,6 +904,20 @@ def test_client_settings_mirror():
             assert ".hide-model-btn" in css and ".client-settings-panel" in css
             assert "tr.is-favorite .edit-link" in css, \
                 "зеркало: нет жирного имени избранной модели"
+            assert re.search(
+                r"tr\.is-favorite td[^{]*\{[^}]*color-mix\(in srgb, var\(--accent\)",
+                css), "зеркало: нет акцентной заливки строки избранного"
+            assert "tr.frozen-row.is-favorite td.personal-cell" in css, \
+                "зеркало: замороженная избранная строка теряет заливку personal-cell"
+            assert "tr.is-favorite:hover td" in css \
+                and "tr.is-favorite:focus-within td" in css \
+                and "tr.is-favorite.is-strip-active td" in css, \
+                "зеркало: hover/focus перекрывает заливку избранной строки"
+            assert ".rating-card tbody tr.is-favorite { background:" in css, \
+                "зеркало: нет заливки мобильной карточки избранного"
+            assert ".rating-card tbody tr.is-favorite td," in css \
+                and "tr.frozen-row.is-favorite td.personal-cell { background: transparent; }" in css, \
+                "зеркало: ячейки мобильной карточки избранного двоят заливку"
             assert ".row-action-btn" in css and "attr(data-tip)" in css, \
                 "зеркало: нет призрачных действий строки и подсказок"
             assert ".hide-toast" in css and ".hide-toast[hidden]" in css, \

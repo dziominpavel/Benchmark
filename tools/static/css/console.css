@@ -1279,6 +1279,15 @@ tr:focus-within .compare-btn,
 .compare-btn[aria-pressed="true"] { background: var(--accent-strong); color: var(--on-accent); }
 .favorite-btn[aria-pressed="true"] { color: var(--accent); opacity: 1; }
 .favorite-btn[aria-pressed="true"] .favorite-icon path { fill: currentColor; }
+/* избранная строка: заливка всей строки — главный канал метки; жирное имя и залитая звезда дублируют */
+tr.is-favorite td,
+tr.frozen-row.is-favorite td.personal-cell { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+tr.is-favorite:hover td,
+tr.is-favorite:focus-within td,
+tr.is-favorite.is-strip-active td,
+.rating-card tbody tr.is-favorite:hover td,
+.rating-card tbody tr.is-favorite:focus-within td,
+.rating-card tbody tr.is-favorite.is-strip-active td { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 tr.is-favorite .edit-link { font-weight: 700; }
 @media (hover: none) {
   .compare-btn { opacity: 1; }
@@ -1447,6 +1456,12 @@ tr.is-reference td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
     border-radius: var(--r-md);
     background: var(--surface);
   }
+  .rating-card tbody tr.is-favorite { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .rating-card tbody tr.is-favorite td,
+  .rating-card tbody tr.is-favorite:hover td,
+  .rating-card tbody tr.is-favorite:focus-within td,
+  .rating-card tbody tr.is-favorite.is-strip-active td,
+  .rating-card tbody tr.frozen-row.is-favorite td.personal-cell { background: transparent; }
   .rating-card td.rank { grid-column: 1; grid-row: 1; width: 28px; align-self: center; padding: 0 0 0 6px; }
   .rating-card td.model-cell { grid-column: 1 / -1; grid-row: 1; margin-inline: 32px 76px; align-self: center; padding: 0; min-width: 0; }
   .rating-card td.model-cell .edit-link { overflow-wrap: anywhere; }
