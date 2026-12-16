@@ -3,8 +3,9 @@
 test_export.py — статический слепок витрины: read-only режим и команда экспорта.
 
 Проверяет:
-  * 1.1 — в обычном рендере плашки зеркала нет, в read-only есть
-    (плашка со ссылкой в каталог, футер без «локальной консоли», favicon).
+  * 1.1 — в обычном рендере ссылки в каталог нет, в read-only она над
+    брендом в шапке (плашки зеркала нет нигде, футер без «локальной
+    консоли» и без фраз про копию и слепок, favicon по маркеру).
   * 1.2 — в read-only нет POST-форм и write-ссылок; обычный режим не изменился.
   * 1.3 — в read-only устаревший index.json пересчитывается без записи файла.
   * 2.1 — состав и детерминизм вывода export_web.py.
@@ -229,25 +230,37 @@ def test_read_only_two_modes():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
 
-        # Обычная локальная консоль: плашки зеркала нет
+        # Обычная локальная консоль: ссылки в каталог и плашки нет
         html = client.get("/").get_data(as_text=True)
         assert "mirror-banner" not in html, "плашка не должна появляться в локальной консоли"
+        assert "brand-catalog" not in html, "ссылка в каталог не должна появляться в локальной консоли"
+        assert "brand-catalog-icon" not in html, "SVG-иконка каталога не должна появляться в локальной консоли"
         assert "локальная консоль" in html, "пропал футер локальной консоли"
         assert "__catalog__" not in html, "маркер каталога просочился в обычный рендер"
 
-        # Read-only слепок: плашка, ссылка в каталог, favicon, футер зеркала
+        # Read-only слепок: ссылка в каталог над брендом, без плашки,
+        # favicon, подвал с версией и сборкой без фраз про копию и слепок
         with _read_only():
             html = client.get("/").get_data(as_text=True)
-        assert "mirror-banner" in html, "в read-only нет плашки зеркала"
-        assert "только просмотр" in html, "нет пометки «только просмотр»"
-        assert "__catalog__" in html, "нет ссылки в каталог по маркеру"
+        assert "mirror-banner" not in html, "плашка зеркала должна быть убрана из слепка"
+        assert "brand-catalog" in html, "в read-only нет ссылки в каталог над брендом"
+        assert "brand-catalog-icon" in html, "в read-only нет SVG-иконки ссылки в каталог"
+        assert 'href="__catalog__"' in html, "нет ссылки в каталог по маркеру"
+        assert "Мои приложения" in html, "нет подписи ссылки в каталог"
+        assert html.index("brand-catalog") < html.index('class="brand"'), \
+            "ссылка в каталог должна стоять над брендом в шапке"
         assert '__root__icon.png' in html, "нет favicon по маркеру __root__"
         assert "локальная консоль" not in html, "футер read-only упоминает локальную консоль"
-        assert "демонстрационная копия" in html
+        assert "данные на момент сборки слепка" not in html, \
+            "подвал read-only упоминает данные на момент сборки слепка"
+        assert "footer-version" in html, "в подвале слепка нет версии приложения"
+        assert "footer-build" in html, "в подвале слепка нет сборки"
 
-        # Возврат к обычному режиму: плашка исчезает
+        # Возврат к обычному режиму: ссылки в каталог нет
         html = client.get("/").get_data(as_text=True)
-        assert "mirror-banner" not in html, "флаг read-only не вернулся в исходное состояние"
+        assert "mirror-banner" not in html, "плашка появилась в локальной консоли"
+        assert "brand-catalog" not in html, "флаг read-only не вернулся в исходное состояние"
+        assert "__catalog__" not in html, "маркер каталога остался после возврата режима"
     print("1.1 read-only two modes: OK")
 
 

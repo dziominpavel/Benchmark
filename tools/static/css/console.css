@@ -227,22 +227,47 @@ h2 { font-size: var(--fs-lg); font-weight: 700; }
   }
 }
 
-/* --- плашка зеркала (только read-only слепок) ----------------------------- */
+/* --- бренд и ссылка в каталог (строка-сегмент только в read-only слепке) --- */
 
-.mirror-banner {
+.brand-block {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2) var(--sp-4);
-  padding: var(--sp-2) var(--page-pad);
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
-  border-bottom: 1px solid var(--border);
-  font-size: var(--fs-sm);
-  color: var(--muted);
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
-.mirror-banner a { color: var(--accent); }
+.brand-catalog {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.brand-catalog-icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand-catalog:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* одна строка там, где влезает рядом с навигацией (замер: 350px — наезд, 360px — ок) */
+@media (min-width: 360px) {
+  .brand-catalog { white-space: nowrap; }
+}
 
 /* --- шапка (sticky + blur) ------------------------------------------------ */
 
@@ -943,13 +968,7 @@ body.captions-off .history-divider { display: none; }
     height: 44px;
   }
 
-  /* плашка зеркала: две строки вместо трёх, не выше 48 px */
-  .mirror-banner {
-    padding: 4px var(--page-pad);
-    gap: 2px var(--sp-3);
-    font-size: var(--fs-xs);
-    line-height: 1.4;
-  }
+
 
   /* фильтр: компактная карточка, контролы остаются видимыми */
   
@@ -1000,6 +1019,9 @@ body.captions-off .history-divider { display: none; }
     padding: 0 6px;
     font-size: var(--fs-xs);
   }
+
+  .brand-catalog { letter-spacing: .02em; gap: 4px; }
+  .brand-catalog-icon { width: 10px; height: 10px; }
 }
 
 /* --- аналитика волны 4: A6 «Взлёты и падения», A7 ----------------------- */
