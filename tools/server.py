@@ -1098,7 +1098,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
     {{ finish.charts.scatter.svg | safe }}
     <div class="aa-tooltip" data-scatter-tip hidden role="presentation"></div>
     <span class="visually-hidden">{{ finish.charts.scatter.sr_text }}</span>
-    <p class="aa-chart-caption" data-scatter-hint hidden>Колесо или щипок — масштаб, перетаскивание — сдвиг, двойной клик — ближе.</p>
+    <p class="aa-chart-caption" data-scatter-hint hidden>Ctrl/Cmd + колесо или щипок — масштаб, перетаскивание — сдвиг, двойной клик — ближе.</p>
   </figure>
   {% endif %}
   {% endif %}

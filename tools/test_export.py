@@ -766,6 +766,8 @@ def test_export_aa_charts_mirror():
             assert '"wheel"' in js and "pointerdown" in js, "навигация scatter в JS слепка есть"
             assert "dataset.frontier" in js, "Pareto-бейдж в JS слепка есть"
             assert "data-scatter-controls" in index and "data-scatter-hint" in index
+            assert "Ctrl/Cmd + колесо или щипок — масштаб" in index, "зеркало: подсказка называет модификатор зума колесом"
+            assert "ctrlKey" in js and "metaKey" in js, "зеркало: зум колесом только с модификатором"
             assert 'scatter-median-v' in index and "data-price-value" in index
             assert "initStrip" not in js, "зеркало: старый initStrip остался"
             css = (root / "static" / "css" / "console.css").read_text(encoding="utf-8")

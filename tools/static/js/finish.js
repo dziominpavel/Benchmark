@@ -436,9 +436,12 @@
       scatterSvg.addEventListener("dragstart", function (ev) { ev.preventDefault(); });
       scatterSvg.addEventListener("selectstart", function (ev) { ev.preventDefault(); });
 
-      /* Колесо над графиком страница не скроллит никогда — ни в обычном
-       * виде, ни упёршись в предел масштаба в любую сторону. */
+      /* Зум колесом — только с модификатором: без Ctrl (Cmd на macOS)
+       * колесо листает страницу, как над любым другим местом. С
+       * модификатором жест принадлежит диаграмме целиком, включая
+       * пределы масштаба. */
       scatterSvg.addEventListener("wheel", function (ev) {
+        if (!ev.ctrlKey && !ev.metaKey) return;
         var d = ev.deltaY;
         if (!d) return;
         ev.preventDefault();

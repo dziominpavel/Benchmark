@@ -1391,6 +1391,7 @@ def test_aa_style_home_page():
         assert "data-scatter-controls hidden" in html, "кнопки вида скрыты до JS"
         assert "data-scatter-reset" in html and "Весь график" in html
         assert "data-scatter-hint hidden" in html, "подсказка жестов скрыта до JS"
+        assert "Ctrl/Cmd + колесо или щипок — масштаб" in html, "подсказка называет модификатор зума колесом"
         assert "Точка — модель с известной blended-ценой" not in html, "старый caption убран"
     print("aa-style home page: OK")
 
