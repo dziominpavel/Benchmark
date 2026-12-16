@@ -1,7 +1,7 @@
 {
   "version": 3,
-  "updated": "2026-12-15",
-  "external_digest": "d3e2e6f3b9481c3493bd0dff551510c4865346cf60177caced9028bccf055d9d",
+  "updated": "2026-12-16",
+  "external_digest": "0cba49f11930e34c11a7fc9ea663122d75d26ea745df69c9837e77a91e9f8767",
   "models": {
     "a-x-k2": {
       "name": "A.X-K2",
@@ -396,7 +396,7 @@
     "personal_index_version": "p2",
     "aa_index_version": "5.0.2",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-15T19:03:10.640264+00:00",
+    "fetched_at": "2026-12-16T01:30:21.309075+00:00",
     "models": {
       "a-x-k2": {
         "personal": 9.508833333333333,
