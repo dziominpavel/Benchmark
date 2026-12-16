@@ -14,6 +14,7 @@ context: |
   OpenSpec-артефакты (proposal, design, tasks, specs) — на русском,
   кроме normative keywords MUST/SHALL/MUST NOT и заголовков сценариев WHEN/THEN/AND.
   Код и идентификаторы — на английском.
+  Архивация change: дельту всегда синхронизировать в основные спеки перед архивом; вариант «без синхронизации» не предлагать (кроме sync-blocked с объяснением).
 
 rules:
   specs:
