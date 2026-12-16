@@ -231,6 +231,86 @@ app.jinja_env.globals["app_version"] = app_version
 app.jinja_env.globals["app_build_time"] = app_build_time
 
 
+# ─── Список изменений (страница /changelog) ───────────────────────────
+# Источник — пользовательский блок CHANGELOG.md корня репозитория:
+# пункты выше первого `###` отдельной секции `## [версия] ...`.
+# Инженерные детали под `###` на страницу не попадают. Файл читается
+# по запросу: страница одна, объём — десятки КБ.
+
+CHANGELOG_PATH = APP_ROOT / "CHANGELOG.md"
+
+_RELEASE_HEADING_RE = re.compile(
+    r"^## \[(?P<version>[^\]]+)\]"
+    r"(?: — (?P<date>\d{4}-\d{2}-\d{2}))?"
+    r"(?: \((?P<level>[^)]+)\))?\s*$"
+)
+_CHANGELOG_CATEGORY_RE = re.compile(r"^\*\*(?P<label>.+)\*\*$")
+
+
+def parse_changelog(text: str) -> list[dict]:
+    """Разобрать пользовательский блок changelog в секции версий.
+
+    Возвращает список `{"version", "date", "level", "blocks"}` в порядке
+    файла (новые сверху); блоки — `{"label", "entries"}` с перенесёнными
+    строками пунктов, склеенными в одну строку. Секции и блоки без
+    пунктов отбрасываются, текст под `###` не читается.
+    """
+    releases: list[dict] = []
+    current: dict | None = None
+    block: dict | None = None
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if line.startswith("## "):
+            match = _RELEASE_HEADING_RE.match(line)
+            current = None
+            block = None
+            if match is None:
+                continue
+            current = {
+                "version": match.group("version"),
+                "date": match.group("date") or "",
+                "level": match.group("level") or "",
+                "blocks": [],
+            }
+            releases.append(current)
+            continue
+        if current is None:
+            continue
+        if line.startswith("### "):
+            # Дальше в секции — инженерные детали: пользовательский
+            # блок закончен, пункты не собираем до следующего `## `.
+            current = None
+            continue
+        category = _CHANGELOG_CATEGORY_RE.match(line)
+        if category:
+            block = {"label": category.group("label"), "entries": []}
+            current["blocks"].append(block)
+            continue
+        if line.startswith("- "):
+            if block is None:
+                block = {"label": "", "entries": []}
+                current["blocks"].append(block)
+            block["entries"].append(line[2:].strip())
+            continue
+        if line and block is not None and block["entries"]:
+            block["entries"][-1] = f"{block['entries'][-1]} {line}"
+    result = []
+    for release in releases:
+        release["blocks"] = [b for b in release["blocks"] if b["entries"]]
+        if release["blocks"]:
+            result.append(release)
+    return result
+
+
+def load_changelog(path: Path = CHANGELOG_PATH) -> list[dict]:
+    """Прочитать и разобрать CHANGELOG.md; нет файла — пустой список."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    return parse_changelog(text)
+
+
 # ─── Helpers ────────────────────────────────────────────────────────
 
 
@@ -1354,6 +1434,31 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
 """
 
 
+CHANGELOG_TEMPLATE = """{% extends "shell.html" %}
+{% block title %}Изменения версий — Benchmark{% endblock %}
+{% block nav_attrs %}{% endblock %}
+{% block content %}
+<div class="method-page">
+  <h1>Изменения версий</h1>
+  <p class="method-lead">Текущая версия — {{ app_version() }}. Ниже — что менялось в каждой версии, начиная с последней: этой и предыдущих. Показаны только изменения, видимые пользователю.</p>
+  {% for rel in releases %}
+  <section class="card changelog-release" id="{{ rel.anchor }}">
+    <h2>{{ rel.heading }}{% if rel.date_label %} <span class="hint">{{ rel.date_label }}</span>{% endif %}{% if rel.is_current %} <span class="hint">(текущая версия)</span>{% endif %}</h2>
+    {% for block in rel.blocks %}
+    <h3>{{ block.label }}</h3>
+    <ul>
+      {% for item in block.entries %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+    {% endfor %}
+  </section>
+  {% else %}
+  <p class="empty-state">Список изменений пока недоступен.</p>
+  {% endfor %}
+</div>
+{% endblock %}
+"""
+
+
 OFFERS_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}Предложения — Benchmark{% endblock %}
 {% block nav_attrs %}{% endblock %}
@@ -1531,6 +1636,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
 INDEX_TEMPLATE = app.jinja_env.from_string(INDEX_TEMPLATE)
 MODEL_TEMPLATE = app.jinja_env.from_string(MODEL_TEMPLATE)
 METHODOLOGY_TEMPLATE = app.jinja_env.from_string(METHODOLOGY_TEMPLATE)
+CHANGELOG_TEMPLATE = app.jinja_env.from_string(CHANGELOG_TEMPLATE)
 OFFERS_TEMPLATE = app.jinja_env.from_string(OFFERS_TEMPLATE)
 
 
@@ -1816,6 +1922,32 @@ def methodology_page():
         price_caveats=PRICE_CAVEATS,
         price_examples=price_example_rows(),
     )
+
+@app.route("/changelog")
+def changelog_page():
+    current_version = app_version()
+    releases = []
+    for rel in load_changelog():
+        version = rel["version"]
+        is_unreleased = version == "Unreleased"
+        date_label = ""
+        if rel["date"]:
+            try:
+                date_label = datetime.strptime(
+                    rel["date"], "%Y-%m-%d"
+                ).strftime("%d.%m.%Y")
+            except ValueError:
+                date_label = rel["date"]
+        releases.append({
+            "heading": "Не выпущено" if is_unreleased else f"v{version}",
+            "anchor": "unreleased" if is_unreleased else f"v{version}",
+            "date_label": date_label,
+            "is_current": (
+                not is_unreleased and f"v{version}" == current_version
+            ),
+            "blocks": rel["blocks"],
+        })
+    return CHANGELOG_TEMPLATE.render(releases=releases)
 
 
 def _offer_price_label(value) -> str:

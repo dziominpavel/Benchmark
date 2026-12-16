@@ -101,6 +101,7 @@ def build_url_map(model_ids: list[str]) -> dict:
         "/": "index.html",
         "/methodology": "methodology/index.html",
         "/offers": "offers/index.html",
+        "/changelog": "changelog/index.html",
     }
     for mid in model_ids:
         pages[f"/model/{mid}"] = f"model/{mid}/index.html"
@@ -469,6 +470,7 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
 
     _write("methodology/index.html", _fetch(client, "/methodology"))
     _write("offers/index.html", _fetch(client, "/offers"))
+    _write("changelog/index.html", _fetch(client, "/changelog"))
 
     errors = check_output(out_root, args.catalog_depth)
     if errors:

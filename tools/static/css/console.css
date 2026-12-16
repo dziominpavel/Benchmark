@@ -1524,6 +1524,8 @@ tr.is-reference td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .method-cat p, .method-bench p { margin: 0 0 8px; }
 .method-cat p:last-child, .method-bench p:last-child { margin-bottom: 0; }
 .method-bench .hint { font-size: 13px; }
+.changelog-release li { line-height: 22px; }
+.changelog-release li + li { margin-top: 4px; }
 @media (max-width: 639px) {
   .method-page .about-table thead { display: none; }
   .method-page .about-table, .method-page .about-table tbody,

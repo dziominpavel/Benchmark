@@ -509,6 +509,48 @@ def test_routes_smoke():
     print("2.4 routes smoke: OK")
 
 
+def test_changelog_page():
+    """Страница /changelog: пользовательский блок CHANGELOG.md без инженерных деталей под ###."""
+    # Парсер: перенос строки пункта склеивается, текст под ### не читается,
+    # пустая секция [Unreleased] и секция без скобок версии не попадают.
+    parsed = server.parse_changelog(
+        "## [Unreleased]\n\n"
+        "## [9.9.9] — 2026-01-02 (PATCH)\n\n"
+        "**Добавлено**\n\n"
+        "- Первая строка\n  продолжение пункта.\n"
+        "- Второй пункт.\n\n"
+        "### Добавлено\n\n"
+        "- инженерная деталь, не пункт для пользователя\n\n"
+        "## История до введения changelog\n\n"
+        "- старая запись\n"
+    )
+    assert [r["version"] for r in parsed] == ["9.9.9"], parsed
+    assert parsed[0]["date"] == "2026-01-02", parsed[0]
+    assert parsed[0]["blocks"] == [{
+        "label": "Добавлено",
+        "entries": ["Первая строка продолжение пункта.", "Второй пункт."],
+    }], parsed[0]["blocks"]
+
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        resp = client.get("/changelog")
+        assert resp.status_code == 200, resp.status_code
+        html = resp.get_data(as_text=True)
+        version = server.app_version()
+        assert f'id="{version}"' in html, "нет секции текущей версии"
+        assert "(текущая версия)" in html, "текущая версия не помечена"
+        assert "бейджем «новое» в течение недели" in html, (
+            "нет пользовательского пункта v1.0.8"
+        )
+        assert "NEW_MODEL_DAYS" not in html, (
+            "инженерная деталь под ### попала на страницу"
+        )
+        assert f'href="/changelog#{version}"' in html, (
+            "подвал без ссылки на список изменений"
+        )
+
+
 def test_version_badge():
     """Версия и сборка: подвал и отсутствие дубля в настройках; фолбэки."""
     version = server.app_version()
@@ -526,7 +568,7 @@ def test_version_badge():
     assert server._format_build_time(
         datetime.fromisoformat("2026-10-19T21:23:54+03:00")
     ) == "19.10.2026 21:23 МСК", "момент +03 не совпал с минским временем"
-    version_mark = f'<span class="footer-version" title="Версия консоли">{version}</span>'
+    version_mark = f'<a class="footer-version" href="/changelog#{version}" title="Версия консоли: список изменений">{version}</a>'
     build_mark = f'<span class="footer-build" title="Дата и время сборки">сборка {build}</span>'
     with _temp_storage():
         server.app.config["TESTING"] = True
@@ -1488,6 +1530,7 @@ if __name__ == "__main__":
     test_routes_smoke()
     test_snapshot_staleness()
     test_version_badge()
+    test_changelog_page()
     test_pair_hints_island()
     test_tables_scope_col()
     test_summary_line()

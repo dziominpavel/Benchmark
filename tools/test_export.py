@@ -368,6 +368,7 @@ def test_export_output_and_determinism():
                 "index.html",
                 "model/alpha/index.html",
                 "model/gamma/index.html",
+                "changelog/index.html",
                 "static/css/console.css",
                 "static/js/theme.js", "static/js/client-prefs.js", "static/js/mirror.js",
                 "static/js/filter-panel.js", "icon.png",
@@ -404,11 +405,19 @@ def test_export_links_and_markers():
             # Версия и сборка запечены в подвал слепка (та же строка shell)
             version = server.app_version()
             build = server.app_build_time()
-            version_mark = f'<span class="footer-version" title="Версия консоли">{version}</span>'
             build_mark = f'<span class="footer-build" title="Дата и время сборки">сборка {build}</span>'
+            for name, page, version_mark in (
+                ("главной", html, f'<a class="footer-version" href="changelog/#{version}" title="Версия консоли: список изменений">{version}</a>'),
+                ("модели", model, f'<a class="footer-version" href="../../changelog/#{version}" title="Версия консоли: список изменений">{version}</a>'),
+            ):
+                assert version_mark in page, f"слепок {name} без ссылки на список изменений в подвале"
             for name, page in (("главной", html), ("модели", model)):
-                assert version_mark in page, f"слепок {name} без версии в подвале"
                 assert build_mark in page, f"слепок {name} без сборки в подвале"
+
+            changelog = (Path(out) / "changelog" / "index.html").read_text(encoding="utf-8")
+            assert f'id="{version}"' in changelog, "слепок: нет секции текущей версии на странице изменений"
+            assert "бейджем «новое» в течение недели" in changelog, "слепок: нет пользовательского пункта v1.0.8"
+            assert "NEW_MODEL_DAYS" not in changelog, "слепок: инженерная деталь попала на страницу изменений"
 
             # Волна 3: read-only фильтры, сортировка и клиентский экспорт
             # остаются, live-only элементы — нет

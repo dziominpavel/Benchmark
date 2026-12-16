@@ -52,7 +52,7 @@
 <footer class="site-footer">
   <p>
     Benchmark
-    {%- if app_ver %} <span class="footer-version" title="Версия консоли">{{ app_ver }}</span>{% endif %}
+    {%- if app_ver %} <a class="footer-version" href="/changelog#{{ app_ver }}" title="Версия консоли: список изменений">{{ app_ver }}</a>{% endif %}
     {%- if app_build %} · <span class="footer-build" title="Дата и время сборки">сборка {{ app_build }}</span>{% endif %}
     {%- if not read_only() %} · локальная консоль · данные: data/index.json{% endif %}
   </p>
