@@ -4,7 +4,7 @@ requires-python = ">=3.10"
 
 [[package]]
 name = "benchmark-elo"
-version = "1.0.8"
+version = "1.0.9"
 source = { virtual = "." }
 dependencies = [
     { name = "flask" },
