@@ -1338,6 +1338,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
 METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}Методика итогового балла — Benchmark{% endblock %}
 {% block nav_attrs %}{% endblock %}
+{% block brand_back %}<a class="brand-back" href="/" data-brand-back aria-label="Назад" title="Назад"><svg class="brand-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="brand-back-label">Назад</span></a>{% endblock %}
 {% block content %}
 <div class="method-page">
   <h1>Как считается итоговый балл</h1>
@@ -1437,6 +1438,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
 CHANGELOG_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}Изменения версий — Benchmark{% endblock %}
 {% block nav_attrs %}{% endblock %}
+{% block brand_back %}<a class="brand-back" href="/" data-brand-back aria-label="Назад" title="Назад"><svg class="brand-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="brand-back-label">Назад</span></a>{% endblock %}
 {% block content %}
 <div class="method-page">
   <h1>Изменения версий</h1>
@@ -1462,6 +1464,7 @@ CHANGELOG_TEMPLATE = """{% extends "shell.html" %}
 OFFERS_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}Предложения — Benchmark{% endblock %}
 {% block nav_attrs %}{% endblock %}
+{% block brand_back %}<a class="brand-back" href="/" data-brand-back aria-label="Назад" title="Назад"><svg class="brand-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="brand-back-label">Назад</span></a>{% endblock %}
 {% block nav_offers_attrs %} class="is-active" aria-current="page"{% endblock %}
 {% block content %}
 <div class="offers-page" id="offers-root">
@@ -1529,6 +1532,7 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
 MODEL_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}{{ detail.name }} — Benchmark{% endblock %}
 {% block nav_attrs %}{% endblock %}
+{% block brand_back %}<a class="brand-back" href="/" data-brand-back aria-label="Назад" title="Назад"><svg class="brand-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="brand-back-label">Назад</span></a>{% endblock %}
 {% block body_attrs %}{% endblock %}
 {% block content %}
   <div class="detail-header">

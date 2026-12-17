@@ -233,8 +233,8 @@ def test_read_only_two_modes():
         # Обычная локальная консоль: ссылки в каталог и плашки нет
         html = client.get("/").get_data(as_text=True)
         assert "mirror-banner" not in html, "плашка не должна появляться в локальной консоли"
-        assert "brand-catalog" not in html, "ссылка в каталог не должна появляться в локальной консоли"
-        assert "brand-catalog-icon" not in html, "SVG-иконка каталога не должна появляться в локальной консоли"
+        assert "brand-portal" not in html, "мини-бренд портала не должен появляться в локальной консоли"
+        assert "brand-portal-mark" not in html, "логотип портала не должен появляться в локальной консоли"
         assert "локальная консоль" in html, "пропал футер локальной консоли"
         assert "__catalog__" not in html, "маркер каталога просочился в обычный рендер"
 
@@ -243,12 +243,20 @@ def test_read_only_two_modes():
         with _read_only():
             html = client.get("/").get_data(as_text=True)
         assert "mirror-banner" not in html, "плашка зеркала должна быть убрана из слепка"
-        assert "brand-catalog" in html, "в read-only нет ссылки в каталог над брендом"
-        assert "brand-catalog-icon" in html, "в read-only нет SVG-иконки ссылки в каталог"
+        assert "brand-portal" in html, "в read-only нет мини-бренда портала над брендом"
+        assert "brand-portal-mark" in html, "в read-only нет логотипа портала"
         assert 'href="__catalog__"' in html, "нет ссылки в каталог по маркеру"
-        assert "Мои приложения" in html, "нет подписи ссылки в каталог"
-        assert html.index("brand-catalog") < html.index('class="brand"'), \
-            "ссылка в каталог должна стоять над брендом в шапке"
+        assert 'src="__catalog__static/img/logo.png"' in html, \
+            "логотип портала не берётся каноническим файлом витрины"
+        assert '<span class="brand-portal-text">AppMarket</span>' in html, \
+            "нет подписи AppMarket у мини-бренда портала"
+        assert "Мои приложения" not in html, "старая подпись ссылки в каталог осталась"
+        portal_link = re.search(r'<a class="brand-portal"[^>]*>(.*?)</a>', html, re.S)
+        assert portal_link and "<img" in portal_link.group(1) \
+            and "<svg" not in portal_link.group(1), \
+            "в ссылке портала должен быть логотип, а не стрелка назад"
+        assert html.index("brand-portal") < html.index('class="brand"'), \
+            "мини-бренд портала должен стоять над брендом в шапке"
         assert '__root__icon.png' in html, "нет favicon по маркеру __root__"
         assert "локальная консоль" not in html, "футер read-only упоминает локальную консоль"
         assert "данные на момент сборки слепка" not in html, \
@@ -259,7 +267,7 @@ def test_read_only_two_modes():
         # Возврат к обычному режиму: ссылки в каталог нет
         html = client.get("/").get_data(as_text=True)
         assert "mirror-banner" not in html, "плашка появилась в локальной консоли"
-        assert "brand-catalog" not in html, "флаг read-only не вернулся в исходное состояние"
+        assert "brand-portal" not in html, "флаг read-only не вернулся в исходное состояние"
         assert "__catalog__" not in html, "маркер каталога остался после возврата режима"
     print("1.1 read-only two modes: OK")
 
@@ -394,6 +402,17 @@ def test_export_links_and_markers():
             assert 'src="../../static/js/theme.js"' in model
             assert 'data-mirror-root="../../"' in model, \
                 "страница модели без корня слепка для клиентских ссылок"
+            # Логотип портала: канонический файл витрины по глубине каталога
+            assert 'src="../../../static/img/logo.png"' in html, \
+                "логотип портала на главной не учёл --catalog-depth"
+            assert 'src="../../../../../static/img/logo.png"' in model, \
+                "логотип портала на странице модели не учёл глубину файла"
+            # Кнопка «назад»: скрипт на всех страницах, пилюля только на вложенных
+            assert 'src="static/js/brand-back.js"' in html, "нет brand-back.js на главной слепка"
+            assert 'src="../../static/js/brand-back.js"' in model, \
+                "нет brand-back.js на странице модели слепка"
+            assert "data-brand-back" not in html, "пилюля «назад» на главной слепка лишняя"
+            assert "data-brand-back" in model, "на странице модели слепка нет пилюли «назад»"
 
             # Скрипт раскрывающихся блоков есть на всех уровнях слепка
             for name, page, src in (
@@ -533,6 +552,8 @@ def test_check_output_violations():
             '<a href="https://example.com/x">2</a>'
             '<a href="missing.html">3</a>'
             '<form method="POST" action="/x"></form>'
+            '<img src="../../static/img/logo.png">'
+            '<img src="../../evil.png">'
             "маркер __root__",
             encoding="utf-8",
         )
@@ -549,6 +570,10 @@ def test_check_output_violations():
         assert "POST-форма" in text
         assert "остаточный маркер" in text
         assert "mirror.js" in text and "клиентском слое" in text
+        assert "evil.png" in text and "вне слепка" in text, \
+            "чужой адрес за пределы слепка должен оставаться ошибкой"
+        assert "logo.png" not in text, \
+            "канонический логотип портала по адресу каталога должен проходить проверку"
         assert len(errors) >= 6, errors
     print("2.3 check violations: OK")
 

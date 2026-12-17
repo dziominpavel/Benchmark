@@ -11,8 +11,9 @@ export_web.py — статический read-only слепок консоли B
     python tools/export_web.py --out <каталог> [--catalog-depth N]
 
 --catalog-depth — глубина каталога слепка от корня витрины (по умолчанию 2,
-т. е. публикация в /apps/<slug>/): маркер __catalog__ ведёт в каталог
-«Мои приложения», маркер __root__ — в корень слепка.
+т. е. публикация в /apps/<slug>/): маркер __catalog__ ведёт в корень витрины
+AppMarket, маркер __root__ — в корень слепка. Логотип портала берётся с
+витрины по адресу каталога (static/img/logo.png) и не копируется в слепок.
 
 Каталог вывода должен отсутствовать или быть пустым: сборка идёт «с нуля»,
 повторная сборка не накапливает устаревшие файлы.
@@ -49,6 +50,11 @@ SIZE_WARN_BYTES = 200 * 1024 * 1024  # объём слепка
 ROOT_MARKER = "__root__"
 CATALOG_MARKER = "__catalog__"
 
+# Единственный ресурс вне слепка: канонический логотип портала AppMarket
+# на витрине. Мини-бренд в шапке зеркала берёт картинку оттуда по адресу
+# каталога — копии в репозитории и в слепке нет.
+PORTAL_LOGO_PATH = "static/img/logo.png"
+
 # Абсолютные адреса консоли в разметке: корневые ссылки и ресурсы
 _ATTR_RE = re.compile(r'(?P<attr>href|src|action)="(?P<value>/[^"]*)"')
 
@@ -63,6 +69,7 @@ _MIRROR_ASSETS = (
     "static/js/filter-panel.js",
     "static/js/finish.js",
     "static/js/offers.js",
+    "static/js/brand-back.js",
 )
 _ROOT_URL_IN_ASSET_RE = re.compile(
     r"""(?:
@@ -367,6 +374,8 @@ def _check_file(html: str, out_file: str, out_root: Path, catalog_href: str,
             continue
         if value == catalog_href:
             continue  # ссылка в каталог витрины — вне корня слепка
+        if value == catalog_href + PORTAL_LOGO_PATH:
+            continue  # канонический логотип портала — единственное исключение
         if re.match(r"^[A-Za-z][A-Za-z0-9+.\-]*:", value):
             if attr == "href" and urlparse(value).hostname in _EXTERNAL_LINK_HOSTS:
                 continue

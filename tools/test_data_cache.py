@@ -435,6 +435,18 @@ def test_routes_smoke():
             "нет favicon живой консоли"
         )
         assert "progress-card" not in home_html, "плашки прогресса на главной быть не должно"
+        # portal-logo-back-nav: пилюля «назад» — на вложенных страницах,
+        # на главной её нет; портал в живой консоли не появляется
+        assert "data-brand-back" not in home_html, "пилюля «назад» на главной лишняя"
+        assert "/static/js/brand-back.js" in home_html, "нет скрипта возврата на главной"
+        assert "brand-portal" not in home_html, "мини-бренд портала в живой консоли лишний"
+        for url in ("/model/alpha", "/offers", "/methodology", "/changelog"):
+            page_resp = client.get(url)
+            assert page_resp.status_code == 200, f"GET {url} → {page_resp.status_code}"
+            page = page_resp.get_data(as_text=True)
+            assert "data-brand-back" in page, f"нет пилюли «назад» на {url}"
+            assert 'class="brand" href="/"' in page, f"бренд не ведёт на главную на {url}"
+            assert "brand-portal" not in page, f"мини-бренд портала в живой консоли на {url}"
         assert "Записать результат" not in home_html, "форма вердикта убрана с главной"
         assert "Рекомендуемые модели к прогону" not in home_html, "sidebar рекомендаций убран"
         assert "Итоговый балл" in home_html, "нет колонки «Итоговый балл»"
@@ -1063,6 +1075,13 @@ def test_wave3_read_only_degrade():
             assert "sort-link" in html
             assert "data-combobox" not in html
             assert "combobox.js" not in html
+            # portal-logo-back-nav: портал только в зеркале, пилюля — как в живой консоли
+            assert "brand-portal" in html, "нет мини-бренда портала в слепке"
+            assert "__catalog__static/img/logo.png" in html, "логотип портала не по маркеру каталога"
+            assert "data-brand-back" not in html, "пилюля «назад» на главной слепка лишняя"
+            ro_model = client.get("/model/alpha").get_data(as_text=True)
+            assert "brand-portal" in ro_model, "нет мини-бренда портала на странице модели слепка"
+            assert "data-brand-back" in ro_model, "нет пилюли «назад» на странице модели слепка"
 
         finally:
             server.app.config["READ_ONLY"] = saved
