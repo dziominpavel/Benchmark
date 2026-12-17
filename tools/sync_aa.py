@@ -36,11 +36,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from external_rating import (  # noqa: E402
+    BASKETS,
     EVALUATION_KEYS,
     EXPECTED_AA_INDEX_VERSION,
     HISTORY_PATH,
     PRICE_BLEND_VERSION,
     SNAPSHOT_PATH,
+    _number_or_none,
     append_history_if_changed,
     blended_price,
     briefcase_norm_unclipped,
@@ -49,6 +51,7 @@ from external_rating import (  # noqa: E402
     load_snapshot,
     normalized_pricing,
     official_weights,
+    personal_and_categories,
     record_aa_version,
     validate_evaluations,
     write_json_atomic,
@@ -89,6 +92,24 @@ PATTERNS = {
 assert set(PATTERNS) == set(EVALUATION_KEYS), (
     "PATTERNS sync_aa рассинхронизированы с EVALUATION_KEYS external_rating"
 )
+
+# Паттерны по корзинам версий AA: каждая принятая корзина обязана иметь
+# свой набор паттернов ровно по ключам корзины (реестр external_rating).
+PATTERNS_BY_VERSION = {EXPECTED_AA_INDEX_VERSION: PATTERNS}
+
+
+def _assert_patterns_cover_baskets() -> None:
+    for version, basket in BASKETS.items():
+        assert set(PATTERNS_BY_VERSION.get(version, {})) == set(basket["keys"]), (
+            f"PATTERNS_BY_VERSION sync_aa не покрывает корзину {version}"
+        )
+
+
+_assert_patterns_cover_baskets()
+
+# Предохранитель deprecated-заморозки: больше этой доли известных моделей
+# за один запуск — сигнал сломанного формата страницы, sync останавливается.
+DEPRECATED_MASS_FRACTION = 1 / 3
 
 # Цены страницы AA (НЕ effort-сегменты: цена за токен от effort не зависит).
 # Якоря — подписанные фразы FAQ и карточки сводки; таблицы провайдеров
@@ -226,13 +247,13 @@ EFFORT_MARKER_RE = re.compile(
     r"|Default effort (Max|Xhigh|High|Medium|Low)\b"
 )
 
-def _check_segment(segment: str, slug: str) -> None:
+def _check_segment(segment: str, slug: str, patterns: dict) -> None:
     """Неоднозначность внутри выбранного effort-сегмента: одна счётная
     метрика с двумя разными значениями в одном блоке — сигнал смены
     формата страницы. (AA легитимно приводит старые и новые версии
     бенчмарков рядом — паттерны закрепляют нужную версию.)"""
-    for key in EVALUATION_KEYS:
-        values = set(re.findall(PATTERNS[key], segment))
+    for key in patterns:
+        values = set(re.findall(patterns[key], segment))
         if len(values) > 1:
             raise ValueError(
                 f"{slug}: неоднозначная подоценка {key} в блоке effort "
@@ -251,11 +272,11 @@ def _pick_aa_version(text: str) -> str | None:
     return versions[0]
 
 
-def _collect_evaluations(text: str) -> tuple[dict, list[str]]:
-    """(оценки, отсутствующие ключи) из текста блока/страницы."""
+def _collect_evaluations(text: str, patterns: dict) -> tuple[dict, list[str]]:
+    """(оценки, отсутствующие ключи) из текста блока/страницы по паттернам корзины."""
     evaluations, missing = {}, []
-    for key in EVALUATION_KEYS:
-        m = re.search(PATTERNS[key], text)
+    for key in patterns:
+        m = re.search(patterns[key], text)
         if not m:
             missing.append(key)
         else:
@@ -275,9 +296,9 @@ def _resolve_aa_index(text: str, effort: str | None) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def _parse_segment(segment: str, effort: str) -> tuple[dict, list[str]]:
+def _parse_segment(segment: str, effort: str, patterns: dict) -> tuple[dict, list[str]]:
     """(частичная запись, список отсутствующих ключей) одного сегмента."""
-    evaluations, missing = _collect_evaluations(segment)
+    evaluations, missing = _collect_evaluations(segment, patterns)
     # Только effort-метка внутри сегмента: generic «scores … Index»
     # в огромных сегментах ловит чужие значения (Low-эффорт той же
     # модели, новости других моделей) — глобальный fallback ниже.
@@ -304,6 +325,18 @@ def _with_pricing(entry: dict, text: str) -> dict:
     return entry
 
 
+def _page_is_deprecated(text: str) -> bool:
+    """Явный признак deprecated в начале очищенного текста страницы:
+    баннер «This model is deprecated» или Unknown-индекс в сводке.
+    Якорение к началу обязательно — в хвостах страниц AA упоминает
+    чужие модели, в том числе deprecated."""
+    head = text[:4000].lower()
+    return (
+        "this model is deprecated" in head
+        or "unknown out of 4 units for intelligence" in head
+    )
+
+
 def parse_model_page(text: str, slug: str) -> dict:
     """Снапшот-запись одной модели из очищенного текста страницы.
 
@@ -312,13 +345,22 @@ def parse_model_page(text: str, slug: str) -> dict:
     ошибка, значения разных effort не смешиваются (D1 ревью).
     Поднимает ValueError с именем slug и поля при любой отсутствующей
     или неоднозначной величине — вызывающий трактует как невалидный ответ.
+    Паттерны выбираются по корзине фактической версии страницы;
+    версии без корзины — ошибка с именем версии (гейт принятия версии).
     """
+    version = _pick_aa_version(text)
+    if version is not None and version not in BASKETS:
+        raise ValueError(
+            f"{slug}: нет корзины версии AA {version} — "
+            f"sync остановлен до ревью новой версии"
+        )
+    patterns = PATTERNS_BY_VERSION[version or EXPECTED_AA_INDEX_VERSION]
     markers = [
         (m.start(), (m.group(1) or m.group(2)).lower())
         for m in EFFORT_MARKER_RE.finditer(text)
     ]
     if not markers:
-        return _parse_headline(text, slug)
+        return _parse_headline(text, slug, patterns, version)
 
     bounds = [pos for pos, _ in markers] + [len(text)]
     segments = [
@@ -333,22 +375,24 @@ def parse_model_page(text: str, slug: str) -> dict:
     # и новостями). Индекс резолвится после выбора сегмента.
     best: dict | None = None
     best_segment = ""
+    first_missing: list[str] | None = None
     for effort, segment in top:
-        parsed, missing = _parse_segment(segment, effort)
+        parsed, missing = _parse_segment(segment, effort, patterns)
+        if first_missing is None:
+            first_missing = missing
         if not missing and (
             best is None or len(segment) < len(best_segment)
         ):
             best, best_segment = parsed, segment
     if best is None:
         effort_name = top[0][0]
-        _, missing = _parse_segment(top[0][1], effort_name)
         raise ValueError(
             f"{slug}: неполный вектор старшего effort {effort_name}: "
-            f"отсутствуют {missing}"
+            f"отсутствуют {first_missing}"
         )
 
     entry = best
-    _check_segment(best_segment, slug)
+    _check_segment(best_segment, slug, patterns)
     if entry["aa_index"] is None:
         # Индекс иногда напечатан до блока effort («scores 65 (max)»);
         # метка effort делает этот поиск однозначным. Generic-fallback
@@ -359,16 +403,15 @@ def parse_model_page(text: str, slug: str) -> dict:
         if entry["aa_index"] is None:
             raise ValueError(f"{slug}: не найден официальный индекс AA")
     if entry["aa_index_version"] is None:
-        version = _pick_aa_version(text)
         if version is None:
             raise ValueError(f"{slug}: не найдена версия Intelligence Index")
         entry["aa_index_version"] = version
     return _with_pricing(entry, text)
 
 
-def _parse_headline(text: str, slug: str) -> dict:
+def _parse_headline(text: str, slug: str, patterns: dict, version: str | None = None) -> dict:
     """Legacy-путь страницы без объявлений effort (один блок)."""
-    evaluations, missing = _collect_evaluations(text)
+    evaluations, missing = _collect_evaluations(text, patterns)
     if missing:
         raise ValueError(f"{slug}: не найдена подоценка {missing[0]}")
 
@@ -379,7 +422,7 @@ def _parse_headline(text: str, slug: str) -> dict:
     if aa_index is None:
         raise ValueError(f"{slug}: не найден официальный индекс AA")
 
-    aa_index_version = _pick_aa_version(text)
+    aa_index_version = version or _pick_aa_version(text)
     if aa_index_version is None:
         raise ValueError(f"{slug}: не найдена версия Intelligence Index")
 
@@ -402,7 +445,9 @@ def build_snapshot(entries: dict, fetched_at: str) -> dict:
     for slug, entry in entries.items():
         versions.add(entry.get("aa_index_version"))
         for problem in validate_evaluations(
-            entry.get("evaluations", {}), entry.get("aa_index")
+            entry.get("evaluations", {}),
+            entry.get("aa_index"),
+            entry.get("aa_index_version"),
         ):
             problems.append(f"{slug}: {problem}")
     if versions != {EXPECTED_AA_INDEX_VERSION}:
@@ -514,15 +559,19 @@ def _candidate_fields(entry: dict) -> dict:
     }
     if entry.get("pricing") is not None:
         fields["pricing"] = entry["pricing"]
+    if entry.get("frozen_personal") is not None:
+        fields["frozen_personal"] = entry["frozen_personal"]
     return fields
 
 
-def _frozen_candidate_valid(fields: dict) -> bool:
+def _frozen_candidate_valid(fields: dict, version: str | None) -> bool:
     """Замороженная запись пригодна только валидная (D6 ревью):
-    типы/диапазоны подоценок и целочисленный индекс."""
+    типы/диапазоны подоценок корзины своей версии и целочисленный индекс."""
     if not isinstance(fields.get("aa_index"), int):
         return False
-    return not validate_evaluations(fields.get("evaluations") or {}, fields["aa_index"])
+    return not validate_evaluations(
+        fields.get("evaluations") or {}, fields["aa_index"], version
+    )
 
 
 def _frozen_entry(slug: str, prev_snapshot: dict | None, history_last_seen: dict) -> dict | None:
@@ -549,13 +598,24 @@ def _frozen_entry(slug: str, prev_snapshot: dict | None, history_last_seen: dict
             seen.get("aa_index_version"),
         ))
     for fields, last_seen_at, version in candidates:
-        if _frozen_candidate_valid(fields):
-            return {
+        if _frozen_candidate_valid(fields, version):
+            frozen = {
                 **fields,
                 "frozen": True,
                 "last_seen_at": last_seen_at,
                 "aa_index_version": version,
             }
+            stamp = _number_or_none(fields.get("frozen_personal"))
+            if stamp is not None:
+                frozen["frozen_personal"] = stamp
+            else:
+                frozen.pop("frozen_personal", None)
+                computed, _, _ = personal_and_categories(
+                    fields.get("evaluations") or {}, fields.get("aa_index"), version
+                )
+                if computed is not None:
+                    frozen["frozen_personal"] = computed
+            return frozen
     return None
 
 
@@ -570,7 +630,8 @@ def _resolve_gone(gone, prev_snapshot, history_path):
         entry = prev_models.get(slug)
         if entry is None:
             return False
-        return _frozen_candidate_valid(_candidate_fields(entry))
+        version = record_aa_version(entry, (prev_snapshot or {}).get("aa_index_version"))
+        return _frozen_candidate_valid(_candidate_fields(entry), version)
     needed = {slug for slug in gone if not _prev_valid(slug)}
     history_last_seen = (
         load_history_last_seen(history_path, only=needed) if needed else {}
@@ -581,7 +642,8 @@ def _resolve_gone(gone, prev_snapshot, history_path):
         frozen = _frozen_entry(slug, prev_snapshot, history_last_seen)
         if frozen is None:
             unresolved.append(
-                f"{slug}: HTTP 404 и нет последнего значения"
+                f"{slug}: нет последнего полного значения "
+                f"(страница недоступна, deprecated или неполна)"
             )
         else:
             frozen_entries[slug] = frozen
@@ -592,7 +654,11 @@ def _valid_candidate(entry: dict) -> bool:
     """Полная валидная запись для авто-добавления новой модели."""
     if entry.get("aa_index_version") != EXPECTED_AA_INDEX_VERSION:
         return False
-    return not validate_evaluations(entry.get("evaluations", {}), entry.get("aa_index"))
+    return not validate_evaluations(
+        entry.get("evaluations", {}),
+        entry.get("aa_index"),
+        entry.get("aa_index_version"),
+    )
 
 
 def _fetch_page_resilient(slug: str, timeout: float, stats: dict) -> str:
@@ -732,36 +798,87 @@ def main(argv: list[str] | None = None) -> int:
     entries: dict[str, dict] = {}
     gone: list[str] = []
     errors: list[str] = []
+    deprecated_slugs: list[str] = []
+    grandfather_slugs: list[str] = []
     display_names: dict[str, str] = {}
     stats = {"requests": 0, "retries": 0}
+    pin_just_raised = (
+        (prev_snapshot or {}).get("aa_index_version") is not None
+        and (prev_snapshot or {}).get("aa_index_version") != EXPECTED_AA_INDEX_VERSION
+    )
+    def _record_error(slug_: str, exc_: Exception) -> None:
+        errors.append(f"{slug_}: {exc_}")
+        print(f"ERROR {slug_}: {exc_}", file=sys.stderr)
+
     for slug in slugs:
         try:
             page_html = _fetch_page_resilient(slug, args.timeout, stats)
-            page_text = strip_text(page_html)
-            entry = parse_model_page(page_text, slug)
-            entries[slug] = entry
-            _warn_pricing(slug, entry, page_text)
-            display_names[slug] = parse_display_name(page_html)
-            print(f"ok {slug}: aa={entry['aa_index']} effort={entry['effort_used']}")
-            if official_weights(entry.get("aa_index_version")) is not None:
-                raw_norm = briefcase_norm_unclipped(
-                    entry["aa_index"], entry["evaluations"], entry["aa_index_version"]
-                )
-                if not 0 <= raw_norm <= 100:
-                    print(
-                        f"WARNING {slug}: briefcase_norm {raw_norm:.1f} вне 0..100 (клемп)",
-                        file=sys.stderr,
-                    )
         except urllib.error.HTTPError as exc:
             if _is_gone_code(exc.code):
                 gone.append(slug)
                 print(f"gone {slug}: HTTP {exc.code} — кандидат на заморозку", file=sys.stderr)
             else:
-                errors.append(f"{slug}: {exc}")
-                print(f"ERROR {slug}: {exc}", file=sys.stderr)
-        except Exception as exc:  # noqa: BLE001 - любая сетевая/парс-ошибка = невалиден источник
-            errors.append(f"{slug}: {exc}")
-            print(f"ERROR {slug}: {exc}", file=sys.stderr)
+                _record_error(slug, exc)
+            continue
+        except Exception as exc:  # noqa: BLE001 - сетевая ошибка = невалиден источник
+            _record_error(slug, exc)
+            continue
+        page_text = strip_text(page_html)
+        try:
+            entry = parse_model_page(page_text, slug)
+        except Exception as exc:  # noqa: BLE001 - парс-ошибка: deprecated/grandfather или fatal
+            if "нет корзины версии" in str(exc):
+                # Гейт реестра корзин — не grandfather: версия AA без принятой
+                # корзины останавливает sync, а не замораживает модели.
+                _record_error(slug, exc)
+            elif _page_is_deprecated(page_text):
+                deprecated_slugs.append(slug)
+                gone.append(slug)
+                print(
+                    f"WARNING {slug}: страница deprecated/Unknown — "
+                    f"заморозка по последнему полному значению ({exc})",
+                    file=sys.stderr,
+                )
+            elif pin_just_raised:
+                grandfather_slugs.append(slug)
+                gone.append(slug)
+                print(
+                    f"WARNING {slug}: неполный вектор новой версии при поднятом pin — "
+                    f"grandfather-заморозка ({exc})",
+                    file=sys.stderr,
+                )
+            else:
+                _record_error(slug, exc)
+            continue
+        try:
+            _warn_pricing(slug, entry, page_text)
+            briefcase_raw = None
+            if official_weights(entry.get("aa_index_version")) is not None:
+                briefcase_raw = briefcase_norm_unclipped(
+                    entry["aa_index"], entry["evaluations"], entry["aa_index_version"]
+                )
+        except Exception as exc:  # noqa: BLE001 - success-путь остаётся per-slug ошибкой
+            _record_error(slug, exc)
+            continue
+        entries[slug] = entry
+        display_names[slug] = parse_display_name(page_html)
+        print(f"ok {slug}: aa={entry['aa_index']} effort={entry['effort_used']}")
+        if briefcase_raw is not None and not 0 <= briefcase_raw <= 100:
+            print(
+                f"WARNING {slug}: briefcase_norm {briefcase_raw:.1f} вне 0..100 (клемп)",
+                file=sys.stderr,
+            )
+    freeze_slugs = deprecated_slugs + grandfather_slugs
+    if freeze_slugs and len(freeze_slugs) > len(known_ids) * DEPRECATED_MASS_FRACTION:
+        errors.append(
+            f"массовая недоступность как deprecated/grandfather: {sorted(freeze_slugs)}"
+        )
+        print(
+            f"ERROR: заморожено по deprecated/grandfather {len(freeze_slugs)} из "
+            f"{len(known_ids)} известных моделей — похоже на поломку формата, "
+            f"sync остановлен",
+            file=sys.stderr,
+        )
     if errors:
         print(
             f"ERROR: снапшот не записан, ошибок: {len(errors)} (существующий файл не тронут)",

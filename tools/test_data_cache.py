@@ -395,6 +395,17 @@ def test_snapshot_staleness():
     assert server._snapshot_is_stale("2026-12-11T00:00:00+00:00", now=now)
     assert server._snapshot_is_stale(None, now=now)
     assert server._snapshot_is_stale("junk", now=now)
+    # Янтарная приписка: пусто до 4 дней, «N дн.» при 4–8, пусто при красной плашке.
+    fetched = "2026-12-16T00:00:00+00:00"
+    utc = server.timezone.utc
+    assert server._snapshot_aging_label(
+        fetched, now=server.datetime(2026, 12, 19, 12, tzinfo=utc)) == ""
+    assert server._snapshot_aging_label(
+        fetched, now=server.datetime(2026, 12, 20, tzinfo=utc)) == "4 дн. без обновления"
+    assert server._snapshot_aging_label(
+        fetched, now=server.datetime(2026, 12, 24, tzinfo=utc)) == "8 дн. без обновления"
+    assert server._snapshot_aging_label(
+        fetched, now=server.datetime(2026, 12, 25, tzinfo=utc)) == ""
     with _temp_storage():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
@@ -407,6 +418,36 @@ def test_snapshot_staleness():
             )
         finally:
             server._snapshot_is_stale = saved
+        saved_aging = server._snapshot_aging_label
+        try:
+            server._snapshot_aging_label = lambda fetched_at, now=None: "4 дн. без обновления"
+            home = client.get("/").get_data(as_text=True)
+            assert "4 дн. без обновления" in home, "нет янтарной приписки возраста снимка"
+            assert "snapshot-aging" in home
+        finally:
+            server._snapshot_aging_label = saved_aging
+        # Зафиксированная оценка: ≈ и подпись на доске, пояснение в профиле.
+        saved_section = server._external_section
+        try:
+            def _fixed_section(index_data, ids, snapshot=None):
+                section = dict(saved_section(index_data, ids, snapshot=snapshot))
+                models = dict(section["models"])
+                entry = dict(models["alpha"])
+                entry["personal_fixed"] = True
+                entry["frozen"] = True
+                models["alpha"] = entry
+                section["models"] = models
+                return section
+
+            server._external_section = _fixed_section
+            home = client.get("/").get_data(as_text=True)
+            assert "≈" in home, "нет ≈ у зафиксированной оценки на доске"
+            assert "оценка зафиксирована (AA v" in home, "нет подписи зафиксированной оценки"
+            profile = client.get("/model/alpha").get_data(as_text=True)
+            assert "Оценка зафиксирована по версии AA" in profile, "нет пояснения в профиле"
+            assert "пересчёт по текущей формуле невозможен" in profile
+        finally:
+            server._external_section = saved_section
     print("snapshot staleness: OK")
 
 
@@ -463,6 +504,9 @@ def test_routes_smoke():
             "Знания и точность",
         ):
             assert label in method_html, f"нет «{label}» на странице методики"
+        assert "AA Coding Index v" in method_html, "нет имени AA Coding Index с версией AA"
+        assert "p2" not in method_html, "токен p2 остался на странице методики"
+        assert "знаком «≈»" in method_html, "нет пояснения про зафиксированные оценки"
         # Таблица формул ведёт на якоря подробных разделов той же страницы;
         # внешний URL бенчмарка на AA встречается один раз на раздел —
         # внутри подробной секции, без дубля таблицей формул.
@@ -481,7 +525,7 @@ def test_routes_smoke():
         for anchor in ("method-stack", "method-excluded", "method-price"):
             assert f'id="{anchor}"' in method_html, f"нет якоря #{anchor} на странице методики"
         for phrase in (
-            "Почему Personal, а не официальный AA Index",
+            "Почему AA Coding Index, а не официальный AA Index",
             "профиль разработчика: программирование получает 60 из 100",
             "Мобильная разработка",
             "Android, Kotlin, Java",
@@ -893,6 +937,9 @@ def test_wave3_rating_search_sort():
         assert "sort-arrow" in html
         assert 'id="verdictForm"' not in html, "формы вердикта на главной нет"
         assert "Как считается итоговый балл" in html, "нет блока про итоговый балл"
+        assert "AA Coding Index" in html, "нет имени AA Coding Index на доске"
+        assert "AA Coding Index v" in html, "нет имени с версией AA в подписи снимка"
+        assert "p2" not in html, "старый токен p2 остался на доске"
         # Краткие абзацы стека, исключений и цены без хвостовых ссылок:
         # переход в методику даёт финальная ссылка блока, бенчмарки ведут
         # на свои разделы /methodology по якорям.
@@ -1041,7 +1088,9 @@ def test_wave3_export_routes():
         assert payload["sort"] == "personal" and payload["dir"] == "asc"
         assert payload["filters"]["q"] == "beta"
         assert payload["generated_at"]
-        assert payload["external"]["personal_index_version"] == "p2"
+        assert payload["external"]["aa_index_version"]
+        assert "personal_index_version" not in payload["external"]
+        assert "weights_fingerprint" not in payload["external"]
         assert set(payload["rows"][0]) == {
             "place", "id", "name",
             "personal", "coding", "knowledge", "general", "frozen",

@@ -151,7 +151,7 @@ def is_index_stale(idx: dict | None = None) -> bool:
     external = idx.get("external")
     if not isinstance(external, dict):
         return True
-    if external.get("personal_index_version") != external_rating.PERSONAL_INDEX_VERSION:
+    if external.get("weights_fingerprint") != external_rating.weights_fingerprint():
         return True
     if not isinstance(idx.get("models"), dict) or not isinstance(
         external.get("models"), dict

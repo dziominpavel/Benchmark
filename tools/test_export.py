@@ -751,6 +751,33 @@ def test_export_price_column_and_island():
             assert meta["ext_keys"]["personal"] == "p"
             assert meta["sort_defaults"]["price"] == "asc"
             assert meta["sort_defaults"]["personal"] == "desc"
+            assert meta["fetched_at"] and meta["aa_index_version"] == "5.0.2"
+            assert "personal_index_version" not in meta
+            assert "weights_fingerprint" not in meta
+            fixed_island = _island_of(
+                export_web.build_models_island(
+                    {
+                        "models": {"alpha": {"name": "Alpha"}},
+                        "external": {
+                            "models": {
+                                "alpha": {
+                                    "personal": 42.5,
+                                    "categories": {},
+                                    "price": None,
+                                    "frozen": True,
+                                    "personal_fixed": True,
+                                    "briefcase_out_of_range": False,
+                                    "last_seen_at": None,
+                                    "aa_index_version": "5.0.2",
+                                }
+                            }
+                        },
+                    },
+                    "mirror-models",
+                ),
+                "mirror-models",
+            )
+            assert fixed_island["alpha"]["x"]["fx"] == 1
             script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
             assert 'price: "asc"' in script, "mirror.js: фолбэк сортировки по цене"
             assert 'price: "pr"' in script, "mirror.js: фолбэк ключа цены"

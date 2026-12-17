@@ -651,7 +651,6 @@
         dir: st.dir || "asc",
         external: {
           fetched_at: META.fetched_at || null,
-          personal_index_version: META.personal_index_version || null,
           aa_index_version: META.aa_index_version || null,
         },
         count: rows.length,

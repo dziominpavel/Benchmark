@@ -66,6 +66,9 @@ from external_rating import (  # noqa: E402
     EXCLUDED_SHORT,
     EXPECTED_AA_INDEX_VERSION,
     EXTERNAL_SORT_KEYS,
+    FIXED_SCORE_DESCRIPTION,
+    INDEX_NAME,
+    INDEX_NAME_DESCRIPTION,
     PERSONAL_WEIGHTS,
     PRICE_CAVEATS,
     PRICE_DESCRIPTION,
@@ -227,6 +230,7 @@ def app_build_time() -> str:
     return _APP_BUILD_TIME
 
 
+app.jinja_env.globals["index_name"] = INDEX_NAME
 app.jinja_env.globals["app_version"] = app_version
 app.jinja_env.globals["app_build_time"] = app_build_time
 
@@ -527,6 +531,7 @@ def rating_selection(index_data: dict, query: str) -> dict:
         r["ext_personal"] = ext.get("personal")
         r["ext_price"] = ext.get("price")
         r["ext_frozen"] = bool(ext.get("frozen"))
+        r["ext_personal_fixed"] = bool(ext.get("personal_fixed"))
         r["ext_briefcase_out_of_range"] = bool(ext.get("briefcase_out_of_range"))
         r["is_new"] = _is_new_model(
             r.get("added", ""), ext_section.get("fetched_at")
@@ -574,24 +579,43 @@ def _snapshot_date_label(fetched_at: str | None) -> str:
 
 
 SNAPSHOT_STALE_DAYS = 8
+SNAPSHOT_AGING_DAYS = 4
+
+
+def _snapshot_age_seconds(fetched_at: str | None, now: datetime | None = None) -> float | None:
+    """Возраст снимка в секундах от `fetched_at`; None при отсутствии/битой дате."""
+    if not fetched_at:
+        return None
+    try:
+        fetched = datetime.fromisoformat(fetched_at.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if fetched.tzinfo is None:
+        fetched = fetched.replace(tzinfo=timezone.utc)
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return (current - fetched).total_seconds()
 
 
 def _snapshot_is_stale(fetched_at: str | None, now: datetime | None = None) -> bool:
     """Снимок не обновлялся дольше недельного цикла sync: AA, по-видимому,
     остановил приём (смена версии индекса или формата страниц) — на доске
     нужен явный сигнал администратору, а не молчаливая дата."""
-    if not fetched_at:
-        return True
-    try:
-        fetched = datetime.fromisoformat(fetched_at.replace("Z", "+00:00"))
-    except ValueError:
-        return True
-    if fetched.tzinfo is None:
-        fetched = fetched.replace(tzinfo=timezone.utc)
-    current = now or datetime.now(timezone.utc)
-    if current.tzinfo is None:
-        current = current.replace(tzinfo=timezone.utc)
-    return (current - fetched).total_seconds() > SNAPSHOT_STALE_DAYS * 86400
+    age = _snapshot_age_seconds(fetched_at, now=now)
+    return age is None or age > SNAPSHOT_STALE_DAYS * 86400
+
+
+def _snapshot_aging_label(fetched_at: str | None, now: datetime | None = None) -> str:
+    """Янтарная приписка возраста снимка: пусто до 4 дней и когда уже
+    действует красная плашка (>8 дней)."""
+    age = _snapshot_age_seconds(fetched_at, now=now)
+    if age is None or age > SNAPSHOT_STALE_DAYS * 86400:
+        return ""
+    days = int(age // 86400)
+    if days < SNAPSHOT_AGING_DAYS:
+        return ""
+    return f"{days} дн. без обновления"
 
 
 NEW_MODEL_DAYS = 7
@@ -811,9 +835,13 @@ def charts_context(pool: list[dict]) -> dict | None:
                     "value": value,
                     "value_int": int(round(clipped)),
                     "height": round(height, 2),
-                    "score_text": format_external_score(value),
+                    "score_text": format_external_score(
+                        value,
+                        fixed=(key == "personal" and bool(m.get("ext_personal_fixed"))),
+                    ),
                     "lab": lab_key_for_name(m.get("name") or m["id"]),
                     "frozen": bool(m.get("ext_frozen")),
+                    "personal_fixed": bool(m.get("ext_personal_fixed")),
                 }
             )
         metrics.append({"key": key, "label": label, "bars": bars})
@@ -839,6 +867,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
                 "personal": float(personal),
                 "lab": lab_key_for_name(m.get("name") or m["id"]),
                 "frozen": bool(m.get("ext_frozen")),
+                "personal_fixed": bool(m.get("ext_personal_fixed")),
             }
         )
     if not points:
@@ -954,7 +983,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
     for p in points:
         cx, cy = x_of(p["price"]), y_of(p["personal"])
         caption = (
-            f"{p['name']} — балл {format_external_score(p['personal'])}, "
+            f"{p['name']} — балл {format_external_score(p['personal'], fixed=bool(p.get('personal_fixed')))}, "
             f"цена {format_price(p['price'])} за 1M токенов"
             + (" · Ушла из AA" if p["frozen"] else "")
         )
@@ -964,7 +993,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
             f'<a href="/model/{html.escape(p["id"], quote=True)}" '
             f'data-finish-id="{html.escape(p["id"], quote=True)}" '
             f'data-name="{html.escape(p["name"], quote=True)}" '
-            f'data-score="{format_external_score(p["personal"])}" '
+            f'data-score="{format_external_score(p["personal"], fixed=bool(p.get("personal_fixed")))}" '
             f'data-score-value="{p["personal"]!r}" '
             f'data-price="{format_price(p["price"])}" '
             f'data-price-value="{p["price"]!r}" '
@@ -1085,7 +1114,7 @@ def _about_block_html() -> str:
     return f"""<details class="about-block">
   <summary>Как считается итоговый балл?</summary>
   <div class="about-body">
-    <p>Итоговый балл — взвешенный результат публичных оценок
+    <p>{INDEX_NAME} — взвешенный результат публичных оценок
     Artificial Analysis по шкале 0–100. Каждая модель оценивается на её
     основной (headline) конфигурации.</p>
     <p>{STACK_SHORT}</p>
@@ -1128,7 +1157,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
   {% if finish %}
   <div class="finish-headrow">
     <h1>Рейтинг моделей</h1>
-    {% if snapshot_date_label %}<span class="finish-date">Снимок AA · <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time></span>{% endif %}
+    {% if snapshot_date_label %}<span class="finish-date">Снимок AA · <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% if snapshot_aging_label %} <span class="snapshot-aging">{{ snapshot_aging_label }}</span>{% endif %}{% if aa_index_version %} · {{ index_name }} v{{ aa_index_version }}{% endif %}</span>{% endif %}
   </div>
   {% if snapshot_stale %}<div class="alert alert-error" role="alert">Данные не обновлялись с <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time> — синхронизация AA, по-видимому, остановлена. Требуется ручное вмешательство.</div>{% endif %}
   <section class="finish-hero" aria-label="Лидер рейтинга">
@@ -1139,7 +1168,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
       </div>
       {% if finish.gap_text %}<div class="finish-hero-gap">{{ finish.gap_text }}</div>{% endif %}
       <div class="finish-score-wrap">
-        <span class="finish-score">{{ format_external_score(finish.leader.ext_personal) }}</span><span class="finish-score-den">/ 100</span>
+        <span class="finish-score">{{ format_external_score(finish.leader.ext_personal, fixed=finish.leader.ext_personal_fixed) }}</span><span class="finish-score-den">/ 100</span>
         <div class="finish-score-label">Итоговый балл</div>
         {% if finish.leader.ext_briefcase_out_of_range %}<div class="hint">Briefcase вне шкалы, оценка ненадёжна</div>{% endif %}
       </div>
@@ -1282,11 +1311,11 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                     <div class="model-name">
                       <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
                       {% if m.is_new %}<span class="new-model-badge"><svg class="new-model-badge-icon" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>новое</span>{% endif %}
-                      {% if m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
+                      {% if m.ext_personal_fixed %}<div class="hint">Ушла из AA · оценка зафиксирована (AA v{{ m.external.aa_index_version }})</div>{% elif m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
                     </div>
                   </div>
                 </td>
-                <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.prev_personal is not none %}<span class="visually-hidden prev-caption">На {{ prev_date_label }} — {{ format_external_score(m.prev_personal) }}</span>{% endif %}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
+                <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal, fixed=m.ext_personal_fixed) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.prev_personal is not none %}<span class="visually-hidden prev-caption">На {{ prev_date_label }} — {{ format_external_score(m.prev_personal) }}</span>{% endif %}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Код</span>{{ format_external_score(m.ext_coding) }}<span class="compare-gap" data-gap="coding"></span>{{ score_bar(m.ext_coding, 'var(--coding)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Дела</span>{{ format_external_score(m.ext_knowledge) }}<span class="compare-gap" data-gap="knowledge"></span>{{ score_bar(m.ext_knowledge, 'var(--knowledge)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Знания</span>{{ format_external_score(m.ext_general) }}<span class="compare-gap" data-gap="general"></span>{{ score_bar(m.ext_general, 'var(--general)', none) }}</td>
@@ -1352,7 +1381,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   страницы AA. Подробно о методологии AA —
   <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a>.</p>
 
-  <h2 id="method-stack">Почему Personal, а не официальный AA Index</h2>
+  <h2 id="method-stack">Почему {{ index_name }}, а не официальный AA Index</h2>
   <p>{{ stack_description }}</p>
   <table class="about-table">
     <thead><tr><th scope="col">Направление разработки</th><th scope="col">Что внутри</th><th scope="col">Категории балла</th></tr></thead>
@@ -1360,6 +1389,10 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
       {% for d in stack_directions %}<tr><td>{{ d.label }}</td><td>{{ d.detail }}</td><td>{{ d.cat_labels }}</td></tr>{% endfor %}
     </tbody>
   </table>
+
+  <h2 id="method-index-name">Имя индекса и его версия</h2>
+  <p>{{ index_name_description }}</p>
+  <p>{{ fixed_score_description }}</p>
 
   <h2>Формула и веса</h2>
   <p>Балл — взвешенная сумма оценок бенчмарков с ненулевым весом. Категории —
@@ -1420,7 +1453,9 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   <p>Версия индекса AA (v{{ aa_index_version }}) и версии счётных метрик
   закреплены в синхронизации. Если AA меняет индекс, веса или версии метрик,
   синхронизация останавливается, а сайт продолжает показывать последний
-  успешный снимок — до ручного обновления пинов. Дата снимка в шапке доски
+  успешный снимок — до ручного обновления. После принятия новой версии AA
+  модели, не попавшие в новый набор бенчмарков, остаются в рейтинге
+  с зафиксированной оценкой своей версии. Дата снимка в шапке доски
   показывает свежесть данных; при остановленной синхронизации на доске
   появляется красное предупреждение.</p>
   <h3>Почему в рейтинге не все модели AA</h3>
@@ -1429,7 +1464,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   Сейчас таких моделей {{ rated_count }}. Остальные подтянутся автоматически,
   когда AA добавит недостающие оценки, — синхронизация идёт каждую неделю.</p>
 
-  <p class="hint">Снимок AA{% if snapshot_date_label %} от <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% endif %} · Итоговый балл {{ personal_version }} (AA Index v{{ aa_index_version }})</p>
+  <p class="hint">Снимок AA{% if snapshot_date_label %} от <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% endif %} · {{ index_name }} v{{ aa_index_version }}</p>
 </div>
 {% endblock %}
 """
@@ -1548,10 +1583,11 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
   <div class="card" id="external-rating">
     <h2>Внешний рейтинг AA</h2>
     {% if detail.external.frozen %}<div class="hint">Ушла из AA · последнее значение от {{ last_seen_label if last_seen_label else 'дата неизвестна' }} · AA Index v{{ detail.external.aa_index_version }}</div>{% endif %}
+    {% if detail.external.personal_fixed %}<div class="hint">Оценка зафиксирована по версии AA v{{ detail.external.aa_index_version }}: пересчёт по текущей формуле невозможен, сравнение с текущими моделями приблизительное.</div>{% endif %}
     <div class="profile-hero">
       <div class="profile-hero-score">
         {% if personal_rank %}<div class="finish-hero-label">Место {{ '%02d' % personal_rank }} из {{ personal_pool_size }} оценённых</div>{% endif %}
-        <div><span class="finish-score">{{ format_external_score(detail.external.personal) }}</span><span class="finish-score-den">/ 100</span></div>
+        <div><span class="finish-score">{{ format_external_score(detail.external.personal, fixed=detail.external.personal_fixed) }}</span><span class="finish-score-den">/ 100</span></div>
         <div class="finish-score-label">Итоговый балл</div>
         {% if prev_deltas.personal %}<div class="hint">{{ prev_deltas.personal }}</div>{% endif %}
         {% if detail.external.briefcase_out_of_range %}<div class="hint">Briefcase вне шкалы, оценка ненадёжна</div>{% endif %}
@@ -1570,7 +1606,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
         {% endfor %}
       </div>
     </div>
-    <div class="hint">Официальный AA Index: {{ detail.external.aa_index }} · effort: {{ detail.external.effort_used }} · Итоговый балл {{ external_meta.personal_index_version }} (AA v{{ external_meta.aa_index_version }}) · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}</div>
+    <div class="hint">Официальный AA Index: {{ detail.external.aa_index }} · effort: {{ detail.external.effort_used }} · {{ index_name }} v{{ detail.external.aa_index_version or external_meta.aa_index_version }} · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}</div>
     <h3>Из чего сложился балл</h3>
     <div class="weights-caption">Вес тестов в итоговом балле</div>
     <p class="weights-hint">Шире фрагмент — больше вес. Полосы у названий ниже показывают оценки из 100.</p>
@@ -1851,6 +1887,10 @@ def leaderboard():
         finish=finish,
         snapshot_date_label=_snapshot_date_label(external_meta.get("fetched_at")),
         snapshot_stale=_snapshot_is_stale(external_meta.get("fetched_at")),
+        snapshot_aging_label=_snapshot_aging_label(external_meta.get("fetched_at")),
+        aa_index_version=(
+            external_meta.get("aa_index_version") or EXPECTED_AA_INDEX_VERSION
+        ),
         prev_date_label=_snapshot_date_label(prev_date_iso),
         **rating_sort_context(state),
         board_page=board_page,
@@ -1902,7 +1942,8 @@ def methodology_page():
         aa_index_version=(
             external_meta.get("aa_index_version") or EXPECTED_AA_INDEX_VERSION
         ),
-        personal_version=external_meta.get("personal_index_version", ""),
+        index_name_description=INDEX_NAME_DESCRIPTION,
+        fixed_score_description=FIXED_SCORE_DESCRIPTION,
         stack_description=STACK_DESCRIPTION,
         stack_directions=[
             {

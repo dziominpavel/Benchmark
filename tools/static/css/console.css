@@ -1106,6 +1106,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .finish-headrow { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: var(--sp-3); }
 .finish-headrow h1 { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; }
 .finish-date { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.snapshot-aging { color: var(--knowledge); font-weight: 600; }
 .finish-hero {
   background: var(--surface);
   border: 1px solid var(--border);

@@ -254,7 +254,7 @@ def build_models_island(index_data: dict, island_id: str) -> str:
 
     Компактные ключи: n — имя, x — внешний рейтинг
     объектом {p: personal, c: coding, k: knowledge, g: general, pr: price,
-    f: frozen 1/0,
+    f: frozen 1/0, fx: зафиксированная оценка 1/0,
     b: briefcase вне шкалы 1/0, l: last_seen_at, v: версия записи AA} (null — нет данных AA,
     порядок ключей задаёт EXTERNAL_SORT_KEYS).
     `</` экранируется, чтобы JSON не оборвал script-блок.
@@ -273,6 +273,7 @@ def build_models_island(index_data: dict, island_id: str) -> str:
                 "g": ext_cats.get("general"),
                 "pr": ext.get("price"),
                 "f": 1 if ext.get("frozen") else 0,
+                "fx": 1 if ext.get("personal_fixed") else 0,
                 "b": 1 if ext.get("briefcase_out_of_range") else 0,
                 "l": ext.get("last_seen_at"),
                 "v": ext.get("aa_index_version"),

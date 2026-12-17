@@ -14,6 +14,9 @@ from external_rating import (
     EXCLUDED_SHORT,
     EXPECTED_AA_INDEX_VERSION,
     EXTERNAL_SORT_KEYS,
+    FIXED_SCORE_DESCRIPTION,
+    INDEX_NAME,
+    INDEX_NAME_DESCRIPTION,
     OFFICIAL_WEIGHTS_BY_AA_VERSION,
     PERSONAL_WEIGHTS,
     PRICE_BLEND_VERSION,
@@ -110,7 +113,8 @@ def test_missing_eval_is_null():
     del evals["hle_diamond"]
     personal, cats, bnorm = personal_and_categories(evals, 65, V)
     assert personal is None and bnorm is None, (personal, bnorm)
-    assert all(v is None for v in cats.values()), cats
+    # Категории считаются по доступным подоценкам корзины.
+    assert cats["coding"] is not None and cats["general"] is not None, cats
     problems = validate_evaluations(evals, 65)
     assert any("hle_diamond" in p for p in problems), problems
 
@@ -118,6 +122,129 @@ def test_missing_eval_is_null():
     assert any("frontier_code" in p for p in validate_evaluations(bad, 65))
     assert validate_evaluations(FABLE_EVALS, 65) == []
     print("missing/out-of-range evals: OK")
+
+
+def test_baskets_and_fingerprint_and_fixed():
+    """Корзины по версиям, отпечаток весов, зафиксированная оценка."""
+    import external_rating as er
+
+    fp = er.weights_fingerprint()
+    assert fp == er.weights_fingerprint()
+    saved_baskets = dict(er.BASKETS)
+    try:
+        # Фиктивная корзина без hle_diamond (вес 0) и automation_bench (вес 10).
+        keys = tuple(
+            k for k in er.EVALUATION_KEYS
+            if k not in ("hle_diamond", "automation_bench")
+        )
+        weights = {
+            k: w
+            for k, w in er.OFFICIAL_WEIGHTS_BY_AA_VERSION[V].items()
+            if k in keys
+        }
+        er.BASKETS["9.9.9-test"] = {"keys": keys, "official_weights": weights}
+        evals = {k: FABLE_EVALS[k] for k in keys}
+        assert er.validate_evaluations(evals, 65, "9.9.9-test") == []
+        assert any(
+            "hle_diamond" in p for p in er.validate_evaluations(evals, 65, V)
+        )
+        # Живой расчёт: ренормализация без выпавших бенчмарков.
+        personal, cats, bnorm = er.personal_and_categories(evals, 65, "9.9.9-test")
+        assert personal is not None and bnorm is not None, (personal, bnorm)
+        assert cats["knowledge"] is not None, cats
+        # Замороженная запись этой корзины итог не пересчитывает:
+        # корзина не покрывает бенчмарк формулы с весом > 0.
+        fpersonal, fcats, _ = er.personal_and_categories(
+            evals, 65, "9.9.9-test", frozen=True
+        )
+        assert fpersonal is None and fcats["coding"] is not None, (fpersonal, fcats)
+
+        snap = {
+            "fetched_at": "2026-12-11T00:00:00+00:00",
+            "aa_index_version": "9.9.9-test",
+            "models": {
+                "m-x": {
+                    "effort_used": "max",
+                    "aa_index": 65,
+                    "evaluations": evals,
+                    "frozen": True,
+                    "frozen_personal": 42.5,
+                    "last_seen_at": "2026-12-10T00:00:00+00:00",
+                    "aa_index_version": "9.9.9-test",
+                }
+            },
+        }
+        section = er.build_external_section(["m-x"], snap)
+        fp_now = er.weights_fingerprint()
+        model = section["models"]["m-x"]
+        assert model["personal"] == 42.5 and model["personal_fixed"] is True, model
+        assert model["categories"]["coding"] is not None, model
+        assert section["weights_fingerprint"] == fp_now
+        assert "personal_index_version" not in section
+
+        # Пустая категория: корзина вообще без coding-ключей.
+        keys2 = tuple(k for k in keys if k not in ("frontier_code", "terminal_bench"))
+        weights2 = {k: w for k, w in weights.items() if k in keys2}
+        er.BASKETS["9.9.8-test"] = {"keys": keys2, "official_weights": weights2}
+        evals2 = {k: FABLE_EVALS[k] for k in keys2}
+        snap2 = {
+            "fetched_at": "2026-12-11T00:00:00+00:00",
+            "aa_index_version": "9.9.8-test",
+            "models": {
+                "m-y": {
+                    "effort_used": "max",
+                    "aa_index": 65,
+                    "evaluations": evals2,
+                    "frozen": True,
+                    "frozen_personal": 7.0,
+                    "last_seen_at": "2026-12-10T00:00:00+00:00",
+                    "aa_index_version": "9.9.8-test",
+                }
+            },
+        }
+        model2 = er.build_external_section(["m-y"], snap2)["models"]["m-y"]
+        assert model2["personal"] == 7.0 and model2["personal_fixed"] is True, model2
+        assert model2["categories"]["coding"] is None, model2
+
+        # Отпечаток: меняется от весов, не меняется от описаний.
+        fp_now = er.weights_fingerprint()
+        saved_w = er.PERSONAL_WEIGHTS["frontier_code"]
+        try:
+            er.PERSONAL_WEIGHTS["frontier_code"] = saved_w + 1
+            assert er.weights_fingerprint() != fp_now
+        finally:
+            er.PERSONAL_WEIGHTS["frontier_code"] = saved_w
+        label, desc, url, cat = er.BENCHMARK_META["frontier_code"]
+        try:
+            er.BENCHMARK_META["frontier_code"] = (label, "другое описание", url, cat)
+            assert er.weights_fingerprint() == fp_now
+        finally:
+            er.BENCHMARK_META["frontier_code"] = (label, desc, url, cat)
+    finally:
+        er.BASKETS.clear()
+        er.BASKETS.update(saved_baskets)
+    assert er.weights_fingerprint() == fp, "отпечаток после восстановления реестра"
+
+    # Пересчитываемая замороженная запись: штамп игнорируется, флага нет.
+    snap3 = {
+        "fetched_at": "2026-12-11T00:00:00+00:00",
+        "aa_index_version": V,
+        "models": {
+            "claude-fable-5-2": {
+                "effort_used": "max",
+                "aa_index": 65,
+                "evaluations": FABLE_EVALS,
+                "frozen": True,
+                "frozen_personal": 1.0,
+                "last_seen_at": "2026-12-10T00:00:00+00:00",
+                "aa_index_version": V,
+            }
+        },
+    }
+    model3 = build_external_section(["claude-fable-5-2"], snap3)["models"]["claude-fable-5-2"]
+    assert abs(model3["personal"] - 55.82) < 0.05, model3
+    assert model3["personal_fixed"] is False, model3
+    print("baskets/fingerprint/fixed: OK")
 
 
 def test_parse_display_name_and_sitemap():
@@ -555,7 +682,10 @@ def test_methodology_texts():
     # Стек владельца: полный и короткий тексты, направления с категориями.
     assert len(STACK_DESCRIPTION) > 100, "STACK_DESCRIPTION слишком короткий"
     assert len(STACK_SHORT) > 40, "STACK_SHORT слишком короткий"
-    assert "p2" in STACK_DESCRIPTION and "p2" in STACK_SHORT
+    assert "AA Coding Index" in STACK_DESCRIPTION and "AA Coding Index" in STACK_SHORT
+    assert "p2" not in STACK_DESCRIPTION and "p2" not in STACK_SHORT
+    assert INDEX_NAME == "AA Coding Index"
+    assert len(INDEX_NAME_DESCRIPTION) > 100 and len(FIXED_SCORE_DESCRIPTION) > 100
     stack_text = " ".join(
         f"{label} {detail}" for label, detail, _cats in STACK_DIRECTIONS
     )
@@ -614,7 +744,7 @@ def test_index_staleness_guards():
     assert elo.is_index_stale(old_schema) is True
 
     old_personal = copy.deepcopy(fresh)
-    old_personal["external"]["personal_index_version"] = "p0"
+    old_personal["external"]["weights_fingerprint"] = "0" * 64
     assert elo.is_index_stale(old_personal) is True
 
     dropped = copy.deepcopy(fresh)
@@ -767,6 +897,194 @@ def test_history_and_freeze_sync():
             assert code == 1, dispatch
             assert not (tmp_path / "aa_snapshot.json").exists()
     print("history_and_freeze_sync: OK")
+
+
+def test_sync_baskets_deprecated_grandfather_stamp():
+    """Корзины парсера, deprecated-заморозка, массовый предохранитель,
+    grandfather при бампе pin, штамп frozen_personal."""
+    import contextlib
+    import io
+    import json
+    import re
+    import tempfile
+
+    import external_rating as er
+    import sync_aa
+
+    page65 = _page_for_score(65)
+    deprecated_page = (
+        "This model is deprecated. We still benchmark its performance, but less often. "
+        "Artificial Analysis Intelligence Index Unknown out of 4 units for Intelligence. "
+        "Artificial Analysis Intelligence Index v5.0.2 includes 9 evaluations. "
+        "Model scores 65 (max). Artificial Analysis has evaluated Model "
+        "(Max, Default Fallback) on the following benchmarks. "
+        "AA-Briefcase v1.1 (1779)"
+    )
+    assert sync_aa._page_is_deprecated(deprecated_page)
+    assert not sync_aa._page_is_deprecated(page65)
+
+    def page_without_gdp(version):
+        return re.sub(
+            r"GDP\.pdf \([\d.]+%\) ", "", _page_for_score(65)
+        ).replace("v5.0.2", f"v{version}")
+
+    # --- парсер по корзине фактической версии; версии без корзины — ошибка
+    saved_baskets = dict(er.BASKETS)
+    saved_patterns = dict(sync_aa.PATTERNS_BY_VERSION)
+    try:
+        er.BASKETS["9.9.9"] = {
+            "keys": er.EVALUATION_KEYS,
+            "official_weights": dict(er.OFFICIAL_WEIGHTS_BY_AA_VERSION[V]),
+        }
+        sync_aa.PATTERNS_BY_VERSION["9.9.9"] = dict(sync_aa.PATTERNS)
+        entry99 = sync_aa.parse_model_page(page65.replace("v5.0.2", "v9.9.9"), "m-x")
+        assert entry99["aa_index_version"] == "9.9.9", entry99
+        try:
+            sync_aa.parse_model_page(page65.replace("v5.0.2", "v8.8.8"), "m-x")
+            raise AssertionError("версия без корзины обязана отклоняться")
+        except ValueError as exc:
+            assert "8.8.8" in str(exc), exc
+    finally:
+        er.BASKETS.clear()
+        er.BASKETS.update(saved_baskets)
+        sync_aa.PATTERNS_BY_VERSION.clear()
+        sync_aa.PATTERNS_BY_VERSION.update(saved_patterns)
+
+    def make_fixture(tmp):
+        tmp_path = Path(tmp)
+        models_path = tmp_path / "models.yaml"
+        models_path.write_text(
+            "models:\n"
+            + "".join(
+                f"  - id: m-{c}\n    name: M {c}\n    added: 2026-01-01\n"
+                for c in "abc"
+            ),
+            encoding="utf-8",
+        )
+        snap_path = tmp_path / "aa_snapshot.json"
+        snap_path.write_text(
+            json.dumps(
+                {
+                    "fetched_at": "2026-12-10T00:00:00+00:00",
+                    "aa_index_version": V,
+                    "models": {
+                        f"m-{c}": {
+                            "effort_used": "max",
+                            "aa_index": 65,
+                            "evaluations": dict(FABLE_EVALS),
+                        }
+                        for c in "abc"
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        return tmp_path, models_path, snap_path
+
+    def run_sync(tmp_path, models_path, snap_path, fetch):
+        original = sync_aa.fetch_page
+        sync_aa.fetch_page = fetch
+        stderr = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(stderr):
+                code = sync_aa.main(
+                    [
+                        "--models", str(models_path),
+                        "--no-discover",
+                        "--snapshot", str(snap_path),
+                        "--history", str(tmp_path / "aa_history.jsonl"),
+                        "--candidates", str(tmp_path / "aa_candidates.json"),
+                    ]
+                )
+        finally:
+            sync_aa.fetch_page = original
+        return code, stderr.getvalue()
+
+    # --- deprecated одной модели: заморозка со штампом, sync успешен
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path, models_path, snap_path = make_fixture(tmp)
+
+        def fetch_deprecated(slug, timeout=30.0):
+            return deprecated_page if slug == "m-c" else page65
+
+        code, err = run_sync(tmp_path, models_path, snap_path, fetch_deprecated)
+        assert code == 0, err
+        assert "WARNING m-c" in err, err
+        snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        frozen_c = snap["models"]["m-c"]
+        assert frozen_c["frozen"] is True, frozen_c
+        assert abs(frozen_c["frozen_personal"] - 55.82) < 0.05, frozen_c
+        assert "frozen" not in snap["models"]["m-a"]
+
+        # Штамп не переписывается при смене весов: прежнее значение сохраняется.
+        saved_w = er.PERSONAL_WEIGHTS["frontier_code"]
+        try:
+            er.PERSONAL_WEIGHTS["frontier_code"] = saved_w + 5
+            code, err = run_sync(tmp_path, models_path, snap_path, fetch_deprecated)
+            assert code == 0, err
+        finally:
+            er.PERSONAL_WEIGHTS["frontier_code"] = saved_w
+        snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        assert abs(snap["models"]["m-c"]["frozen_personal"] - 55.82) < 0.05, snap["models"]["m-c"]
+
+    # --- неполнота без deprecated: fatal, снапшот не тронут
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path, models_path, snap_path = make_fixture(tmp)
+        before = snap_path.read_bytes()
+
+        def fetch_incomplete(slug, timeout=30.0):
+            return page_without_gdp(V) if slug == "m-c" else page65
+
+        code, err = run_sync(tmp_path, models_path, snap_path, fetch_incomplete)
+        assert code == 1, err
+        assert snap_path.read_bytes() == before
+
+    # --- массовый deprecated: предохранитель останавливает sync
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path, models_path, snap_path = make_fixture(tmp)
+        before = snap_path.read_bytes()
+        code, err = run_sync(
+            tmp_path, models_path, snap_path,
+            lambda slug, timeout=30.0: deprecated_page,
+        )
+        assert code == 1, err
+        assert "похоже на поломку формата" in err, err
+        assert snap_path.read_bytes() == before
+
+    # --- grandfather: pin поднят, неполная модель остаётся в старой корзине
+    saved_baskets = dict(er.BASKETS)
+    saved_patterns = dict(sync_aa.PATTERNS_BY_VERSION)
+    saved_expected = sync_aa.EXPECTED_AA_INDEX_VERSION
+    try:
+        er.BASKETS["9.9.9"] = {
+            "keys": er.EVALUATION_KEYS,
+            "official_weights": dict(er.OFFICIAL_WEIGHTS_BY_AA_VERSION[V]),
+        }
+        sync_aa.PATTERNS_BY_VERSION["9.9.9"] = dict(sync_aa.PATTERNS)
+        sync_aa.EXPECTED_AA_INDEX_VERSION = "9.9.9"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path, models_path, snap_path = make_fixture(tmp)
+
+            def fetch_grandfather(slug, timeout=30.0):
+                if slug == "m-c":
+                    return page_without_gdp("9.9.9")
+                return page65.replace("v5.0.2", "v9.9.9")
+
+            code, err = run_sync(tmp_path, models_path, snap_path, fetch_grandfather)
+            assert code == 0, err
+            snap = json.loads(snap_path.read_text(encoding="utf-8"))
+            assert snap["aa_index_version"] == "9.9.9", snap["aa_index_version"]
+            frozen_c = snap["models"]["m-c"]
+            assert frozen_c["frozen"] is True, frozen_c
+            assert frozen_c["aa_index_version"] == V, frozen_c
+            assert abs(frozen_c["frozen_personal"] - 55.82) < 0.05, frozen_c
+    finally:
+        sync_aa.EXPECTED_AA_INDEX_VERSION = saved_expected
+        er.BASKETS.clear()
+        er.BASKETS.update(saved_baskets)
+        sync_aa.PATTERNS_BY_VERSION.clear()
+        sync_aa.PATTERNS_BY_VERSION.update(saved_patterns)
+    print("sync baskets/deprecated/grandfather/stamp: OK")
 
 
 def test_sync_discovery_new_model_and_rename():
@@ -1093,4 +1411,6 @@ if __name__ == "__main__":
     test_external_digest_crlf_canonical()
     test_blended_price()
     test_pricing_parse_canary_freeze()
+    test_baskets_and_fingerprint_and_fixed()
+    test_sync_baskets_deprecated_grandfather_stamp()
     print("test_external: ALL OK")

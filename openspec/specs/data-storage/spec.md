@@ -5,6 +5,7 @@
 `index.json` — генерируемый кэш для просмотра рейтинга без сервера.
 
 ## Requirements
+
 ### Requirement: Корень данных — data/
 Все файлы данных SHALL храниться под директорией `data/` в корне репозитория: `data/models.yaml`, `data/index.json`, `data/external/` (снапшот AA, история снимков, состояние кандидатов discovery), `data/logs/` (runtime) (runtime). Код SHALL находиться в `tools/`, лаунчеры (`start.bat`, `stop.bat`, `launch.vbs`) — в корне. Файлы данных вне `data/` MUST NOT использоваться.
 
@@ -12,6 +13,7 @@
 - **WHEN** пользователь открывает корень репозитория
 - **THEN** все данные прогонов находятся в `data/`
 - **AND** в корне нет `tasks/`, `answers/`, `matchups/`, `models.yaml`, `settings.yaml`, `index.json`
+
 ### Requirement: Source of truth — файлы
 Исходные данные SHALL храниться в файлах: `data/models.yaml` (реестр моделей, ведёт sync), `data/external/aa_snapshot.json` (снапшот AA), `data/external/aa_history.jsonl` (история снимков). Файлы `data/models.yaml`, `data/external/*` и `data/index.json` SHALL коммититься в git.
 #### Scenario: Ответ не попадает в git
@@ -33,6 +35,7 @@
 
 - **WHEN** sync добавляет новую модель AA
 - **THEN** git diff показывает добавленную запись в `data/models.yaml`
+
 ### Requirement: Кэш — index.json
 
 `data/index.json` SHALL содержать: `version` (=3), `updated` (YYYY-MM-DD), `external_digest` (sha256 канонических байтов снапшота AA), `models` (имя и дата `added` каждой записи реестра), секцию `external`. Полей разработчика, провайдера, харнесса и статуса в записях моделей MUST NOT присутствовать. Файл SHALL коммититься в git для просмотра рейтинга без запуска сервера.
@@ -47,6 +50,7 @@
 - **WHEN** пользователь открывает `data/index.json` в редакторе
 - **THEN** видит реестр моделей и секцию внешнего рейтинга AA
 - **AND** истории матчей и ELO-статистики в файле нет
+
 ### Requirement: Обновление index.json
 
 `data/index.json` SHALL пересчитываться при:
@@ -63,10 +67,12 @@
 
 - **WHEN** модель зарегистрирована через CLI и сервер стартует со старым кэшем
 - **THEN** `ensure_index` обнаруживает расхождение набора моделей и пересчитывает кэш
+
 ### Requirement: Критерий устаревания кэша
 
 `is_index_stale` SHALL считать кэш устаревшим если: `data/index.json` отсутствует
-или не парсится; `external_digest` в кэше отсутствует или ≠ дайджесту текущего снапшота AA (ловит синхронизацию без перегенерации индекса); `version` кэша ≠ текущей схеме; `external.personal_index_version` ≠ текущей версии формулы; множество id в `external.models` не совпадает с множеством записей реестра; множество id моделей в кэше ≠ множеству id в `data/models.yaml`; метаданные модели (`name`, `added`) в кэше ≠ реестру.
+или не парсится; `external_digest` в кэше отсутствует или ≠ дайджесту текущего снапшота AA (ловит синхронизацию без перегенерации индекса); `version` кэша ≠ текущей схеме; `external.weights_fingerprint` отсутствует или ≠ отпечатку текущих весов формулы и пропорции blended-цены (ловит смену весов без перегенерации индекса); множество id в `external.models` не совпадает с множеством записей реестра; множество id моделей в кэше ≠ множеству id в `data/models.yaml`; метаданные модели (`name`, `added`) в кэше ≠ реестру.
+
 #### Scenario: Новый вердикт делает кэш устаревшим
 
 - **WHEN** журнал вердиктов вне приложения изменяется
@@ -104,6 +110,16 @@
 
 - **WHEN** `version` в индексе не равна текущей схеме
 - **THEN** `is_index_stale` возвращает True
+
+#### Scenario: Смена весов делает кэш устаревшим
+
+- **WHEN** веса формулы или пропорция blended-цены в коде изменились,
+  а `index.json` не перегенерирован
+- **THEN** `is_index_stale` возвращает True по несовпадению
+  `weights_fingerprint`
+- **AND** следующий пересчёт записывает новый отпечаток и значения
+  по текущим весам
+
 ### Requirement: .gitignore
 
 `.gitignore` SHALL исключать: `__pycache__/`, `*.pyc`, окружения, IDE-кэши,

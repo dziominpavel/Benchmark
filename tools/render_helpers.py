@@ -9,11 +9,13 @@
 from __future__ import annotations
 
 
-def format_external_score(value) -> str:
-    """Personal/категория внешнего рейтинга: 1 знак, null — «нет данных AA»."""
+def format_external_score(value, fixed: bool = False) -> str:
+    """Personal/категория внешнего рейтинга: 1 знак, null — «нет данных AA».
+    fixed — зафиксированная оценка старой-эры модели: префикс «≈»."""
     if value is None:
         return "нет данных AA"
-    return f"{float(value):.1f}"
+    text = f"{float(value):.1f}"
+    return f"≈{text}" if fixed else text
 
 
 def format_price(value) -> str:

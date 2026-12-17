@@ -19,6 +19,7 @@ Releases не производятся: релиз — это git-тег `vX.Y.Z
 **Изменено**
 
 - Цены в главной таблице всегда показываются с двумя знаками после запятой, а цена ниже $0.01 — как $0.01.
+- Итоговый балл теперь AA Coding Index (версия — версия индекса AA); ушедшие модели остаются в рейтинге.
 
 ### Добавлено
 
@@ -49,6 +50,16 @@ Releases не производятся: релиз — это git-тег `vX.Y.Z
   «Колонки внешнего рейтинга на главной доске» в основной спеке
   leaderboard-ui синхронизировано; ассерты в test_data_cache.py
   (format_price и строка beta $0.18) и test_export.py (JS зеркала).
+- aa-coding-index-versioning: реестр корзин AA по версиям (ключи,
+  официальные веса, паттерны парсера) в tools/external_rating.py и
+  tools/sync_aa.py; заморозка известных моделей по deprecated/Unknown
+  и grandfather при поднятии pin, штамп frozen_personal и флаг
+  personal_fixed (≈ на доске и в профиле); поле personal_index_version
+  заменено weights_fingerprint (is_index_stale в tools/elo.py), токен
+  p1/p2 убран из шаблонов, мета-острова и экспорта; янтарная приписка
+  возраста снимка с 4 дней (SNAPSHOT_AGING_DAYS) рядом с красной плашкой
+  после 8; имя AA Coding Index из реестра INDEX_NAME в текстах методики;
+  ассерты в test_external.py, test_data_cache.py и test_export.py.
 
 ## [1.0.8] — 2026-12-17 (PATCH)
 

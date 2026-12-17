@@ -14,11 +14,9 @@ import hashlib
 import json
 from pathlib import Path
 
-PERSONAL_INDEX_VERSION = "p2"
-
 # Закреплённая версия Intelligence Index AA: sync останавливается при
 # любом отклонении (fail-closed) — владелец после ревью изменений AA
-# обновляет эту константу и карту весов ниже.
+# обновляет эту константу и добавляет корзину версии в реестр ниже.
 EXPECTED_AA_INDEX_VERSION = "5.0.2"
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -40,25 +38,42 @@ EVALUATION_KEYS = (
     "omniscience_non_hallucination",
     "hle_diamond",
 )
-PERCENT_KEYS = tuple(k for k in EVALUATION_KEYS if k != "aa_briefcase")
+def _percent_keys(keys) -> tuple:
+    """Процентные ключи корзины (все, кроме Elo-Briefcase)."""
+    return tuple(k for k in keys if k != "aa_briefcase")
 
-# Официальные веса Intelligence Index по версиям AA (для residual-нормировки Briefcase).
-OFFICIAL_WEIGHTS_BY_AA_VERSION = {
+
+PERCENT_KEYS = _percent_keys(EVALUATION_KEYS)
+
+# Реестр корзин AA по версиям: ключи подоценок и официальные веса версии
+# (для residual-нормировки Briefcase). Корзина работает только на
+# добавление: принятая версия не удаляется и не переопределяется,
+# замороженные записи старых версий продолжают валидироваться и
+# считаться по своей корзине.
+BASKETS = {
     "5.0.2": {
-        "aa_briefcase": 0.15,
-        "automation_bench": 0.05,
-        "gdp_pdf": 0.05,
-        "frontier_code": 0.15,
-        "terminal_bench": 0.10,
-        "terminal_bench_science": 0.15,
-        "critpt_hard": 0.10,
-        "omniscience_accuracy": 0.10,
-        "omniscience_non_hallucination": 0.05,
-        "hle_diamond": 0.10,
+        "keys": EVALUATION_KEYS,
+        "official_weights": {
+            "aa_briefcase": 0.15,
+            "automation_bench": 0.05,
+            "gdp_pdf": 0.05,
+            "frontier_code": 0.15,
+            "terminal_bench": 0.10,
+            "terminal_bench_science": 0.15,
+            "critpt_hard": 0.10,
+            "omniscience_accuracy": 0.10,
+            "omniscience_non_hallucination": 0.05,
+            "hle_diamond": 0.10,
+        },
     },
 }
 
-# Веса Personal Index p2 (проценты, сумма 100): программирование 60,
+# Совместимое имя для импортеров и тестов: производное представление реестра.
+OFFICIAL_WEIGHTS_BY_AA_VERSION = {
+    version: basket["official_weights"] for version, basket in BASKETS.items()
+}
+
+# Веса AA Coding Index (проценты, сумма 100): программирование 60,
 # деловые задачи 25, знания и точность 15 (docs/index-math-review.md).
 PERSONAL_WEIGHTS = {
     "frontier_code": 36,
@@ -72,6 +87,10 @@ PERSONAL_WEIGHTS = {
     "terminal_bench_science": 0,
     "critpt_hard": 0,
 }
+
+# Бенчмарки формулы с весом > 0: замороженная запись обязана их покрывать,
+# чтобы итог пересчитывался текущими весами.
+_FORMULA_KEYS = frozenset(k for k, w in PERSONAL_WEIGHTS.items() if w > 0)
 
 # Категории для отображения и ключи сортировки внешнего рейтинга — единый
 # реестр: server.py, export_web.py и mirror.js строят порядки от этих кортежей.
@@ -204,10 +223,34 @@ CATEGORY_DESCRIPTIONS = {
 }
 
 
-# Стек владельца и выбор весов Personal: официальный индекс AA даёт каждой
-# из четырёх категорий по 25%, Personal перевзвешивает те же оценки под
-# задачи владельца. Тексты — для страницы методики (полный) и блока на
-# доске (короткий); соответствие направлений категориям — ручной реестр.
+# Публичное имя индекса: производное от AA, с приоритетом кодинга.
+# Версия в имени всегда совпадает с версией базового индекса AA,
+# к корзине которой привязан снимок (у замороженной записи — её версия).
+INDEX_NAME = "AA Coding Index"
+INDEX_NAME_DESCRIPTION = (
+    "AA Coding Index — взвешенная версия официального Intelligence Index "
+    "Artificial Analysis под профиль разработчика: программирование весит "
+    "60 из 100, деловая работа — 25, знания и точность — 15. Версия в имени "
+    "индекса совпадает с версией базового индекса AA, к корзине которой "
+    "привязан снимок: например, AA Coding Index v5.0.2 построен по корзине "
+    f"и официальным весам Intelligence Index v{EXPECTED_AA_INDEX_VERSION}. "
+    "новую версию индекса, синхронизация останавливается до ручного ревью; "
+    "после принятия новой корзины модели со старыми оценками остаются "
+    "в рейтинге со своей версией в названии."
+)
+FIXED_SCORE_DESCRIPTION = (
+    "Модели, ушедшие из AA, остаются в рейтинге с последним известным "
+    "баллом. Если текущая формула может пересчитать старую модель по её "
+    "сохранённым оценкам, балл пересчитывается наравне со всеми. Если "
+    "нового бенчмарка у старой модели не было, пересчёт невозможен: балл "
+    "фиксируется таким, каким был на момент ухода, и на доске помечается "
+    "знаком «≈» — сравнение с текущими моделями для таких оценок "
+    "приблизительное."
+)
+# Стек владельца и выбор весов: официальный индекс AA даёт каждой из
+# четырёх категорий по 25%, AA Coding Index перевзвешивает те же оценки
+# под задачи владельца. Тексты — для страницы методики (полный) и блока
+# на доске (короткий); соответствие направлений категориям — ручной реестр.
 STACK_DESCRIPTION = (
     "Официальный Intelligence Index Artificial Analysis одинаково взвешивает "
     "четыре категории — по 25%: кодинг, деловую работу, науку и общие знания. "
@@ -218,14 +261,14 @@ STACK_DESCRIPTION = (
     "таблицы ниже: мобильная разработка (Android, Kotlin, Java), веб и "
     "backend (Java, Spring, PostgreSQL), сервисы на Go, настольные "
     "приложения под Windows и служебные инструменты. Веса — зафиксированные "
-    "приоритеты этого профиля (версия p2): они не доказывают, что Personal "
+    "приоритеты этого профиля: они не доказывают, что AA Coding Index "
     "лучше официального индекса вообще, а точнее отражают пропорцию задач "
     "такого стека."
 )
 STACK_SHORT = (
     "Формула перевзвешена под профиль разработчика (Android и Kotlin, "
     "Java и Spring, Go): программирование — 60 из 100, деловая работа — 25, "
-    "знания и точность — 15. Веса p2 — приоритеты этого профиля, а не "
+    "знания и точность — 15. Веса AA Coding Index — приоритеты этого профиля, а не "
     "превосходство над официальным AA «вообще»."
 )
 STACK_DIRECTIONS = (
@@ -327,31 +370,66 @@ def _clip(value: float, low: float = 0.0, high: float = 100.0) -> float:
     return max(low, min(high, value))
 
 
-def official_weights(aa_version: str | None) -> dict | None:
-    """Официальные веса версии AA или None, если версия не в карте."""
+def _basket(aa_version: str | None) -> dict | None:
+    """Корзина версии AA или None, если версии нет в реестре."""
     if aa_version is None:
         return None
-    return OFFICIAL_WEIGHTS_BY_AA_VERSION.get(str(aa_version))
+    return BASKETS.get(str(aa_version))
+
+
+def basket_keys(aa_version: str | None) -> tuple | None:
+    """Ключи корзины версии AA или None, если версии нет в реестре."""
+    basket = _basket(aa_version)
+    return basket["keys"] if basket else None
+
+
+def official_weights(aa_version: str | None) -> dict | None:
+    """Официальные веса корзины версии AA или None, если версии нет в реестре."""
+    basket = _basket(aa_version)
+    return basket["official_weights"] if basket else None
+
+
+def weights_fingerprint() -> str:
+    """Автоматический отпечаток чисел формулы: веса Personal, пропорция
+    blended-цены, отображение бенчмарк→категория и корзины (ключи и
+    официальные веса). Меняется сам при смене любого из чисел;
+    описательные тексты в отпечаток не входят."""
+    payload = {
+        "personal_weights": PERSONAL_WEIGHTS,
+        "price_blend_weights": PRICE_BLEND_WEIGHTS,
+        "categories": {cat: list(keys) for cat, keys in CATEGORY_GROUPS.items()},
+        "baskets": {
+            version: {
+                "keys": list(basket["keys"]),
+                "official_weights": basket["official_weights"],
+            }
+            for version, basket in BASKETS.items()
+        },
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return digest_bytes(raw)
 
 
 def briefcase_norm_unclipped(aa_index: float, evaluations: dict, aa_version: str | None) -> float:
     """Residual-нормировка AA-Briefcase без клемпа (canary для sync)."""
-    weights = official_weights(aa_version)
-    if weights is None:
+    basket = _basket(aa_version)
+    if basket is None:
         raise ValueError(f"неизвестная версия AA: {aa_version}")
+    weights = basket["official_weights"]
     others = sum(
         weights[k] * float(evaluations[k])
-        for k in EVALUATION_KEYS
+        for k in basket["keys"]
         if k != "aa_briefcase"
     )
     return (float(aa_index) - others) / weights["aa_briefcase"]
 
 
 def briefcase_is_out_of_range(evaluations, aa_index, aa_version) -> bool:
-    """Восстановленный Briefcase вне шкалы 0–100 (флаг p2) или False при null-полях."""
-    if aa_index is None or official_weights(aa_version) is None:
+    """Восстановленный Briefcase вне шкалы 0–100 или False при null-полях."""
+    basket = _basket(aa_version)
+    if aa_index is None or basket is None:
         return False
-    if any(evaluations.get(k) is None for k in EVALUATION_KEYS):
+    if any(evaluations.get(k) is None for k in basket["keys"]):
         return False
     raw = briefcase_norm_unclipped(aa_index, evaluations, aa_version)
     return not (0.0 <= raw <= 100.0)
@@ -362,14 +440,21 @@ def briefcase_norm(aa_index: float, evaluations: dict, aa_version: str | None) -
     return _clip(briefcase_norm_unclipped(aa_index, evaluations, aa_version))
 
 
-def validate_evaluations(evaluations: dict, aa_index) -> list[str]:
-    """Проблемы вектора подоценок; пустой список = валиден."""
+def validate_evaluations(evaluations: dict, aa_index, aa_version: str | None = None) -> list[str]:
+    """Проблемы вектора подоценок по корзине версии записи; пустой список = валиден.
+
+    Без версии — корзина закреплённой версии (совместимость старых вызовов);
+    версия вне реестра корзин — проблема с её именем."""
+    keys = basket_keys(aa_version or EXPECTED_AA_INDEX_VERSION)
+    if keys is None:
+        return [f"неизвестная версия AA: {aa_version}"]
+    percent_keys = _percent_keys(keys)
     problems: list[str] = []
-    for key in sorted(set(evaluations) - set(EVALUATION_KEYS)):
+    for key in sorted(set(evaluations) - set(keys)):
         problems.append(f"неожиданная подоценка {key}")
     if aa_index is None or not (0 <= float(aa_index) <= 100):
         problems.append(f"aa_index вне 0..100: {aa_index!r}")
-    for key in EVALUATION_KEYS:
+    for key in keys:
         if key not in evaluations or evaluations[key] is None:
             problems.append(f"отсутствует подоценка {key}")
             continue
@@ -381,9 +466,16 @@ def validate_evaluations(evaluations: dict, aa_index) -> list[str]:
         if key == "aa_briefcase":
             if value <= 0:
                 problems.append(f"aa_briefcase (Elo) должен быть > 0: {value}")
-        elif key in PERCENT_KEYS and not (0 <= value <= 100):
+        elif key in percent_keys and not (0 <= value <= 100):
             problems.append(f"подоценка {key} вне 0..100: {value}")
     return problems
+
+
+def _number_or_none(value) -> float | None:
+    """Число как float; bool и нечисла — None (единый числовой страж)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
 
 
 def normalized_pricing(pricing) -> dict | None:
@@ -397,13 +489,8 @@ def normalized_pricing(pricing) -> dict | None:
     if not isinstance(pricing, dict):
         return None
 
-    def _number(value):
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            return None
-        return float(value)
-
-    input_price = _number(pricing.get("input"))
-    output_price = _number(pricing.get("output"))
+    input_price = _number_or_none(pricing.get("input"))
+    output_price = _number_or_none(pricing.get("output"))
     if input_price is None or output_price is None:
         return None
     if input_price < 0 or output_price < 0:
@@ -412,7 +499,7 @@ def normalized_pricing(pricing) -> dict | None:
     if discount_raw is None:
         discount = None
     else:
-        discount = _number(discount_raw)
+        discount = _number_or_none(discount_raw)
         if discount is None or not (0 <= discount <= 100):
             return None
     return {
@@ -491,28 +578,72 @@ def price_example_rows() -> list[dict]:
     return rows
 
 
-def personal_and_categories(evaluations: dict, aa_index, aa_version: str | None):
-    """(personal, categories, briefcase_norm) или (None, null-категории, None).
+def _weighted_average(values: dict, keys) -> float | None:
+    """Взвешенное среднее по весам Personal для доступных ключей; None без них."""
+    avail = [k for k in keys if k in values]
+    total_w = sum(PERSONAL_WEIGHTS.get(k, 0) for k in avail)
+    if not avail or total_w <= 0:
+        return None
+    return sum(PERSONAL_WEIGHTS.get(k, 0) * values[k] for k in avail) / total_w
 
-    Любая отсутствующая подоценка или версия AA вне карты весов ->
-    null без импутации. Версия обязательна: веса residual берутся
-    по версии именно этой записи.
-    """
+
+def _personal_calc(evaluations: dict, aa_index, aa_version: str | None, frozen: bool = False):
+    """(personal, categories, briefcase_norm, briefcase_out_of_range).
+
+    Один проход residual: неклемпнутое значение даёт и нормировку, и флаг
+    выхода за шкалу. Правила — как у публичного personal_and_categories ниже."""
     null_cats = {key: None for key in CATEGORY_KEYS}
-    if (
-        aa_index is None
-        or official_weights(aa_version) is None
-        or any(evaluations.get(k) is None for k in EVALUATION_KEYS)
-    ):
-        return None, null_cats, None
-    ev = {k: float(evaluations[k]) for k in EVALUATION_KEYS}
-    bnorm = briefcase_norm(aa_index, ev, aa_version)
-    ev["aa_briefcase"] = bnorm
-    personal = sum(PERSONAL_WEIGHTS[k] * ev[k] for k in EVALUATION_KEYS) / 100.0
-    categories = {}
-    for cat, keys in CATEGORY_GROUPS.items():
-        total = sum(PERSONAL_WEIGHTS[k] for k in keys)
-        categories[cat] = sum(PERSONAL_WEIGHTS[k] * ev[k] for k in keys) / total
+    basket = _basket(aa_version)
+    if aa_index is None or basket is None:
+        return None, null_cats, None, False
+    keys = basket["keys"]
+    present = {
+        k: float(evaluations[k])
+        for k in keys
+        if evaluations.get(k) is not None
+    }
+    full = len(present) == len(keys)
+    bnorm = None
+    b_out = False
+    if full and "aa_briefcase" in present:
+        raw = briefcase_norm_unclipped(aa_index, present, aa_version)
+        b_out = not (0.0 <= raw <= 100.0)
+        bnorm = _clip(raw)
+    if bnorm is not None:
+        present["aa_briefcase"] = bnorm
+    else:
+        # Residual невозможен: сырой Elo в категории не подмешиваем.
+        present.pop("aa_briefcase", None)
+    categories = {
+        cat: _weighted_average(present, cat_keys)
+        for cat, cat_keys in CATEGORY_GROUPS.items()
+    }
+    if not full:
+        return None, categories, None, b_out
+    if frozen and not _FORMULA_KEYS.issubset(set(keys)):
+        return None, categories, None, b_out
+    if bnorm is None:
+        return None, categories, None, b_out
+    personal = _weighted_average(present, keys)
+    if personal is None:
+        return None, categories, None, b_out
+    return personal, categories, bnorm, b_out
+
+
+def personal_and_categories(evaluations: dict, aa_index, aa_version: str | None, frozen: bool = False):
+    """(personal, categories, briefcase_norm) или (None, категории, None).
+
+    Расчёт идёт по корзине версии записи: веса привязаны к тождеству
+    бенчмарка, отсутствующий в корзине бенчмарк в расчёт не входит,
+    веса нормируются на присутствующие. Категории считаются независимо
+    по доступным ключам своих групп. Для замороженной записи итог
+    возможен, только когда её корзина покрывает все бенчмарки формулы
+    с весом больше 0; иначе итог None (секция подставит зафиксированное
+    значение), категории при этом могут быть числовыми. Residual
+    требует полного вектора корзины. Импутации нет."""
+    personal, categories, bnorm, _b_out = _personal_calc(
+        evaluations, aa_index, aa_version, frozen=frozen
+    )
     return personal, categories, bnorm
 
 
@@ -685,12 +816,12 @@ def snapshot_entry_for(model_id: str, snapshot: dict | None) -> dict:
 
 
 def section_meta(section: dict) -> dict:
-    """Метаданные происхождения внешнего рейтинга для шаблонов."""
+    """Публичные метаданные снимка для шаблонов и экспортов:
+    только fetched_at и версия AA (служебный отпечаток весов остаётся
+    внутри секции индекса)."""
     return {
         "fetched_at": section.get("fetched_at"),
-        "personal_index_version": section.get("personal_index_version"),
         "aa_index_version": section.get("aa_index_version"),
-        "price_blend_version": section.get("price_blend_version"),
     }
 
 
@@ -705,6 +836,7 @@ def _null_entry() -> dict:
         "price": None,
         "pricing": None,
         "frozen": False,
+        "personal_fixed": False,
         "last_seen_at": None,
         "aa_index_version": None,
     }
@@ -714,7 +846,7 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
     """Секция `external` для index.json. Без сети и без падений:
     отсутствующий снапшот даёт null-значения моделей."""
     section = {
-        "personal_index_version": PERSONAL_INDEX_VERSION,
+        "weights_fingerprint": weights_fingerprint(),
         "aa_index_version": None,
         "price_blend_version": PRICE_BLEND_VERSION,
         "fetched_at": None,
@@ -733,14 +865,16 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
             continue
         evaluations = entry.get("evaluations", {})
         entry_version = record_aa_version(entry, section["aa_index_version"])
-        personal, categories, bnorm = personal_and_categories(
-            evaluations, entry.get("aa_index"), entry_version
+        is_frozen = bool(entry.get("frozen"))
+        personal, categories, bnorm, b_out = _personal_calc(
+            evaluations, entry.get("aa_index"), entry_version, frozen=is_frozen
         )
-        # Флаг ненадёжности: восстановленный Briefcase за шкалой 0–100 —
-        # UI показывает пометку вместо трактовки клемпа как оценки (p2).
-        b_out = briefcase_is_out_of_range(
-            evaluations, entry.get("aa_index"), entry_version
-        )
+        personal_fixed = False
+        if personal is None and is_frozen:
+            fixed_value = _number_or_none(entry.get("frozen_personal"))
+            if fixed_value is not None:
+                personal = fixed_value
+                personal_fixed = True
         section["models"][mid] = {
             "personal": personal,
             "categories": categories,
@@ -750,7 +884,8 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
             "briefcase_out_of_range": b_out,
             "price": blended_price(entry.get("pricing")),
             "pricing": normalized_pricing(entry.get("pricing")),
-            "frozen": bool(entry.get("frozen")),
+            "frozen": is_frozen,
+            "personal_fixed": personal_fixed,
             "last_seen_at": entry.get("last_seen_at"),
             "aa_index_version": entry_version,
         }
