@@ -17,11 +17,11 @@ def format_external_score(value) -> str:
 
 
 def format_price(value) -> str:
-    """Blended-цена $/1M: ≥$1 — 2 знака, <$1 — 3 знака, null — «нет данных AA»."""
+    """Blended-цена $/1M: всегда 2 знака, минимум $0.01, null — «нет данных AA»."""
     if value is None:
         return "нет данных AA"
-    price = float(value)
-    return f"${price:.2f}" if price >= 1 else f"${price:.3f}"
+    price = max(float(value), 0.01)
+    return f"${price:.2f}"
 
 
 def format_score_pct(value) -> str:

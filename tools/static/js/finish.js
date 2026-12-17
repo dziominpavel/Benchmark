@@ -218,7 +218,7 @@
           view.y0 < homeView.y0 - 1e-9 || view.y1 > homeView.y1 + 1e-9;
       }
       function fmtPrice(v) { /* те же правила, что у format_price в render_helpers.py */
-        return v >= 1 ? "$" + v.toFixed(2) : "$" + v.toFixed(3);
+        return "$" + Math.max(v, 0.01).toFixed(2);
       }
       function niceStep(span, target) {
         var raw = span / target;

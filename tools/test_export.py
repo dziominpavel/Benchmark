@@ -774,6 +774,8 @@ def test_export_aa_charts_mirror():
             assert "showTip" in js and "data-scatter-tip" in js
             assert '"wheel"' in js and "pointerdown" in js, "навигация scatter в JS слепка есть"
             assert "dataset.frontier" in js, "Pareto-бейдж в JS слепка есть"
+            assert "Math.max(v, 0.01).toFixed(2)" in js, "цены scatter: минимум $0.01, два знака"
+            assert "toFixed(3)" not in js, "зеркало: три знака цены убраны"
             assert "data-scatter-controls" in index and "data-scatter-hint" in index
             assert "Ctrl/Cmd + колесо или щипок — масштаб" in index, "зеркало: подсказка называет модификатор зума колесом"
             assert "ctrlKey" in js and "metaKey" in js, "зеркало: зум колесом только с модификатором"

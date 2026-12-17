@@ -1224,6 +1224,10 @@ def test_compare_icon_button():
 
 def test_rating_price_column_and_sort():
     """Blended-цена: колонка «Цена», дефолт asc, null последней, места целы."""
+    assert render_helpers.format_price(0.1842) == "$0.18", "цена < $1 — два знака"
+    assert render_helpers.format_price(0.004) == "$0.01", "минимум $0.01"
+    assert render_helpers.format_price(0) == "$0.01", "минимум $0.01"
+    assert render_helpers.format_price(None) == "нет данных AA"
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
@@ -1266,7 +1270,7 @@ def test_rating_price_column_and_sort():
                     {"input": 0.3, "output": 1.2, "cache_discount": 98})
         html = client.get("/?sort=price").get_data(as_text=True)
         rows = _rating_rows(html)
-        assert "model/beta" in rows[0] and "$0.184" in rows[0]
+        assert "model/beta" in rows[0] and "$0.18" in rows[0] and "$0.184" not in rows[0]
         assert 'data-rank="2"' in rows[0], "место beta не пересчитывается от цены"
         assert "model/alpha" in rows[1] and 'data-rank="1"' in rows[1]
         assert "$7.70" in rows[1]
