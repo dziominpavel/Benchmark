@@ -1,7 +1,7 @@
 {
   "version": 3,
   "updated": "2026-12-18",
-  "external_digest": "692d41e0b066a56e38ab8dbd5b89aabba3496ed714a79d03d80833a003e0c0b4",
+  "external_digest": "6e1637a08e25a0aba16386e59c1e908fac4ec52eb7100471fedd4644f0f29981",
   "models": {
     "a-x-k2": {
       "name": "A.X-K2",
@@ -323,6 +323,10 @@
       "name": "Muse Glimmer",
       "added": "2026-12-13"
     },
+    "muse-glimmer-1-5": {
+      "name": "Muse Glimmer 1.5",
+      "added": "2026-12-18"
+    },
     "muse-spark-1-3": {
       "name": "Muse Spark 1.3",
       "added": "2026-12-13"
@@ -428,7 +432,7 @@
     "weights_fingerprint": "f56af18955719c83456bfd51ab26876bdd3259877f7502ab9e525bd73fd67fbb",
     "aa_index_version": "5.1",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-18T20:38:02.886021+00:00",
+    "fetched_at": "2026-12-18T21:36:05.985752+00:00",
     "models": {
       "a-x-k2": {
         "personal": 9.508833333333333,
@@ -882,8 +886,8 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 330.244679721463,
+        "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
       },
@@ -2783,10 +2787,10 @@
         "aa_index_version": "5.1"
       },
       "muse-glimmer": {
-        "personal": 4.8095,
+        "personal": 5.2795000000000005,
         "categories": {
           "coding": 0.9800000000000001,
-          "knowledge": 4.72,
+          "knowledge": 6.6,
           "general": 20.276666666666664
         },
         "aa_index": 6,
@@ -2794,22 +2798,51 @@
         "briefcase_norm": 0.0,
         "briefcase_out_of_range": true,
         "price": 0.20729999999999998,
+        "task_price": 0.17,
+        "task_input_tokens": 2590000,
+        "task_output_tokens": 28300,
+        "task_cost_effort": "high",
+        "pricing": {
+          "input": 0.3,
+          "output": 1.2,
+          "cache_discount": 87.0,
+          "cost_per_task": 0.17,
+          "input_tokens_per_task": 2590000,
+          "output_tokens_per_task": 28300,
+          "task_cost_effort": "high"
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": 268.055048710787,
+        "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
+      },
+      "muse-glimmer-1-5": {
+        "personal": 38.397666666666666,
+        "categories": {
+          "coding": 29.639999999999997,
+          "knowledge": 51.842666666666666,
+          "general": 51.019999999999996
+        },
+        "aa_index": 31,
+        "effort_used": "xhigh",
+        "briefcase_norm": 52.70666666666666,
+        "briefcase_out_of_range": false,
+        "price": null,
         "task_price": null,
         "task_input_tokens": null,
         "task_output_tokens": null,
         "task_cost_effort": null,
-        "pricing": {
-          "input": 0.3,
-          "output": 1.2,
-          "cache_discount": 87.0
-        },
-        "frozen": true,
+        "pricing": null,
+        "frozen": false,
         "personal_fixed": false,
-        "display_fixed": true,
-        "progress_index": 268.055048710787,
-        "progress_index_version": "1",
-        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-        "aa_index_version": "5.0.2"
+        "display_fixed": false,
+        "progress_index": null,
+        "progress_index_version": null,
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
       },
       "muse-spark-1-3": {
         "personal": 38.55733333333333,

@@ -244,6 +244,9 @@ models:
   - id: muse-glimmer
     name: Muse Glimmer
     added: 2026-12-13
+  - id: muse-glimmer-1-5
+    name: Muse Glimmer 1.5
+    added: 2026-12-18
   - id: muse-spark-1-3
     name: Muse Spark 1.3
     added: 2026-12-13
