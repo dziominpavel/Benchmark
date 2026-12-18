@@ -701,7 +701,7 @@ def test_export_compare_icon():
                 assert "</td>" not in window[actions_pos:], (
                     "слепок: кнопка не внутри ячейки действий"
                 )
-                price_pos = window.rfind(">Цена</span>")
+                price_pos = window.rfind(">$" + "/task AA</span>")
                 assert price_pos != -1 and price_pos < actions_pos, (
                     "слепок: ячейка действий не идёт после ячейки цены"
                 )
@@ -732,7 +732,8 @@ def test_export_price_column_and_island():
     with _temp_storage() as paths:
         snap = json.loads(_snapshot_fixture())
         snap["models"]["alpha"]["pricing"] = {
-            "input": 2.0, "output": 10.0, "cache_discount": 95}
+            "input": 2.0, "output": 10.0, "cache_discount": 95,
+            "cost_per_task": 12.25}
         _write(paths["snapshot"], json.dumps(snap, ensure_ascii=False))
         data_cache.clear()
         with tempfile.TemporaryDirectory(prefix="bench_mirror_price_") as out:
@@ -746,10 +747,14 @@ def test_export_price_column_and_island():
             assert abs(island["alpha"]["x"]["pr"] - 1.47) < 1e-9
             assert island["beta"]["x"]["pr"] is None
             assert island["gamma"]["x"]["pr"] is None
+            assert island["alpha"]["x"]["tp"] == 12.25
+            assert island["beta"]["x"]["tp"] is None
             meta = _island_of(index, "mirror-meta")
             assert meta["ext_keys"]["price"] == "pr"
+            assert meta["ext_keys"]["taskprice"] == "tp"
             assert meta["ext_keys"]["personal"] == "p"
             assert meta["sort_defaults"]["price"] == "asc"
+            assert meta["sort_defaults"]["taskprice"] == "asc"
             assert meta["sort_defaults"]["personal"] == "desc"
             assert meta["fetched_at"] and meta["aa_index_version"] == "5.0.2"
             assert "personal_index_version" not in meta
@@ -957,7 +962,9 @@ def test_client_settings_mirror():
             assert "benchmark:prefs:v1" in prefs_js, \
                 "client-prefs.js: нет стабильного ключа хранилища"
             assert "BenchmarkPrefs" in prefs_js
-            for marker in ("getFavorites", "setFavorites", "toggleFavorites", "LIST_KEYS"):
+            for marker in ("getFavorites", "setFavorites", "toggleFavorites", "LIST_KEYS",
+                           "getDisplay", "setDisplay", "show_price_1m",
+                           "show_price_task", "scatter_axis"):
                 assert marker in prefs_js, f"client-prefs.js: нет маркера {marker}"
 
             script = (root / "static" / "js" / "mirror.js").read_text(
@@ -966,7 +973,9 @@ def test_client_settings_mirror():
                            "data-settings-toggle", "renderHiddenPanel",
                            "BenchmarkPrefs", "favoriteIds", "data-favorite",
                            "is-favorite", "applyFavoriteStates",
-                           "showHideToast", "data-hide-toast-undo"):
+                           "showHideToast", "data-hide-toast-undo",
+                           "data-price-col-toggle", "applyPriceVisibility",
+                           "saveDisplay", "showPrice1m", "showPriceTask"):
                 assert marker in script, f"mirror.js: нет маркера {marker}"
 
             css = (root / "static" / "css" / "console.css").read_text(
@@ -992,6 +1001,10 @@ def test_client_settings_mirror():
                 "зеркало: нет призрачных действий строки и подсказок"
             assert ".hide-toast" in css and ".hide-toast[hidden]" in css, \
                 "зеркало: нет стилей тоста скрытия"
+            assert '[data-show-price-task="0"] [data-col="pricetask"]' in css, \
+                "зеркало: нет правила скрытия колонки цены за задачу"
+            assert 'td.num-cell:nth-child(8)' in css, \
+                "зеркало: нет мобильного размещения второй цены"
     print("client settings mirror: OK")
 
 

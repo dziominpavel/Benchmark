@@ -667,6 +667,10 @@ tbody tr:hover { background: var(--surface-2); }
 .personal-col { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
 .num-cell { font-variant-numeric: tabular-nums; }
+/* видимость ценовых колонок — настройка посетителя витрины (атрибуты ставит mirror.js);
+   без атрибутов (консоль, нет JS) показаны обе */
+.rating-card[data-show-price1m="0"] [data-col="price1m"],
+.rating-card[data-show-price-task="0"] [data-col="pricetask"] { display: none !important; }
 .personal-cell { font-variant-numeric: tabular-nums; }
 .num-cell, .personal-cell { text-align: right; }
 .rating-card th { white-space: normal; }
@@ -1224,7 +1228,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .aa-tip-row b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .aa-tip-lab { display: inline-flex; align-items: center; gap: 6px; }
 .aa-tip-lab i { width: 8px; height: 8px; border-radius: 50%; background: var(--lab, var(--lab-other)); display: inline-block; flex: 0 0 auto; }
-.aa-tip-frozen { color: var(--muted); font-size: 11.5px; margin-top: 5px; }
+.aa-tip-frozen, .aa-tip-task { color: var(--muted); font-size: 11.5px; margin-top: 5px; }
 .aa-tip-frontier { color: var(--accent-strong); font-size: 11.5px; font-weight: 650; margin-top: 5px; }
 .aa-tip-favorite { color: var(--chart-favorite); font-size: 11.5px; font-weight: 650; margin-top: 5px; }
 [data-scatter-figure]:has(.aa-scatter-svg [data-finish-id]:hover) .scatter-dot { opacity: .45; }
@@ -1397,6 +1401,8 @@ tr.is-favorite .edit-link { font-weight: 700; }
 /* авторский display перебивает UA-правило [hidden] */
 .client-settings-panel[hidden] { display: none !important; }
 .client-settings-label { font-weight: 600; }
+.client-settings-check { display: flex; align-items: center; gap: var(--sp-2); min-height: 32px; cursor: pointer; }
+.client-settings-check input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--accent-strong); }
 .client-settings-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .client-settings-item { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .client-settings-name { min-width: 0; overflow-wrap: anywhere; }
@@ -1520,8 +1526,13 @@ tr.is-reference td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   .rating-card td.num-cell:nth-child(5) { grid-column: 2; }
   .rating-card td.num-cell:nth-child(6) { grid-column: 3; }
   .rating-card td.num-cell:nth-child(7) { grid-column: 4; white-space: normal; overflow-wrap: anywhere; }
-  /* действия строки — нижняя полоса карточки с текстовыми подписями */
-  .rating-card td.row-actions { grid-column: 1 / -1; grid-row: 3; display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding: 8px 0 0; }
+  .rating-card td.num-cell:nth-child(8) { grid-column: 4; grid-row: 3; white-space: normal; overflow-wrap: anywhere; }
+  /* действия строки — нижняя полоса карточки с текстовыми подписями;
+     строка 4 — пока в строке 3 живёт вторая цена; варианты ниже двигают её вверх */
+  .rating-card td.row-actions { grid-column: 1 / -1; grid-row: 4; display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding: 8px 0 0; }
+  .rating-card[data-show-price-task="0"] td.row-actions { grid-row: 3; }
+  .rating-card[data-show-price1m="0"][data-show-price-task="1"] td.num-cell:nth-child(8) { grid-row: 2; }
+  .rating-card[data-show-price1m="0"][data-show-price-task="1"] td.row-actions { grid-row: 3; }
   .rating-card td.row-actions .row-action-btn { width: auto; flex: 0 0 auto; padding: 0 10px; }
   .rating-card td.row-actions .compare-btn { opacity: 1; }
   .rating-card .row-action-label { display: inline; font-size: 12px; }

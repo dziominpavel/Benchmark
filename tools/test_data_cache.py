@@ -536,6 +536,9 @@ def test_routes_smoke():
             "HLE-Diamond внутри General",
             "Вес 0 — не значит «не влияет совсем»",
             "Цена: blended за 1M токенов",
+            "Цена за задачу AA",
+            "не цена вашей конкретной задачи",
+            "доля кэш-хитов входного контекста около",
             "DeepSeek V4.1 Flash 1017",
             "blended $0.1842 за 1M",
             "blended $1.4700 за 1M",
@@ -1264,7 +1267,7 @@ def test_compare_icon_button():
             assert "</td>" not in window[actions_pos:], (
                 "кнопка сравнения не внутри ячейки действий"
             )
-            price_pos = window.rfind(">Цена</span>")
+            price_pos = window.rfind(">$" + "/task AA</span>")
             assert price_pos != -1 and price_pos < actions_pos, (
                 "ячейка действий не идёт после ячейки цены"
             )
@@ -1345,6 +1348,32 @@ def test_rating_price_column_and_sort():
         # Дефолт доски без параметров — по-прежнему итоговый балл: alpha первой
         html = client.get("/").get_data(as_text=True)
         assert "model/alpha" in _rating_rows(html)[0]
+
+        # Цена за задачу AA: колонка, дефолт asc, null последней в desc тоже
+        set_pricing(
+            {"input": 2.0, "output": 10.0, "cache_discount": 95,
+             "cost_per_task": 12.25, "input_tokens_per_task": 60900000,
+             "output_tokens_per_task": 347000, "task_cost_effort": "max"},
+            {"input": 0.3, "output": 1.2, "cache_discount": 98,
+             "cost_per_task": 0.41},
+        )
+        html = client.get("/?sort=taskprice").get_data(as_text=True)
+        assert 'data-sort-col="taskprice" aria-sort="ascending"' in html
+        assert 'value="taskprice:asc"' in html, "compact select без опции цены за задачу"
+        rows = _rating_rows(html)
+        assert "model/beta" in rows[0] and "$0.41" in rows[0], "taskprice без dir — возрастание"
+        assert "model/alpha" in rows[1] and "$12.25" in rows[1]
+        assert 'href="/?sort=taskprice&amp;dir=desc"' in html
+
+        set_pricing(
+            {"input": 2.0, "output": 10.0, "cache_discount": 95,
+             "cost_per_task": 12.25},
+            {"input": 0.3, "output": 1.2, "cache_discount": 98},
+        )
+        html = client.get("/?sort=taskprice&dir=desc").get_data(as_text=True)
+        rows = _rating_rows(html)
+        assert "model/alpha" in rows[0], "desc по цене за задачу: alpha первой"
+        assert "model/beta" in rows[-1], "desc: null цены за задачу последней"
     print("rating price column and sort: OK")
 
 
@@ -1433,6 +1462,12 @@ def test_aa_style_charts_context():
         row("d", "Delta Dom", 4, 40.0, price=20.0),
         row("e", "Epsilon NoPrice", 5, 55.0),
     ]
+    priced[0].update(
+        ext_task_price=0.41, ext_task_input_tokens=3400000,
+        ext_task_output_tokens=44000, ext_task_cost_effort="max")
+    priced[1].update(
+        ext_task_price=12.25, ext_task_cost_effort="max",
+        ext_effort_used="headline")
     scatter = server.scatter_context(priced)
     assert scatter is not None
     assert scatter["count"] == 4, "модель без цены не попадает в scatter"
@@ -1455,6 +1490,16 @@ def test_aa_style_charts_context():
     assert 'data-lim-x-lo="-2"' in scatter["svg"] and 'data-lim-x-hi="1.301' in scatter["svg"]
     assert 'data-lim-y-max="100"' in scatter["svg"]
     assert 'data-med-price="5.5"' in scatter["svg"] and 'data-med-score="45.0"' in scatter["svg"]
+    assert scatter["task_count"] == 2, "task-подвыборка: только модели с task_price > 0"
+    assert 'data-task-count="2"' in scatter["svg"] and 'data-pool-count="4"' in scatter["svg"]
+    assert 'data-task-x-lo="-1"' in scatter["svg"] and 'data-task-x-hi="2"' in scatter["svg"]
+    assert 'data-task-lim-x-lo="-2"' in scatter["svg"] and 'data-task-lim-x-hi="2.0"' in scatter["svg"]
+    assert 'data-task-med-price="6.33"' in scatter["svg"] and 'data-task-med-score="40.0"' in scatter["svg"]
+    assert 'data-task-cost-value="0.41"' in scatter["svg"] and 'data-task-cost="$0.41"' in scatter["svg"]
+    assert 'data-task-tokens="вход 3.4M · выход 44k"' in scatter["svg"]
+    assert 'data-task-effort-mismatch="1"' in scatter["svg"]
+    assert 'data-task-effort-used="headline"' in scatter["svg"]
+    assert 'data-axis-title-task="Стоимость задачи AA' in scatter["svg"]
     assert 'class="scatter-bg"' in scatter["svg"] and 'class="scatter-grid-layer"' in scatter["svg"]
     assert 'id="scatter-clip"' in scatter["svg"] and 'clip-path="url(#scatter-clip)"' in scatter["svg"]
     assert 'class="scatter-ticks-layer"' in scatter["svg"], "подписи тиков вне клипа плато"

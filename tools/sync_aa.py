@@ -42,9 +42,9 @@ from external_rating import (  # noqa: E402
     HISTORY_PATH,
     PRICE_BLEND_VERSION,
     SNAPSHOT_PATH,
+    _blended_from_normalized,
     _number_or_none,
     append_history_if_changed,
-    blended_price,
     briefcase_norm_unclipped,
     file_sha256,
     load_history_last_seen,
@@ -128,10 +128,31 @@ PRINTED_BLENDED_RE = re.compile(
     rf"blended rate \((\d+):(\d+):(\d+) cache hit/input/output ratio\), "
     rf"this is \${_PRICE_NUM}{_EFFORT_ANNOTATION} per 1M tokens"
 )
+# Цена задачи Intelligence Index и токены на задачу — те же подписанные
+# фразы карточки сводки/FAQ («Unknown …» у неизмеренных моделей — норма).
+_TOKENS_NUM = r"([\d][\d,]*(?:\.\d+)?)\s*([kMB])?"
+COST_PER_TASK_RE = re.compile(
+    rf"costs \${_PRICE_NUM} per task to evaluate (.+?) on the Intelligence Index"
+)
+INPUT_TOKENS_PER_TASK_RE = re.compile(rf"Input tokens per task\s+{_TOKENS_NUM}\b")
+OUTPUT_TOKENS_PER_TASK_RE = re.compile(
+    rf"{_TOKENS_NUM}\s+Output tokens per Intelligence Index task"
+)
+OUTPUT_TOKENS_GENERATED_RE = re.compile(
+    rf"generated\s+{_TOKENS_NUM}\s+output tokens per task", re.I
+)
+_EFFORT_PAREN_RE = re.compile(r"\(([^)]+)\)\s*$")
 
 
 def _price_float(text: str) -> float:
     return float(text.replace(",", ""))
+
+
+def _scaled_int(num_text: str, suffix: str | None) -> int:
+    scaled = _price_float(num_text) * {
+        "k": 1e3, "m": 1e6, "b": 1e9,
+    }.get((suffix or "").lower(), 1.0)
+    return round(scaled)
 
 
 def parse_pricing(text: str) -> dict | None:
@@ -140,16 +161,34 @@ def parse_pricing(text: str) -> dict | None:
     Вход/выход — FAQ-фраза провайдера по умолчанию, скидка кэша — карточка
     сводки (нет фразы → `cache_discount=None`). Невалидный диапазон →
     None (нормализация external_rating); вызывающий решает про WARNING.
+    Поля цены задачи (`cost_per_task`, токены, effort) добавляются только
+    когда страница их печатает; `Unknown` у AA — поле отсутствует.
     """
     m = INPUT_OUTPUT_PRICE_RE.search(text)
     if not m:
         return None
     discount = CACHE_DISCOUNT_RE.search(text)
-    return normalized_pricing({
+    raw = {
         "input": _price_float(m.group(1)),
         "output": _price_float(m.group(2)),
         "cache_discount": _price_float(discount.group(1)) if discount else None,
-    })
+    }
+    cost = COST_PER_TASK_RE.search(text)
+    if cost:
+        raw["cost_per_task"] = _price_float(cost.group(1))
+        paren = _EFFORT_PAREN_RE.search(cost.group(2).strip())
+        if paren:
+            raw["task_cost_effort"] = paren.group(1)
+    in_tokens = INPUT_TOKENS_PER_TASK_RE.search(text)
+    if in_tokens:
+        raw["input_tokens_per_task"] = _scaled_int(
+            in_tokens.group(1), in_tokens.group(2))
+    out_tokens = OUTPUT_TOKENS_PER_TASK_RE.search(text) or \
+        OUTPUT_TOKENS_GENERATED_RE.search(text)
+    if out_tokens:
+        raw["output_tokens_per_task"] = _scaled_int(
+            out_tokens.group(1), out_tokens.group(2))
+    return normalized_pricing(raw)
 
 
 def parse_printed_blended(text: str) -> tuple[str, float] | None:
@@ -161,32 +200,42 @@ def parse_printed_blended(text: str) -> tuple[str, float] | None:
     return ratio, _price_float(m.group(4))
 
 
-def price_canary_warnings(slug: str, pricing, text: str) -> list[str]:
+def price_canary_warnings(slug: str, pricing, text: str, effort_used=None) -> list[str]:
     """Сверка вычисленного blended с напечатанным AA (canary дрейфа формата).
 
     Пустой список — всё сошлось (или сравнивать не с чем: нет сырого pricing
     либо AA не напечатал blended). Допуск — округление входных цен со страницы
     до цента и процента скидки: max(0.006, 2% от напечатанного). Чужая
-    пропорция → WARNING по slug; sync не останавливает.
+    пропорция → WARNING по slug; sync не останавливает. Сюда же — WARNING при
+    несовпадении effort оценки задачи с effort_used записи.
     """
     norm = normalized_pricing(pricing)
-    printed = parse_printed_blended(text)
-    if norm is None or printed is None:
+    if norm is None:
         return []
-    ratio, printed_value = printed
-    if ratio != PRICE_BLEND_VERSION:
-        return [
-            f"WARNING {slug}: пропорция blended у AA {ratio} "
-            f"!= закреплённой {PRICE_BLEND_VERSION}"
-        ]
-    computed = blended_price(norm)
-    tolerance = max(0.006, 0.02 * printed_value)
-    if computed is not None and abs(computed - printed_value) > tolerance:
-        return [
-            f"WARNING {slug}: вычисленный blended {computed:.4f} "
-            f"расходится с напечатанным AA {printed_value}"
-        ]
-    return []
+    warnings: list[str] = []
+    printed = parse_printed_blended(text)
+    if printed is not None:
+        ratio, printed_value = printed
+        if ratio != PRICE_BLEND_VERSION:
+            warnings.append(
+                f"WARNING {slug}: пропорция blended у AA {ratio} "
+                f"!= закреплённой {PRICE_BLEND_VERSION}"
+            )
+        else:
+            computed = _blended_from_normalized(norm)
+            tolerance = max(0.006, 0.02 * printed_value)
+            if computed is not None and abs(computed - printed_value) > tolerance:
+                warnings.append(
+                    f"WARNING {slug}: вычисленный blended {computed:.4f} "
+                    f"расходится с напечатанным AA {printed_value}"
+                )
+    task_effort = norm.get("task_cost_effort")
+    if task_effort and effort_used and task_effort != str(effort_used).lower():
+        warnings.append(
+            f"WARNING {slug}: effort оценки задачи AA {task_effort} "
+            f"!= effort_used {effort_used}"
+        )
+    return warnings
 
 
 def _warn_pricing(slug: str, entry: dict, text: str) -> None:
@@ -194,7 +243,8 @@ def _warn_pricing(slug: str, entry: dict, text: str) -> None:
     if entry.get("pricing") is None:
         print(f"WARNING {slug}: цена не найдена на странице AA", file=sys.stderr)
         return
-    for warning in price_canary_warnings(slug, entry["pricing"], text):
+    for warning in price_canary_warnings(
+            slug, entry["pricing"], text, entry.get("effort_used")):
         print(warning, file=sys.stderr)
 
 

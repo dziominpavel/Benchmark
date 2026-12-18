@@ -26,6 +26,18 @@ def format_price(value) -> str:
     return f"${price:.2f}"
 
 
+def format_token_count(value) -> str:
+    """Токены на задачу в масштабе AA («60.9M», «347k»); null — «нет данных AA»."""
+    if value is None:
+        return "нет данных AA"
+    tokens = float(value)
+    if tokens >= 1_000_000:
+        return f"{tokens / 1_000_000:g}M"
+    if tokens >= 1_000:
+        return f"{tokens / 1_000:g}k"
+    return f"{tokens:g}"
+
+
 def format_score_pct(value) -> str:
     """Процент ширины шкалы 0–100 с одним знаком; None — «0.0»."""
     if value is None:

@@ -51,9 +51,9 @@
   // на случай старого слепка.
   const SORT_DEFAULTS = META.sort_defaults || {
     rank: "asc", name: "asc",
-    personal: "desc", coding: "desc", knowledge: "desc", general: "desc", price: "asc",
+    personal: "desc", coding: "desc", knowledge: "desc", general: "desc", price: "asc", taskprice: "asc",
   };
-  const EXT_KEYS = META.ext_keys || { personal: "p", coding: "c", knowledge: "k", general: "g", price: "pr" };
+  const EXT_KEYS = META.ext_keys || { personal: "p", coding: "c", knowledge: "k", general: "g", price: "pr", taskprice: "tp" };
 
   function pad2(value) {
     return String(value).padStart(2, "0");
@@ -244,6 +244,52 @@
     }
     const hiddenIds = loadIdSet("getHidden");
     const favoriteIds = loadIdSet("getFavorites");
+    const PRICE_COLUMNS = {
+      price1m: { pref: "show_price_1m", attr: "showPrice1m" },
+      pricetask: { pref: "show_price_task", attr: "showPriceTask" },
+    };
+    const displayDefaults = {
+      show_price_1m: true,
+      show_price_task: true,
+      scatter_axis: "per1m",
+    };
+    function loadDisplay() {
+      const getter = prefsApi ? prefsApi.getDisplay : null;
+      if (typeof getter === "function") {
+        try { return { ...getter.call(prefsApi) }; }
+        catch (err) { /* битое хранилище: остаются дефолты */ }
+      }
+      return { ...displayDefaults };
+    }
+    let displayPrefs = loadDisplay();
+    function applyPriceVisibility() {
+      for (const col of Object.keys(PRICE_COLUMNS)) {
+        const cfg = PRICE_COLUMNS[col];
+        card.dataset[cfg.attr] = displayPrefs[cfg.pref] ? "1" : "0";
+      }
+    }
+    function syncPriceControls(root) {
+      if (!root) return;
+      root.querySelectorAll("[data-price-col-toggle]").forEach((input) => {
+        const cfg = PRICE_COLUMNS[input.dataset.priceColToggle];
+        if (cfg) input.checked = !!displayPrefs[cfg.pref];
+      });
+      const taskRadio = root.querySelector('input[name="scatter-axis"][value="task"]');
+      const effectiveAxis = displayPrefs.scatter_axis === "task" && taskRadio && taskRadio.disabled
+        ? "per1m"
+        : displayPrefs.scatter_axis;
+      root.querySelectorAll('input[name="scatter-axis"]').forEach((input) => {
+        input.checked = input.value === effectiveAxis;
+      });
+    }
+    function saveDisplay(partial) {
+      displayPrefs = { ...displayPrefs, ...partial };
+      const setter = prefsApi ? prefsApi.setDisplay : null;
+      if (typeof setter === "function") {
+        try { setter.call(prefsApi, partial); } catch (err) { /* только память страницы */ }
+      }
+      applyPriceVisibility();
+    }
     const settingsRoot = document.querySelector("[data-client-settings]");
     const settingsToggle = settingsRoot
       ? settingsRoot.querySelector("[data-settings-toggle]")
@@ -777,10 +823,23 @@
           favoriteIds.clear();
           if (prefsApi) prefsApi.reset();
           else saveHidden();
+          displayPrefs = loadDisplay();
+          syncPriceControls(settingsRoot);
+          applyPriceVisibility();
           applyFavoriteStates(prevFavorites);
           if (prefsStatusEl) prefsStatusEl.textContent = "Настройки сброшены.";
           apply();
         }
+      });
+      settingsRoot.addEventListener("change", (event) => {
+        const toggle = event.target.closest("[data-price-col-toggle]");
+        if (toggle) {
+          const cfg = PRICE_COLUMNS[toggle.dataset.priceColToggle];
+          if (cfg) saveDisplay({ [cfg.pref]: toggle.checked });
+          return;
+        }
+        const axisRadio = event.target.closest('input[name="scatter-axis"]');
+        if (axisRadio) saveDisplay({ scatter_axis: axisRadio.value });
       });
     }
 
@@ -826,6 +885,8 @@
         apply();
       });
     }
+    syncPriceControls(settingsRoot);
+    applyPriceVisibility();
     apply();
   }
 

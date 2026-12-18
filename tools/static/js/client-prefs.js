@@ -26,6 +26,33 @@
      тонкие алиасы в конце файла. */
   var LIST_KEYS = ["hidden", "favorites"];
 
+  /* Блок отображения доски и scatter: видимость ценовых колонок и ось X.
+     Дефолты — обе колонки видны, ось по blended для всех моделей. */
+  function defaultDisplay() {
+    return {
+      show_price_1m: true,
+      show_price_task: true,
+      scatter_axis: "per1m",
+    };
+  }
+
+  function sanitizeDisplay(value) {
+    var out = defaultDisplay();
+    if (value && typeof value === "object") {
+      if (typeof value.show_price_1m === "boolean")
+        out.show_price_1m = value.show_price_1m;
+      if (typeof value.show_price_task === "boolean")
+        out.show_price_task = value.show_price_task;
+      if (value.scatter_axis === "per1m" || value.scatter_axis === "task")
+        out.scatter_axis = value.scatter_axis;
+    }
+    return out;
+  }
+
+  function copyDisplay(source) {
+    return sanitizeDisplay(source);
+  }
+
   function emptyLists() {
     var out = {};
     LIST_KEYS.forEach(function (key) {
@@ -43,7 +70,7 @@
   }
 
   function defaults() {
-    var prefs = { v: VERSION };
+    var prefs = { v: VERSION, display: defaultDisplay() };
     var lists = emptyLists();
     LIST_KEYS.forEach(function (key) {
       prefs[key] = lists[key];
@@ -71,6 +98,7 @@
       LIST_KEYS.forEach(function (key) {
         prefs[key] = sanitizeIds(value[key]);
       });
+      prefs.display = sanitizeDisplay(value.display);
     }
     return prefs;
   }
@@ -96,8 +124,10 @@
       /* приватный режим: значение остаётся только в памяти страницы */
     }
     try {
+      var detail = copyLists(memory);
+      detail.display = copyDisplay(memory.display);
       window.dispatchEvent(
-        new CustomEvent(EVENT_NAME, { detail: copyLists(memory) }),
+        new CustomEvent(EVENT_NAME, { detail: detail }),
       );
     } catch (err) {
       /* среда без DOM-событий: потребители перечитают префы через API */
@@ -107,7 +137,7 @@
 
   function copy() {
     var current = load();
-    var out = { v: current.v };
+    var out = { v: current.v, display: copyDisplay(current.display) };
     var lists = copyLists(current);
     LIST_KEYS.forEach(function (key) {
       out[key] = lists[key];
@@ -134,6 +164,18 @@
     return setList(key, list);
   }
 
+  function getDisplay() {
+    return copyDisplay(load().display);
+  }
+
+  function setDisplay(partial) {
+    var prefs = copy();
+    prefs.display = sanitizeDisplay(
+      Object.assign({}, prefs.display, partial || {}));
+    save(prefs);
+    return copy();
+  }
+
   function setHidden(ids) {
     return setList("hidden", ids);
   }
@@ -153,6 +195,8 @@
   window.BenchmarkPrefs = {
     KEY: KEY,
     get: copy,
+    getDisplay: getDisplay,
+    setDisplay: setDisplay,
     getHidden: function () {
       return getList("hidden");
     },
@@ -168,7 +212,9 @@
     },
     onChange: function (listener) {
       window.addEventListener(EVENT_NAME, function (event) {
-        listener(event.detail || emptyLists());
+        var detail = event.detail || emptyLists();
+        if (!detail.display) detail.display = defaultDisplay();
+        listener(detail);
       });
     },
   };

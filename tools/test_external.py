@@ -34,6 +34,7 @@ from external_rating import (
     briefcase_norm_unclipped,
     external_digest,
     load_history_last_seen,
+    normalized_pricing,
     personal_and_categories,
     price_example_rows,
     validate_evaluations,
@@ -1165,7 +1166,7 @@ def test_external_digest_crlf_canonical():
 
 
 def test_blended_price():
-    assert EXTERNAL_SORT_KEYS == ("personal", "coding", "knowledge", "general", "price")
+    assert EXTERNAL_SORT_KEYS == ("personal", "coding", "knowledge", "general", "price", "taskprice")
     assert PRICE_BLEND_VERSION == "7:2:1"
     # Sonnet-фикстура: вход $2, выход $10, кэш −95% → кэш $0.10, blended 1.47
     sonnet = blended_price({"input": 2.0, "output": 10.0, "cache_discount": 95})
@@ -1322,6 +1323,113 @@ def test_pricing_parse_canary_freeze():
     print("pricing parse/canary/freeze: OK")
 
 
+def test_task_price_parse_and_projection():
+    base = (
+        "Claude Sonnet 5.5 costs $2.00 per 1M input tokens and $10.00 per 1M "
+        "output tokens (based on Anthropic's API). Cache discount 95% "
+    )
+    task_text = base + (
+        "It costs $12.25 per task to evaluate Claude Sonnet 5.5 "
+        "(Max, Default Fallback) on the Intelligence Index. "
+        "Input tokens per task 60.9M "
+        "347k Output tokens per Intelligence Index task."
+    )
+    parsed = parse_pricing(task_text)
+    assert parsed == {
+        "input": 2.0, "output": 10.0, "cache_discount": 95.0,
+        "cost_per_task": 12.25,
+        "input_tokens_per_task": 60900000,
+        "output_tokens_per_task": 347000,
+        "task_cost_effort": "max",
+    }, parsed
+
+    # Unknown у AA: полей задачи нет, базовые цены не тронуты.
+    unknown_text = base + (
+        "Cost per Intelligence Index task Unknown out of 4 units for Cost. "
+        "Verbosity N/A Output tokens per Intelligence Index task Unknown "
+        "out of 4 units for Verbosity."
+    )
+    parsed_unknown = parse_pricing(unknown_text)
+    assert parsed_unknown == {
+        "input": 2.0, "output": 10.0, "cache_discount": 95.0}, parsed_unknown
+
+    # Нулевая цена задачи сохраняется; scaled-суффиксы k/M/B.
+    zero_text = base + (
+        "It costs $0.00 per task to evaluate Some Model (High) on the "
+        "Intelligence Index. Input tokens per task 1.2B "
+        "900 Output tokens per Intelligence Index task."
+    )
+    parsed_zero = parse_pricing(zero_text)
+    assert parsed_zero is not None and parsed_zero["cost_per_task"] == 0.0
+    assert parsed_zero["input_tokens_per_task"] == 1200000000
+    assert parsed_zero["output_tokens_per_task"] == 900
+    assert parsed_zero["task_cost_effort"] == "high"
+
+    # Fallback-форма выходных токенов («generated … per task»).
+    gen_text = base + "it generated 44k output tokens per task in this run."
+    parsed_gen = parse_pricing(gen_text)
+    assert parsed_gen is not None
+    assert parsed_gen["output_tokens_per_task"] == 44000
+
+    # Второй замороженный пример для методики: тот же blended $1.47/1M,
+    # но задача стоит $1.14 (3.6M входа / 45.4k выхода, effort max).
+    sol_text = base + (
+        "It costs $1.14 per task to evaluate GPT-6.2 Sol "
+        "(Max, Default Fallback) on the Intelligence Index. "
+        "Input tokens per task 3.6M "
+        "45.4k Output tokens per Intelligence Index task."
+    )
+    parsed_sol = parse_pricing(sol_text)
+    assert parsed_sol is not None and parsed_sol["cost_per_task"] == 1.14
+    assert parsed_sol["input_tokens_per_task"] == 3600000
+    assert parsed_sol["output_tokens_per_task"] == 45400
+    assert parsed_sol["task_cost_effort"] == "max"
+
+    # Нормализация по полям: битое новое поле опускается одно, блок жив.
+    norm = normalized_pricing({
+        "input": 2.0, "output": 10.0, "cache_discount": 95,
+        "cost_per_task": -1.0,
+        "input_tokens_per_task": True,
+        "output_tokens_per_task": 347000.0,
+        "task_cost_effort": 5,
+    })
+    assert norm == {
+        "input": 2.0, "output": 10.0, "cache_discount": 95.0,
+        "output_tokens_per_task": 347000}, norm
+
+    # Проекция в секцию external: task_price без пересчёта, null без данных.
+    snapshot = {
+        "fetched_at": "2026-12-11T00:00:00+00:00",
+        "aa_index_version": V,
+        "models": {
+            "claude-fable-5-2": {
+                "effort_used": "max",
+                "aa_index": 65,
+                "evaluations": FABLE_EVALS,
+                "pricing": parsed,
+            }
+        },
+    }
+    section = build_external_section(["claude-fable-5-2", "unknown-id"], snapshot)
+    model = section["models"]["claude-fable-5-2"]
+    assert model["task_price"] == 12.25
+    assert model["task_input_tokens"] == 60900000
+    assert model["task_output_tokens"] == 347000
+    assert model["task_cost_effort"] == "max"
+    assert abs(model["price"] - 1.47) < 1e-9
+    unknown_model = section["models"]["unknown-id"]
+    assert unknown_model["task_price"] is None
+    assert unknown_model["task_input_tokens"] is None
+    assert unknown_model["task_output_tokens"] is None
+    assert unknown_model["task_cost_effort"] is None
+
+    # Заморозка и поля кандидата несут блок с ценой задачи целиком.
+    frozen = _frozen_entry("claude-fable-5-2", snapshot, {})
+    assert frozen is not None and frozen["pricing"] == parsed
+    assert _candidate_fields(snapshot["models"]["claude-fable-5-2"])["pricing"] == parsed
+    print("task price parse/projection: OK")
+
+
 def test_sync_discovery_recheck_cap():
     """Невиданные slug'и проверяются без лимита; перепроверка неполных —
     не более 50 за запуск, от самых давно проверенных."""
@@ -1428,6 +1536,7 @@ if __name__ == "__main__":
     test_external_digest_crlf_canonical()
     test_blended_price()
     test_pricing_parse_canary_freeze()
+    test_task_price_parse_and_projection()
     test_baskets_and_fingerprint_and_fixed()
     test_sync_baskets_deprecated_grandfather_stamp()
     print("test_external: ALL OK")

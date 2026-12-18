@@ -50,6 +50,7 @@ from render_helpers import (
     format_external_score,
     format_price,
     format_score_pct,
+    format_token_count,
     get_model_detail,
 )
 
@@ -71,6 +72,7 @@ from external_rating import (  # noqa: E402
     INDEX_NAME_DESCRIPTION,
     PERSONAL_WEIGHTS,
     PRICE_CAVEATS,
+    PRICE_TASK_CAVEATS,
     PRICE_DESCRIPTION,
     PRICE_SHORT,
     STACK_DESCRIPTION,
@@ -347,6 +349,7 @@ RATING_SORT_DEFAULTS = {
     "rank": "asc", "name": "asc",
     **{key: "desc" for key in EXTERNAL_SORT_KEYS},
     "price": "asc",
+    "taskprice": "asc",
 }
 
 BOARD_PAGE_SIZE = 50
@@ -445,6 +448,8 @@ def _rating_sort_value(m: dict, sort: str):
             return ext.get("personal")
         if sort == "price":
             return ext.get("price")
+        if sort == "taskprice":
+            return ext.get("task_price")
         return (ext.get("categories") or {}).get(sort)
     return None
 
@@ -530,6 +535,11 @@ def rating_selection(index_data: dict, query: str) -> dict:
         ext_cats = ext.get("categories") or {}
         r["ext_personal"] = ext.get("personal")
         r["ext_price"] = ext.get("price")
+        r["ext_task_price"] = ext.get("task_price")
+        r["ext_task_input_tokens"] = ext.get("task_input_tokens")
+        r["ext_task_output_tokens"] = ext.get("task_output_tokens")
+        r["ext_task_cost_effort"] = ext.get("task_cost_effort")
+        r["ext_effort_used"] = ext.get("effort_used")
         r["ext_frozen"] = bool(ext.get("frozen"))
         r["ext_personal_fixed"] = bool(ext.get("personal_fixed"))
         r["ext_briefcase_out_of_range"] = bool(ext.get("briefcase_out_of_range"))
@@ -859,6 +869,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
         price = float(price)
         if price <= 0:
             continue
+        task_price = m.get("ext_task_price")
         points.append(
             {
                 "id": m["id"],
@@ -868,6 +879,13 @@ def scatter_context(pool: list[dict]) -> dict | None:
                 "lab": lab_key_for_name(m.get("name") or m["id"]),
                 "frozen": bool(m.get("ext_frozen")),
                 "personal_fixed": bool(m.get("ext_personal_fixed")),
+                "task_price": (
+                    float(task_price) if task_price is not None else None
+                ),
+                "task_input_tokens": m.get("ext_task_input_tokens"),
+                "task_output_tokens": m.get("ext_task_output_tokens"),
+                "task_cost_effort": m.get("ext_task_cost_effort"),
+                "effort_used": m.get("ext_effort_used"),
             }
         )
     if not points:
@@ -893,18 +911,34 @@ def scatter_context(pool: list[dict]) -> dict | None:
     med_price = _median([p["price"] for p in points])
     med_personal = _median([p["personal"] for p in points])
 
-    lo_log = math.floor(math.log10(min(p["price"] for p in points)))
-    hi_log = math.ceil(math.log10(max(p["price"] for p in points)))
-    if hi_log <= lo_log:
-        hi_log = lo_log + 1
+    def _metric_domain(values, lim_cap):
+        vmin = min(values)
+        vmax = max(values)
+        lo = math.floor(math.log10(vmin))
+        hi = math.ceil(math.log10(vmax))
+        if hi <= lo:
+            hi = lo + 1
+        lim_lo_m = min(lo, -2)
+        lim_hi_m = math.log10(lim_cap) if vmax <= lim_cap else hi
+        return lo, hi, lim_lo_m, lim_hi_m
+
+    lo_log, hi_log, lim_lo, lim_hi = _metric_domain(
+        [p["price"] for p in points], 20)
     y_max = max(10, math.ceil(max(p["personal"] for p in points) / 10) * 10)
     # Исходный вид — под данные, как раньше. Пределы отдаления шире него:
     # цена $0.01–$20 (лог. шкала не начинается с нуля), балл 0–100;
     # расширяются лишь когда данные сами выходят за эти границы.
-    max_price = max(p["price"] for p in points)
-    lim_lo = min(lo_log, -2)
-    lim_hi = math.log10(20) if max_price <= 20 else hi_log
     lim_y = max(100, y_max)
+    task_points = [p for p in points if p["task_price"] and p["task_price"] > 0]
+    task_stats = None
+    if task_points:
+        t_lo, t_hi, t_lim_lo, t_lim_hi = _metric_domain(
+            [p["task_price"] for p in task_points], 100)
+        task_stats = {
+            "lo": t_lo, "hi": t_hi, "lim_lo": t_lim_lo, "lim_hi": t_lim_hi,
+            "med_price": _median([p["task_price"] for p in task_points]),
+            "med_personal": _median([p["personal"] for p in task_points]),
+        }
 
     width, height = 1000, 600
     left, right, top, bottom = 64, 20, 18, 52
@@ -918,6 +952,20 @@ def scatter_context(pool: list[dict]) -> dict | None:
         return top + plot_h * (1 - personal / y_max)
 
     qx1, qy1 = x_of(med_price), y_of(med_personal)
+    task_attrs = (
+        f'data-task-count="{len(task_points)}" '
+        f'data-pool-count="{len(points)}" '
+        f'data-axis-title-per1m="Цена за 1M токенов (USD, логарифмическая шкала)" '
+        f'data-axis-title-task="Стоимость задачи AA (USD, Intelligence Index, лог. шкала)" '
+    )
+    if task_stats:
+        task_attrs += (
+            f'data-task-x-lo="{task_stats["lo"]}" data-task-x-hi="{task_stats["hi"]}" '
+            f'data-task-lim-x-lo="{task_stats["lim_lo"]}" '
+            f'data-task-lim-x-hi="{task_stats["lim_hi"]!r}" '
+            f'data-task-med-price="{task_stats["med_price"]!r}" '
+            f'data-task-med-score="{task_stats["med_personal"]!r}" '
+        )
     parts = [
         f'<svg class="aa-scatter-svg" viewBox="0 0 {width} {height}" '
         f'data-x-lo="{lo_log}" data-x-hi="{hi_log}" data-y-max="{y_max}" '
@@ -925,6 +973,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
         f'data-w="{width}" data-h="{height}" data-left="{left}" data-right="{right}" '
         f'data-top="{top}" data-bottom="{bottom}" '
         f'data-med-price="{med_price!r}" data-med-score="{med_personal!r}" '
+        f'{task_attrs}'
         f'role="img" aria-label="Scatter итогового балла к цене: '
         f'{len(points)} моделей с известной ценой">'
     ]
@@ -989,6 +1038,26 @@ def scatter_context(pool: list[dict]) -> dict | None:
         )
         frozen_attr = ' data-frozen="1"' if p["frozen"] else ""
         frontier_attr = ' data-frontier="1"' if p["id"] in frontier_ids else ""
+        task_attr = ""
+        if p["task_price"] is not None:
+            task_attr += (
+                f' data-task-cost-value="{p["task_price"]!r}"'
+                f' data-task-cost="{format_price(p["task_price"])}"'
+            )
+            if p["task_input_tokens"] is not None or p["task_output_tokens"] is not None:
+                task_attr += (
+                    f' data-task-tokens="вход {format_token_count(p["task_input_tokens"])}'
+                    f' · выход {format_token_count(p["task_output_tokens"])}"'
+                )
+            if p["task_cost_effort"]:
+                task_attr += (
+                    f' data-task-effort="{html.escape(p["task_cost_effort"], quote=True)}"'
+                )
+                if p["effort_used"] and p["task_cost_effort"] != str(p["effort_used"]).lower():
+                    task_attr += (
+                        ' data-task-effort-mismatch="1"'
+                        f' data-task-effort-used="{html.escape(str(p["effort_used"]), quote=True)}"'
+                    )
         parts.append(
             f'<a href="/model/{html.escape(p["id"], quote=True)}" '
             f'data-finish-id="{html.escape(p["id"], quote=True)}" '
@@ -998,7 +1067,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
             f'data-price="{format_price(p["price"])}" '
             f'data-price-value="{p["price"]!r}" '
             f'data-lab="{p["lab"]}" data-lab-label="{html.escape(LAB_LABELS.get(p["lab"], p["lab"]), quote=True)}"'
-            f'{frozen_attr}{frontier_attr} aria-label="{html.escape(caption, quote=True)}">'
+            f'{task_attr}{frozen_attr}{frontier_attr} aria-label="{html.escape(caption, quote=True)}">'
             f'<title>{html.escape(caption)}</title>'
             f'<circle class="scatter-dot" cx="{cx:.1f}" cy="{cy:.1f}" r="7" '
             f'style="--lab:var(--lab-{p["lab"]})"/></a>'
@@ -1023,6 +1092,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
     return {
         "svg": "".join(parts),
         "count": len(points),
+        "task_count": len(task_points),
         "frontier_count": len(frontier_ids),
         "labs": [
             {"key": key, "label": LAB_LABELS.get(key, key)} for key in labs_seen
@@ -1192,7 +1262,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
   {% if finish.charts.scatter %}
   <figure class="aa-chart-figure" data-scatter-figure>
     <div class="aa-chart-head">
-      <figcaption>Итоговый балл vs цена · {{ finish.charts.scatter.count }} моделей с ценой</figcaption>
+      <figcaption><span data-scatter-caption>Итоговый балл vs цена · {{ finish.charts.scatter.count }} моделей с ценой</span></figcaption>
       <div class="aa-scatter-controls" data-scatter-controls hidden>
         <button type="button" class="aa-scatter-ctl" data-scatter-zoom-in aria-label="Приблизить диаграмму" title="Приблизить">+</button>
         <button type="button" class="aa-scatter-ctl" data-scatter-zoom-out aria-label="Отдалить диаграмму" title="Отдалить">−</button>
@@ -1236,6 +1306,13 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
         <div class="client-settings-label">Скрытые модели</div>
         <ul class="client-settings-list" data-hidden-list></ul>
         <p class="hint" data-hidden-empty>Скрытых моделей нет.</p>
+        <div class="client-settings-label">Цены на доске</div>
+        <label class="client-settings-check"><input type="checkbox" data-price-col-toggle="price1m" checked> Цена за 1M токенов ($/1M)</label>
+        <label class="client-settings-check"><input type="checkbox" data-price-col-toggle="pricetask" checked> Цена за задачу AA ($/task)</label>
+        <div class="client-settings-label">Ось X графика</div>
+        {% set _task_axis_ok = finish and finish.charts and finish.charts.scatter and finish.charts.scatter.task_count >= 2 %}
+        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="per1m" checked> Цена за 1M токенов — все модели</label>
+        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="task"{% if not _task_axis_ok %} disabled{% endif %}> Цена за задачу AA — модели с данными{% if not _task_axis_ok %} (пока нет данных AA){% endif %}</label>
         <div class="client-settings-actions">
           <button type="button" class="btn btn-secondary btn-sm" data-show-all-hidden>Показать все скрытые</button>
           <button type="button" class="btn btn-secondary btn-sm" data-reset-prefs>Сбросить настройки</button>
@@ -1284,7 +1361,8 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
               <option value="coding:desc"{% if sort == 'coding' %} selected{% endif %}>Программирование</option>
               <option value="knowledge:desc"{% if sort == 'knowledge' %} selected{% endif %}>Деловые задачи</option>
               <option value="general:desc"{% if sort == 'general' %} selected{% endif %}>Знания и точность</option>
-              <option value="price:asc"{% if sort == 'price' %} selected{% endif %}>Цена</option>
+              <option value="price:asc"{% if sort == 'price' %} selected{% endif %}>$/1M</option>
+              <option value="taskprice:asc"{% if sort == 'taskprice' %} selected{% endif %}>Цена за задачу AA</option>
             </select>
           </label>
           <button type="button" data-sort-dir aria-label="Направление сортировки">{% if sort_dir == 'asc' %}▲{% else %}▼{% endif %}</button>
@@ -1299,13 +1377,14 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <th scope="col" data-sort-col="coding"{% if sort == 'coding' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('coding') }}" title="Сортировать по категории «Программирование»">Программирование{% if sort == 'coding' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="knowledge"{% if sort == 'knowledge' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('knowledge') }}" title="Сортировать по категории «Деловые задачи»">Деловые задачи{% if sort == 'knowledge' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="general"{% if sort == 'general' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('general') }}" title="Сортировать по категории «Знания и точность»">Знания и точность{% if sort == 'general' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
-                <th scope="col" data-sort-col="price"{% if sort == 'price' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('price') }}" title="Сортировать по blended-цене за 1M токенов (кэш/вход/выход 7:2:1)">Цена{% if sort == 'price' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+                <th scope="col" data-sort-col="price"{% if sort == 'price' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %} data-col="price1m"><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('price') }}" title="Сортировать по blended-цене за 1M токенов (кэш/вход/выход 7:2:1)">$/1M{% if sort == 'price' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+                <th scope="col" data-sort-col="taskprice"{% if sort == 'taskprice' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %} data-col="pricetask"><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('taskprice') }}" title="Сортировать по стоимости задачи Intelligence Index у AA">$/task AA{% if sort == 'taskprice' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" class="row-actions-col"><span class="visually-hidden">Действия строки</span></th>
               </tr>
             </thead>
             <tbody>
               {% for m in models_pool %}
-              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals else '' }}{% if m.ext_frozen %} frozen-row{% endif %}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-price="{{ m.ext_price if m.ext_price is not none else '' }}" data-frozen="{{ '1' if m.ext_frozen else '0' }}"{% if not read_only() %}{% if not m.matches_query or not m.in_page %} hidden{% endif %}{% endif %}>
+              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals else '' }}{% if m.ext_frozen %} frozen-row{% endif %}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-price="{{ m.ext_price if m.ext_price is not none else '' }}" data-task-price="{{ m.ext_task_price if m.ext_task_price is not none else '' }}" data-frozen="{{ '1' if m.ext_frozen else '0' }}"{% if not read_only() %}{% if not m.matches_query or not m.in_page %} hidden{% endif %}{% endif %}>
                 <td class="rank"><span class="rank-num">{{ ('%02d' % m.rank) if m.rank is not none else '—' }}</span></td>
                 <td class="model-cell">
                   <div class="model-head">
@@ -1320,7 +1399,8 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Код</span>{{ format_external_score(m.ext_coding) }}<span class="compare-gap" data-gap="coding"></span>{{ score_bar(m.ext_coding, 'var(--coding)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Дела</span>{{ format_external_score(m.ext_knowledge) }}<span class="compare-gap" data-gap="knowledge"></span>{{ score_bar(m.ext_knowledge, 'var(--knowledge)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Знания</span>{{ format_external_score(m.ext_general) }}<span class="compare-gap" data-gap="general"></span>{{ score_bar(m.ext_general, 'var(--general)', none) }}</td>
-                <td class="num-cell"><span class="num-label" aria-hidden="true">Цена</span>{{ format_price(m.ext_price) }}</td>
+                <td class="num-cell" data-col="price1m"><span class="num-label" aria-hidden="true">$/1M</span>{{ format_price(m.ext_price) }}</td>
+                <td class="num-cell" data-col="pricetask"><span class="num-label" aria-hidden="true">$/task AA</span>{{ format_price(m.ext_task_price) }}</td>
                 <td class="row-actions">
                   {% if read_only() %}<button type="button" class="row-action-btn favorite-btn" data-favorite="{{ m.id }}" aria-pressed="false" aria-label="В избранное: {{ m.name }}" data-tip="В избранное" data-tip-off="В избранное" data-tip-on="Убрать из избранного" data-label-off="В избранное: {{ m.name }}" data-label-on="Убрать из избранного: {{ m.name }}"><svg class="favorite-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span class="row-action-label">Избранное</span></button>{% endif %}
                   <button type="button" class="row-action-btn compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать остальные модели с {{ m.name }}" data-tip="Сравнивать остальные модели с {{ m.name }}"><svg class="compare-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="M12 3v18"/><path d="M7 21h10"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/></svg><span class="row-action-label">Сравнить</span></button>
@@ -1437,6 +1517,8 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   <p>{{ price_description }}</p>
   {% for ex in price_examples %}<p>{{ ex.text }}</p>{% endfor %}
   {% for caveat in price_caveats %}<p>{{ caveat }}</p>{% endfor %}
+  <h3 id="method-task-price">Цена за задачу AA</h3>
+  {% for caveat in price_task_caveats %}<p>{{ caveat }}</p>{% endfor %}
 
   <h2>Нюансы формулы</h2>
   <h3>AA-Briefcase: восстановление оценки</h3>
@@ -1551,7 +1633,7 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
   {% else %}
   <p class="empty-state">Данные предложений ещё не синхронизированы. Загляните позже — каталоги шлюзов обновляются ежедневно.</p>
   {% endif %}
-  <p class="hint">Blended — средневзвешенная цена за 1M токенов (кэш : вход : выход = 7:2:1), как в колонке «Цена» главной доски. Бесплатные модели могут иметь рейт-лимиты источника. Batch- и fast-тарифы, региональные цены и не-текстовые модели в список не попадают.</p>
+  <p class="hint">Blended — средневзвешенная цена за 1M токенов (кэш : вход : выход = 7:2:1), как в колонке «$/1M» главной доски. Бесплатные модели могут иметь рейт-лимиты источника. Batch- и fast-тарифы, региональные цены и не-текстовые модели в список не попадают.</p>
   <h2>Подписки и промо</h2>
   {% if subscriptions %}
   {% for s in subscriptions %}
@@ -1608,6 +1690,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
       </div>
     </div>
     <div class="hint">Официальный AA Index: {{ detail.external.aa_index }} · effort: {{ detail.external.effort_used }} · {{ index_name }} v{{ detail.external.aa_index_version or external_meta.aa_index_version }} · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}</div>
+    {% if detail.external.task_price is not none %}<div class="hint">Цена за задачу AA: {{ format_price(detail.external.task_price) }} · токены на задачу: вход {{ format_token_count(detail.external.task_input_tokens) }} · выход {{ format_token_count(detail.external.task_output_tokens) }}{% if detail.external.task_cost_effort and detail.external.task_cost_effort != detail.external.effort_used %} · effort оценки задачи у AA: {{ detail.external.task_cost_effort }} (у балла: {{ detail.external.effort_used }}){% endif %}</div>{% endif %}
     <h3>Из чего сложился балл</h3>
     <div class="weights-caption">Вес тестов в итоговом балле</div>
     <p class="weights-hint">Шире фрагмент — больше вес. Полосы у названий ниже показывают оценки из 100.</p>
@@ -1825,6 +1908,7 @@ def model_page(model_id: str):
         external_missing_note=external_missing_note,
         format_external_score=format_external_score,
         format_price=format_price,
+        format_token_count=format_token_count,
         score_pct=format_score_pct,
         error=request.args.get("error", ""),
         success=request.args.get("success", ""),
@@ -1966,6 +2050,7 @@ def methodology_page():
         excluded_residual_note=EXCLUDED_RESIDUAL_NOTE,
         price_description=PRICE_DESCRIPTION,
         price_caveats=PRICE_CAVEATS,
+        price_task_caveats=PRICE_TASK_CAVEATS,
         price_examples=price_example_rows(),
     )
 

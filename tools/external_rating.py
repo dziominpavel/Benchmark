@@ -96,7 +96,7 @@ _FORMULA_KEYS = frozenset(k for k, w in PERSONAL_WEIGHTS.items() if w > 0)
 # реестр: server.py, export_web.py и mirror.js строят порядки от этих кортежей.
 # `price` — blended-цена $/1M (см. PRICE_BLEND_VERSION ниже), не категория 0–100.
 CATEGORY_KEYS = ("coding", "knowledge", "general")
-EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS + ("price",)
+EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS + ("price", "taskprice")
 
 # Blended-цена за 1M токенов: закреплённая пропорция AA кэш : вход : выход.
 # Версия строки — та же пропорция человекочитаемо; смена пропорции — новая
@@ -323,7 +323,7 @@ EXCLUDED_RESIDUAL_NOTE = (
 # Примеры фиксированы входами, а не живым снапшотом: sync не должен молча
 # менять цифры в прозе методики.
 PRICE_DESCRIPTION = (
-    "Колонка «Цена» показывает blended-цену за 1M токенов по пропорции "
+    "Колонка «$/1M» показывает blended-цену за 1M токенов по пропорции "
     "кэш : вход : выход 7:2:1 — той же, которой Artificial Analysis считает "
     "свою blended-цену на странице модели; sync при каждом обновлении "
     "сверяет её с напечатанной AA canary-проверкой. Цена кэша выводится из "
@@ -331,7 +331,7 @@ PRICE_DESCRIPTION = (
     "считается по цене входа. Итог: цена = (7 × кэш + 2 × вход + 1 × выход) / 10."
 )
 PRICE_SHORT = (
-    "«Цена» — blended-цена за 1M токенов по пропорции кэш : вход : выход "
+    "«$/1M» — blended-цена за 1M токенов по пропорции кэш : вход : выход "
     "7:2:1: условная list price при одинаковом для всех моделей допущении "
     "о смеси токенов, а не измеренная стоимость задачи и не самая "
     "объективная оценка реальных трат."
@@ -349,6 +349,21 @@ PRICE_CAVEATS = (
     "тратят разное число токенов на задачу и работают на разных уровнях "
     "усилия (effort), а дешёвая модель может потребовать больше попыток. "
     "Поэтому рядом с ценой всегда смотрите итоговый балл.",
+)
+PRICE_TASK_CAVEATS = (
+    "Колонка «$/task AA» показывает напечатанную AA стоимость одной задачи "
+    "Intelligence Index: AA измеряет фактические токены своих прогонов "
+    "(вход, кэш и выход) и взвешивает их по своему индексу. Это не "
+    "пересчёт под наш Personal Index и не цена вашей конкретной задачи.",
+    "Цена за задачу известна не для всех моделей: AA публикует её только "
+    "для моделей, прошедших оценку Intelligence Index; у остальных — "
+    "«нет данных AA».",
+    "Оценка задачи зависит от effort: у части моделей effort этой оценки "
+    "отличается от effort итогового балла — на странице модели это помечено.",
+    "Внутри длинных прогонов AA доля кэш-хитов входного контекста около "
+    "97% — в коротких пользовательских сессиях кэш-эффект обычно слабее, "
+    "поэтому порядок моделей по цене за задачу в ваших задачах может "
+    "отличаться от AA.",
 )
 PRICE_EXAMPLES = (
     {"label": "Claude Sonnet 5.5, тестовая фикстура",
@@ -485,6 +500,11 @@ def normalized_pricing(pricing) -> dict | None:
     (скидки на странице не было). Всё прочее (не dict, нет одной из цен,
     отрицательные, bool вместо числа) — None: цена вспомогательна, битый
     блок не должен ломать генерацию индекса.
+
+    Опциональные поля цены задачи (`cost_per_task`, токены на задачу,
+    `task_cost_effort`) валидируются по отдельности: невалидное или
+    отсутствующее поле просто не попадает в результат — блок при этом
+    остаётся валиден по базовым ценам.
     """
     if not isinstance(pricing, dict):
         return None
@@ -502,20 +522,28 @@ def normalized_pricing(pricing) -> dict | None:
         discount = _number_or_none(discount_raw)
         if discount is None or not (0 <= discount <= 100):
             return None
-    return {
+    normalized = {
         "input": input_price,
         "output": output_price,
         "cache_discount": discount,
     }
+    cost = _number_or_none(pricing.get("cost_per_task"))
+    if cost is not None and cost >= 0:
+        normalized["cost_per_task"] = float(cost)
+    for key in ("input_tokens_per_task", "output_tokens_per_task"):
+        tokens = _number_or_none(pricing.get(key))
+        if tokens is not None and tokens >= 0 and float(tokens).is_integer():
+            normalized[key] = int(tokens)
+    effort_raw = pricing.get("task_cost_effort")
+    if isinstance(effort_raw, str):
+        effort = effort_raw.split(",")[0].strip().lower()
+        if effort:
+            normalized["task_cost_effort"] = effort
+    return normalized
 
 
-def blended_price(pricing) -> float | None:
-    """Blended-цена $/1M по закреплённой пропорции 7:2:1 (кэш : вход : выход).
-
-    Цена кэша выводится из скидки; нет скидки — кэш по цене входа.
-    Нет валидного `pricing` → None. Без округления (округляет только UI).
-    """
-    norm = normalized_pricing(pricing)
+def _blended_from_normalized(norm) -> float | None:
+    """Blended по уже нормализованному `pricing` (ядро без ре-нормализации)."""
     if norm is None:
         return None
     discount = norm["cache_discount"] or 0.0
@@ -524,6 +552,15 @@ def blended_price(pricing) -> float | None:
     return (
         w_cache * cache_price + w_in * norm["input"] + w_out * norm["output"]
     ) / (w_cache + w_in + w_out)
+
+
+def blended_price(pricing) -> float | None:
+    """Blended-цена $/1M по закреплённой пропорции 7:2:1 (кэш : вход : выход).
+
+    Цена кэша выводится из скидки; нет скидки — кэш по цене входа.
+    Нет валидного `pricing` → None. Без округления (округляет только UI).
+    """
+    return _blended_from_normalized(normalized_pricing(pricing))
 
 
 def price_example_rows() -> list[dict]:
@@ -834,6 +871,10 @@ def _null_entry() -> dict:
         "briefcase_norm": None,
         "briefcase_out_of_range": False,
         "price": None,
+        "task_price": None,
+        "task_input_tokens": None,
+        "task_output_tokens": None,
+        "task_cost_effort": None,
         "pricing": None,
         "frozen": False,
         "personal_fixed": False,
@@ -875,6 +916,8 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
             if fixed_value is not None:
                 personal = fixed_value
                 personal_fixed = True
+        norm_pricing = normalized_pricing(entry.get("pricing"))
+        task_fields = norm_pricing or {}
         section["models"][mid] = {
             "personal": personal,
             "categories": categories,
@@ -882,8 +925,12 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
             "effort_used": entry.get("effort_used"),
             "briefcase_norm": bnorm,
             "briefcase_out_of_range": b_out,
-            "price": blended_price(entry.get("pricing")),
-            "pricing": normalized_pricing(entry.get("pricing")),
+            "price": _blended_from_normalized(norm_pricing),
+            "task_price": task_fields.get("cost_per_task"),
+            "task_input_tokens": task_fields.get("input_tokens_per_task"),
+            "task_output_tokens": task_fields.get("output_tokens_per_task"),
+            "task_cost_effort": task_fields.get("task_cost_effort"),
+            "pricing": norm_pricing,
             "frozen": is_frozen,
             "personal_fixed": personal_fixed,
             "last_seen_at": entry.get("last_seen_at"),

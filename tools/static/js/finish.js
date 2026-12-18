@@ -93,6 +93,18 @@
       tip.appendChild(labRow);
       tip.appendChild(tipRow("Итоговый балл", link.dataset.score || ""));
       tip.appendChild(tipRow("Цена за 1M токенов", link.dataset.price || ""));
+      if (link.dataset.taskCost) {
+        tip.appendChild(tipRow("Цена за задачу AA", link.dataset.taskCost));
+        if (link.dataset.taskTokens) {
+          tip.appendChild(tipNote("aa-tip-task",
+            "Токены на задачу: " + link.dataset.taskTokens));
+        }
+        if (link.dataset.taskEffortMismatch === "1") {
+          tip.appendChild(tipNote("aa-tip-task",
+            "effort оценки задачи AA: " + (link.dataset.taskEffort || "") +
+            " (у балла: " + (link.dataset.taskEffortUsed || "") + ")"));
+        }
+      }
       if (link.dataset.frontier === "1") {
         tip.appendChild(tipNote("aa-tip-frontier", "Pareto-фронт"));
       }
@@ -164,22 +176,30 @@
       var MAX_ZOOM = 16;
 
       function copyView(v) { return { x0: v.x0, x1: v.x1, y0: v.y0, y1: v.y1 }; }
-      /* Исходный вид — серверные домены под данные; fullView — лишь пределы
-       * отдаления (data-lim-* шире исходного), вид стартует с homeView. */
-      var homeView = {
-        x0: parseFloat(scatterSvg.dataset.xLo),
-        x1: parseFloat(scatterSvg.dataset.xHi),
-        y0: 0,
-        y1: parseFloat(scatterSvg.dataset.yMax),
-      };
-      var fullView = {
-        x0: parseFloat(scatterSvg.dataset.limXLo !== undefined ? scatterSvg.dataset.limXLo : scatterSvg.dataset.xLo),
-        x1: parseFloat(scatterSvg.dataset.limXHi !== undefined ? scatterSvg.dataset.limXHi : scatterSvg.dataset.xHi),
-        y0: 0,
-        y1: parseFloat(scatterSvg.dataset.limYMax !== undefined ? scatterSvg.dataset.limYMax : scatterSvg.dataset.yMax),
-      };
-      var medX = Math.log10(parseFloat(scatterSvg.dataset.medPrice));
-      var medY = parseFloat(scatterSvg.dataset.medScore);
+      /* Вид и медианы одной оси из data-атрибутов SVG: префикс "" — blended,
+       * "task" — цена за задачу. Исходный вид — серверные домены под данные;
+       * full — лишь пределы отдаления (lim шире исходного). */
+      function axisView(prefix) {
+        var d = scatterSvg.dataset;
+        var homeXLo = parseFloat(prefix ? d[prefix + "XLo"] : d.xLo);
+        var homeXHi = parseFloat(prefix ? d[prefix + "XHi"] : d.xHi);
+        return {
+          home: { x0: homeXLo, x1: homeXHi, y0: 0, y1: parseFloat(d.yMax) },
+          full: {
+            x0: parseFloat(d[prefix + "LimXLo"] !== undefined ? d[prefix + "LimXLo"] : homeXLo),
+            x1: parseFloat(d[prefix + "LimXHi"] !== undefined ? d[prefix + "LimXHi"] : homeXHi),
+            y0: 0,
+            y1: parseFloat(d.limYMax !== undefined ? d.limYMax : d.yMax),
+          },
+          medX: Math.log10(parseFloat(prefix ? d[prefix + "MedPrice"] : d.medPrice)),
+          medY: parseFloat(prefix ? d[prefix + "MedScore"] : d.medScore),
+        };
+      }
+      var initialAxis = axisView("");
+      var homeView = initialAxis.home;
+      var fullView = initialAxis.full;
+      var medX = initialAxis.medX;
+      var medY = initialAxis.medY;
       var view = copyView(homeView);
 
       var bgLayer = scatterSvg.querySelector(".scatter-bg");
@@ -196,11 +216,15 @@
         var price = numOf(link, "priceValue");
         var score = numOf(link, "scoreValue");
         if (!circle || price === null || score === null || price <= 0) return;
+        var taskValue = numOf(link, "taskCostValue");
         scatterPts.push({
           link: link, circle: circle, price: price,
           id: link.dataset.finishId, prefsHidden: false,
           baseR: parseFloat(circle.getAttribute("r")) || 7,
           logPrice: Math.log10(price), score: score, off: undefined,
+          taskValue: taskValue,
+          logTask: taskValue !== null && taskValue > 0 ? Math.log10(taskValue) : null,
+          logActive: Math.log10(price), axisHidden: false,
           frontier: link.dataset.frontier === "1",
         });
       });
@@ -359,18 +383,19 @@
         }
         if (paretoEl && frontierPts.length >= 2) {
           paretoEl.setAttribute("points", frontierPts.map(function (p) {
-            return xOf(p.logPrice).toFixed(1) + "," + yOf(p.score).toFixed(1);
+            return xOf(p.logActive).toFixed(1) + "," + yOf(p.score).toFixed(1);
           }).join(" "));
         }
         scatterPts.forEach(function (p) {
-          var cx = xOf(p.logPrice);
+          var cx = xOf(p.logActive);
           var cy = yOf(p.score);
           p.circle.setAttribute("cx", cx.toFixed(1));
           p.circle.setAttribute("cy", cy.toFixed(1));
           var off = cx < SC_LEFT || cx > SC_LEFT + SC_PLOT_W ||
             cy < SC_TOP || cy > SC_TOP + SC_PLOT_H;
-          var effectiveOff = off || p.prefsHidden;
-          if (p.prefsHidden) {
+          var hiddenByPrefsOrAxis = p.prefsHidden || p.axisHidden;
+          var effectiveOff = off || hiddenByPrefsOrAxis;
+          if (hiddenByPrefsOrAxis) {
             if (p.link.style.display !== "none") p.link.style.display = "none";
           } else if (p.link.style.display === "none") {
             p.link.style.display = "";
@@ -390,6 +415,104 @@
         if (resetBtn) resetBtn.hidden = !isZoomed();
         scatterSvg.style.touchAction = (isZoomed() || activePointers.size > 0) ? "none" : "";
       }
+      /* Ось X по настройке посетителя: blended (серверный вид для всех) или
+       * цена задачи AA (подвыборка с данными). Домены и медианы второй метрики
+       * сервер кладёт в data-атрибуты; фронт пересчитывается тем же
+       * running-max алгоритмом с группировкой по равной цене. Скрытые
+       * настройками модели (prefsHidden) состав выборки не меняют. */
+      var captionEl = scatterFig.querySelector("[data-scatter-caption]");
+      var captionPer1m = captionEl ? captionEl.textContent : null;
+      var poolCount = parseInt(scatterSvg.dataset.poolCount, 10) || scatterPts.length;
+      var axisTitleEl = scatterSvg.querySelectorAll(".scatter-axis-title")[0] || null;
+      var currentAxis = "per1m";
+      function computeFrontierIds(pts, valueOf) {
+        var sorted = pts.slice().sort(function (a, b) {
+          var va = valueOf(a), vb = valueOf(b);
+          if (va !== vb) return va - vb;
+          if (a.score !== b.score) return b.score - a.score;
+          return String(a.id) < String(b.id) ? -1 : 1;
+        });
+        var ids = new Set();
+        var runMax = null;
+        var i = 0;
+        while (i < sorted.length) {
+          var j = i;
+          while (j < sorted.length && valueOf(sorted[j]) === valueOf(sorted[i])) j++;
+          var best = null;
+          for (var k = i; k < j; k++) {
+            if (best === null || sorted[k].score > best) best = sorted[k].score;
+          }
+          if (runMax === null || best > runMax) {
+            for (var g = i; g < j; g++) {
+              if (sorted[g].score === best) ids.add(sorted[g].id);
+            }
+            runMax = best;
+          }
+          i = j;
+        }
+        return ids;
+      }
+      function switchAxis(axis) {
+        if (axis !== "task" && axis !== "per1m") return false;
+        var isTask = axis === "task";
+        if (isTask && scatterSvg.dataset.taskXLo === undefined) return false;
+        var visible = scatterPts.filter(function (p) {
+          return !isTask || (p.taskValue !== null && p.taskValue > 0);
+        });
+        if (isTask && visible.length < 2) return false;
+        var valueOf = isTask
+          ? function (p) { return p.taskValue; }
+          : function (p) { return p.price; };
+        var frontierIds = computeFrontierIds(visible, valueOf);
+        frontierPts = visible.filter(function (p) { return frontierIds.has(p.id); })
+          .sort(function (a, b) { return valueOf(a) - valueOf(b); });
+        scatterPts.forEach(function (p) {
+          p.frontier = frontierIds.has(p.id);
+          if (p.frontier) p.link.dataset.frontier = "1";
+          else delete p.link.dataset.frontier;
+          p.axisHidden = isTask && !(p.taskValue !== null && p.taskValue > 0);
+          p.logActive = isTask ? p.logTask : p.logPrice;
+        });
+        var axisCfg = axisView(isTask ? "task" : "");
+        homeView = axisCfg.home;
+        fullView = axisCfg.full;
+        medX = axisCfg.medX;
+        medY = axisCfg.medY;
+        view = copyView(homeView);
+        currentAxis = axis;
+        if (axisTitleEl) {
+          var title = isTask
+            ? scatterSvg.dataset.axisTitleTask
+            : scatterSvg.dataset.axisTitlePer1m;
+          if (title) axisTitleEl.textContent = title;
+        }
+        if (captionEl) {
+          captionEl.textContent = isTask
+            ? "Показано " + visible.length + " из " + poolCount +
+              " моделей с данными AA"
+            : captionPer1m;
+        }
+        if (paretoEl && frontierPts.length < 2)
+          paretoEl.setAttribute("points", "");
+        hideTip();
+        render();
+        return true;
+      }
+      var scatterPrefsApi = window.BenchmarkPrefs || null;
+      if (scatterPrefsApi && typeof scatterPrefsApi.getDisplay === "function") {
+        try {
+          var initialDisplay = scatterPrefsApi.getDisplay();
+          if (initialDisplay && initialDisplay.scatter_axis === "task")
+            switchAxis("task");
+        } catch (err) { /* битое хранилище: остаётся серверная ось */ }
+      }
+      if (scatterPrefsApi && typeof scatterPrefsApi.onChange === "function") {
+        scatterPrefsApi.onChange(function (detail) {
+          var axis = detail && detail.display ? detail.display.scatter_axis : null;
+          if (axis && axis !== currentAxis) switchAxis(axis);
+        });
+      }
+
       var rafId = null;
       function scheduleRender() {
         if (rafId !== null) return;

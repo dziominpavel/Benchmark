@@ -272,6 +272,7 @@ def build_models_island(index_data: dict, island_id: str) -> str:
                 "k": ext_cats.get("knowledge"),
                 "g": ext_cats.get("general"),
                 "pr": ext.get("price"),
+                "tp": ext.get("task_price"),
                 "f": 1 if ext.get("frozen") else 0,
                 "fx": 1 if ext.get("personal_fixed") else 0,
                 "b": 1 if ext.get("briefcase_out_of_range") else 0,
@@ -289,7 +290,7 @@ def build_meta_island(index_data: dict, island_id: str) -> str:
     payload = external_rating.section_meta(external)
     payload["sort_defaults"] = dict(server.RATING_SORT_DEFAULTS)
     payload["ext_keys"] = dict(
-        zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g", "pr"))
+        zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g", "pr", "tp"))
     )
     return _island_script(island_id, payload)
 
