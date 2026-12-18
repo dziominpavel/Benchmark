@@ -115,13 +115,18 @@ DEPRECATED_MASS_FRACTION = 1 / 3
 # Якоря — подписанные фразы FAQ и карточки сводки; таблицы провайдеров
 # и чарты страницы намеренно не парсим (там цены всех провайдеров и усилий).
 _PRICE_NUM = r"([\d][\d,]*(?:\.\d+)?)"
+# Перегенерированные страницы AA вставляют effort-аннотацию после цены
+# («costs $0.30 (max) per 1M input tokens …») — якорь обязан её пропускать,
+# иначе вся страница теряет pricing (живой случай DeepSeek V4.1 Flash 1214).
+_EFFORT_ANNOTATION = r"(?:\s*\([A-Za-z]+\))?"
 INPUT_OUTPUT_PRICE_RE = re.compile(
-    rf"costs \${_PRICE_NUM} per 1M input tokens and \${_PRICE_NUM} per 1M output tokens"
+    rf"costs \${_PRICE_NUM}{_EFFORT_ANNOTATION} per 1M input tokens and "
+    rf"\${_PRICE_NUM}{_EFFORT_ANNOTATION} per 1M output tokens"
 )
 CACHE_DISCOUNT_RE = re.compile(r"Cache discount (\d+(?:\.\d+)?)%")
 PRINTED_BLENDED_RE = re.compile(
     rf"blended rate \((\d+):(\d+):(\d+) cache hit/input/output ratio\), "
-    rf"this is \${_PRICE_NUM} per 1M tokens"
+    rf"this is \${_PRICE_NUM}{_EFFORT_ANNOTATION} per 1M tokens"
 )
 
 

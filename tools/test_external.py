@@ -1241,6 +1241,23 @@ def test_pricing_parse_canary_freeze():
     assert cheap is not None and cheap["input"] == 0.3 and cheap["output"] == 1.2
     assert parse_printed_blended(cheap_text) == ("7:2:1", 0.18)
 
+    # Перегенерированные страницы AA: effort-аннотация после каждой цены
+    # (живой случай DeepSeek V4.1 Flash 1214 от 2026-12-18 — pricing пропал
+    # целиком, доска показала «нет данных AA» при живой цене на странице).
+    effort_text = (
+        "DeepSeek V4.1 Flash 1214 costs $0.30 (max) per 1M input tokens and "
+        "$1.20 (max) per 1M output tokens, based on DeepSeek's API. "
+        "Cache discount 98% "
+        "For a blended rate (7:2:1 cache hit/input/output ratio), this is "
+        "$0.18 (max) per 1M tokens."
+    )
+    effort_parsed = parse_pricing(effort_text)
+    assert effort_parsed is not None
+    assert effort_parsed["input"] == 0.3 and effort_parsed["output"] == 1.2
+    assert effort_parsed["cache_discount"] == 98.0
+    assert parse_printed_blended(effort_text) == ("7:2:1", 0.18)
+    assert price_canary_warnings("deepseek-v4-1-flash", effort_parsed, effort_text) == []
+
     assert parse_pricing("страница без цен и blended") is None
     assert parse_printed_blended("страница без цен и blended") is None
 
