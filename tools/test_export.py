@@ -829,12 +829,19 @@ def test_export_aa_charts_mirror():
             assert "Math.max(v, 0.01).toFixed(2)" in js, "цены scatter: минимум $0.01, два знака"
             assert "toFixed(3)" not in js, "зеркало: три знака цены убраны"
             assert "data-scatter-controls" in index and "data-scatter-hint" in index
+            assert "data-scatter-favorite-legend" in index, "зеркало: пункт легенды избранного есть"
+            assert "В избранном" in index
+            assert "BenchmarkPrefs" in js and "onChange" in js, "зеркало: scatter подписан на prefs"
+            assert "prefsHidden" in js and "is-favorite-point" in js
+            assert 'setAttribute("r"' in js, "зеркало: избранная точка меняет радиус"
+            assert "aa-tip-favorite" in js
             assert "Ctrl/Cmd + колесо или щипок — масштаб" in index, "зеркало: подсказка называет модификатор зума колесом"
             assert "ctrlKey" in js and "metaKey" in js, "зеркало: зум колесом только с модификатором"
             assert 'scatter-median-v' in index and "data-price-value" in index
             assert "initStrip" not in js, "зеркало: старый initStrip остался"
             css = (root / "static" / "css" / "console.css").read_text(encoding="utf-8")
             assert "--lab-anthropic" in css and "--lab-openai" in css
+            assert "--chart-favorite" in css and "is-favorite-point" in css and "swatch-favorite" in css
             assert "finish-strip" not in css, "зеркало: CSS ленты остался"
     print("export aa charts mirror: OK")
 

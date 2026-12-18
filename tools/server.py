@@ -1202,6 +1202,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
     <div class="aa-scatter-legend">
       <span class="aa-scatter-legend-item"><i class="swatch-quadrant" aria-hidden="true"></i>Лучшее соотношение (выше медианного балла и дешевле медианной цены)</span>
       <span class="aa-scatter-legend-item"><i class="swatch-pareto" aria-hidden="true"></i>Pareto-фронтир</span>
+      <span class="aa-scatter-legend-item" data-scatter-favorite-legend hidden><i class="dot swatch-favorite" aria-hidden="true"></i>В избранном</span>
       {% for lab in finish.charts.scatter.labs %}<span class="aa-scatter-legend-item"><i class="dot" style="--lab: var(--lab-{{ lab.key }})" aria-hidden="true"></i>{{ lab.label }}</span>{% endfor %}
     </div>
     {{ finish.charts.scatter.svg | safe }}

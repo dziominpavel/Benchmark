@@ -99,6 +99,9 @@
       if (link.dataset.frozen === "1") {
         tip.appendChild(tipNote("aa-tip-frozen", "Ушла из AA"));
       }
+      if (link.classList.contains("is-favorite-point")) {
+        tip.appendChild(tipNote("aa-tip-favorite", "В избранном"));
+      }
       /* Экранные координаты круга: формула не зависит от масштаба диаграммы. */
       var x = cr.left + cr.width / 2 - fr.left;
       var y = cr.top + cr.height / 2 - fr.top;
@@ -195,6 +198,8 @@
         if (!circle || price === null || score === null || price <= 0) return;
         scatterPts.push({
           link: link, circle: circle, price: price,
+          id: link.dataset.finishId, prefsHidden: false,
+          baseR: parseFloat(circle.getAttribute("r")) || 7,
           logPrice: Math.log10(price), score: score, off: undefined,
           frontier: link.dataset.frontier === "1",
         });
@@ -364,9 +369,15 @@
           p.circle.setAttribute("cy", cy.toFixed(1));
           var off = cx < SC_LEFT || cx > SC_LEFT + SC_PLOT_W ||
             cy < SC_TOP || cy > SC_TOP + SC_PLOT_H;
-          if (off !== p.off) {
-            p.off = off;
-            if (off) {
+          var effectiveOff = off || p.prefsHidden;
+          if (p.prefsHidden) {
+            if (p.link.style.display !== "none") p.link.style.display = "none";
+          } else if (p.link.style.display === "none") {
+            p.link.style.display = "";
+          }
+          if (effectiveOff !== p.off) {
+            p.off = effectiveOff;
+            if (effectiveOff) {
               p.link.setAttribute("tabindex", "-1");
               p.circle.style.pointerEvents = "none";
             } else {
@@ -574,6 +585,47 @@
         ev.preventDefault();
         ev.stopPropagation();
       }, true);
+
+      /* Локальные настройки слепка (BenchmarkPrefs): скрытые модели не
+       * показываются точками, избранные выделяются постоянно. Производное
+       * диаграммы (медианы, фронт, счётчик) не пересчитывается — оно
+       * объективно по всем моделям. В консоли API нет — no-op. */
+      var favoriteLegend = scatterFig.querySelector("[data-scatter-favorite-legend]");
+      var FAVORITE_R = 9.5;
+      function prefsIdSet(list) {
+        var out = new Set();
+        if (Array.isArray(list)) list.forEach(function (id) { out.add(id); });
+        return out;
+      }
+      function applyPrefsScatter(prefsNow) {
+        var hiddenIds = prefsIdSet(prefsNow && prefsNow.hidden);
+        var favoriteIds = prefsIdSet(prefsNow && prefsNow.favorites);
+        var anyVisibleFavorite = false;
+        scatterPts.forEach(function (p) {
+          p.prefsHidden = hiddenIds.has(p.id);
+          var favorite = !p.prefsHidden && favoriteIds.has(p.id);
+          if (favorite) anyVisibleFavorite = true;
+          p.link.classList.toggle("is-favorite-point", favorite);
+          p.circle.setAttribute("r", favorite ? FAVORITE_R : p.baseR);
+          if (p.prefsHidden && activeId !== null && p.id === activeId) setActive(null);
+          if (p.prefsHidden && tipLink === p.link) hideTip();
+        });
+        if (favoriteLegend) favoriteLegend.hidden = !anyVisibleFavorite;
+        render();
+      }
+      var prefsApi = window.BenchmarkPrefs || null;
+      if (prefsApi && typeof prefsApi.getHidden === "function" &&
+        typeof prefsApi.getFavorites === "function") {
+        try {
+          applyPrefsScatter({
+            hidden: prefsApi.getHidden(),
+            favorites: prefsApi.getFavorites(),
+          });
+        } catch (err) { /* битое хранилище: диаграмма остаётся серверной */ }
+        if (typeof prefsApi.onChange === "function") {
+          prefsApi.onChange(function (detail) { applyPrefsScatter(detail); });
+        }
+      }
 
       render();
     }
