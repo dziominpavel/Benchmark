@@ -1,7 +1,7 @@
 {
   "version": 3,
-  "updated": "2026-12-17",
-  "external_digest": "0cba49f11930e34c11a7fc9ea663122d75d26ea745df69c9837e77a91e9f8767",
+  "updated": "2026-12-18",
+  "external_digest": "4da2ac5f70eace227291300821422f88b4a633963b7c9cb7b369bb2290f19742",
   "models": {
     "a-x-k2": {
       "name": "A.X-K2",
@@ -263,6 +263,14 @@
       "name": "MiniMax-M4",
       "added": "2026-12-13"
     },
+    "mistral-5-0-flash": {
+      "name": "Mistral 5 Flash",
+      "added": "2026-12-18"
+    },
+    "mistral-5-0-nano": {
+      "name": "Mistral 5 Nano",
+      "added": "2026-12-18"
+    },
     "mistral-large-4": {
       "name": "Mistral Large 4",
       "added": "2026-12-13"
@@ -396,7 +404,7 @@
     "weights_fingerprint": "888355466aca827dbe5a067c2b81227367fbf80f7055529a7cecb82bf1f975c3",
     "aa_index_version": "5.0.2",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-16T01:30:21.309075+00:00",
+    "fetched_at": "2026-12-18T11:35:50.237716+00:00",
     "models": {
       "a-x-k2": {
         "personal": 9.508833333333333,
@@ -669,12 +677,8 @@
         "effort_used": "max",
         "briefcase_norm": 59.17999999999997,
         "briefcase_out_of_range": false,
-        "price": 0.1842,
-        "pricing": {
-          "input": 0.3,
-          "output": 1.2,
-          "cache_discount": 98.0
-        },
+        "price": null,
+        "pricing": null,
         "frozen": false,
         "personal_fixed": false,
         "last_seen_at": null,
@@ -1774,6 +1778,50 @@
           "input": 0.8,
           "output": 3.1,
           "cache_discount": 94.0
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "last_seen_at": null,
+        "aa_index_version": "5.0.2"
+      },
+      "mistral-5-0-flash": {
+        "personal": 41.05783333333333,
+        "categories": {
+          "coding": 32.7,
+          "knowledge": 56.44533333333333,
+          "general": 48.843333333333334
+        },
+        "aa_index": 40,
+        "effort_used": "max",
+        "briefcase_norm": 56.213333333333324,
+        "briefcase_out_of_range": false,
+        "price": 0.11964,
+        "pricing": {
+          "input": 0.21,
+          "output": 0.6,
+          "cache_discount": 88.0
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "last_seen_at": null,
+        "aa_index_version": "5.0.2"
+      },
+      "mistral-5-0-nano": {
+        "personal": 41.1375,
+        "categories": {
+          "coding": 30.04,
+          "knowledge": 55.57200000000001,
+          "general": 61.470000000000006
+        },
+        "aa_index": 36,
+        "effort_used": "max",
+        "briefcase_norm": 56.93000000000001,
+        "briefcase_out_of_range": false,
+        "price": 0.05840000000000001,
+        "pricing": {
+          "input": 0.1,
+          "output": 0.3,
+          "cache_discount": 88.0
         },
         "frozen": false,
         "personal_fixed": false,
