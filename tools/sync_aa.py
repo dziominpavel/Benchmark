@@ -106,6 +106,16 @@ assert set(PATTERNS) == set(EVALUATION_KEYS), (
 # свой набор паттернов ровно по ключам корзины (реестр external_rating).
 PATTERNS_BY_VERSION = {EXPECTED_AA_INDEX_VERSION: PATTERNS}
 
+# Паттерны корзины 5.1: те же якоря, что у 5.0.2, кроме GDP.pdf (v1.1 в имени)
+# и FrontierPhysics вместо CritPt v2. AutomationBench-AA живые страницы
+# отдают без номера версии — якорь остаётся прежним.
+PATTERNS_V5_1 = {
+    key: pattern for key, pattern in PATTERNS.items() if key != "critpt_hard"
+}
+PATTERNS_V5_1["gdp_pdf"] = r"GDP\.pdf v1\.1 \(([\d.]+)%(?:,[^)]*)?\)"
+PATTERNS_V5_1["frontier_physics"] = r"FrontierPhysics \(([\d.]+)%(?:,[^)]*)?\)"
+PATTERNS_BY_VERSION = {"5.0.2": PATTERNS, "5.1": PATTERNS_V5_1}
+
 
 def _assert_patterns_cover_baskets() -> None:
     for version, basket in BASKETS.items():
@@ -478,13 +488,24 @@ def _check_segment(segment: str, slug: str, patterns: dict) -> None:
 
 
 def _pick_aa_version(text: str) -> str | None:
-    """Версия Intelligence Index в тексте: закреплённая — приоритетно
-    (страницы AA упоминают исторические версии рядом), иначе первая."""
+    """Версия Intelligence Index в тексте: доминирующий (мажоритарный)
+    вариант; страницы AA упоминают исторические версии рядом с текущей
+    (чейнджлог «v5.0.2 → v5.1»), поэтому любое единичное упоминание
+    закреплённой версии корзину не выбирает. При равенстве частот —
+    закреплённая версия, иначе первая по порядку встреча среди лидеров."""
     versions = re.findall(r"Intelligence Index v(\d+(?:\.\d+)*)", text)
     if not versions:
         return None
-    if EXPECTED_AA_INDEX_VERSION in versions:
+    counts: dict[str, int] = {}
+    for version in versions:
+        counts[version] = counts.get(version, 0) + 1
+    top = max(counts.values())
+    leaders = {v for v, c in counts.items() if c == top}
+    if EXPECTED_AA_INDEX_VERSION in leaders:
         return EXPECTED_AA_INDEX_VERSION
+    for version in versions:
+        if version in leaders:
+            return version
     return versions[0]
 
 
@@ -618,10 +639,12 @@ def parse_model_page(text: str, slug: str) -> dict:
         entry["aa_index"] = _resolve_aa_index(text, entry["effort_used"])
         if entry["aa_index"] is None:
             raise ValueError(f"{slug}: не найден официальный индекс AA")
-    if entry["aa_index_version"] is None:
-        if version is None:
-            raise ValueError(f"{slug}: не найдена версия Intelligence Index")
+    # Версию записи определяет страница целиком (доминирующая версия
+    # текста), а не упоминания внутри выбранного effort-сегмента.
+    if version is not None:
         entry["aa_index_version"] = version
+    elif entry["aa_index_version"] is None:
+        raise ValueError(f"{slug}: не найдена версия Intelligence Index")
     return _with_pricing(entry, text)
 
 
@@ -985,6 +1008,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="не перезаписывать снапшот, если модели и версия индекса те же",
     )
+    parser.add_argument(
+        "--accept-mass-freeze",
+        action="store_true",
+        help="принять массовую волну новых заморозок (ручной переходный "
+        "запуск при смене версии AA; ежедневный workflow флаг не ставит)",
+    )
     args = parser.parse_args(argv)
 
     models_path = args.models or elo.MODELS_PATH
@@ -1006,6 +1035,13 @@ def main(argv: list[str] | None = None) -> int:
         )
         prev_snapshot = None
     prev_models = (prev_snapshot or {}).get("models") or {}
+    # Уже замороженные в прошлом снимке slug: их повторная заморозка —
+    # стабильный статус, а не событие (предохранитель считает новые).
+    already_frozen = {
+        slug
+        for slug, rec in prev_models.items()
+        if isinstance(rec, dict) and rec.get("frozen")
+    }
     prev_fetched_at = (prev_snapshot or {}).get("fetched_at") or ""
     # Slug, попавшие в снимок раньше реестра (устаревший порядок записи):
     # догружаем как известные, чтобы реестр не отставал от снимка.
@@ -1109,16 +1145,34 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
     freeze_slugs = deprecated_slugs + grandfather_slugs
-    if freeze_slugs and len(freeze_slugs) > len(known_ids) * DEPRECATED_MASS_FRACTION:
-        errors.append(
-            f"массовая недоступность как deprecated/grandfather: {sorted(freeze_slugs)}"
-        )
-        print(
-            f"ERROR: заморожено по deprecated/grandfather {len(freeze_slugs)} из "
-            f"{len(known_ids)} известных моделей — похоже на поломку формата, "
-            f"sync остановлен",
-            file=sys.stderr,
-        )
+    # Предохранитель ловит внезапную массовую поломку формата: в счёт идут
+    # только новые заморозки. Уже замороженная когорта (стабильный статус
+    # deprecated у AA) ежедневный синк не блокирует; массовую волну при
+    # смене версии AA владелец принимает явным флагом.
+    new_freeze_slugs = [s for s in freeze_slugs if s not in already_frozen]
+    if (
+        new_freeze_slugs
+        and len(new_freeze_slugs) > len(known_ids) * DEPRECATED_MASS_FRACTION
+    ):
+        if args.accept_mass_freeze:
+            print(
+                f"WARNING: массовая заморозка {len(new_freeze_slugs)} из "
+                f"{len(known_ids)} известных моделей принята флагом "
+                f"--accept-mass-freeze (всего замороженных: {len(freeze_slugs)})",
+                file=sys.stderr,
+            )
+        else:
+            errors.append(
+                f"массовая недоступность как deprecated/grandfather: "
+                f"{sorted(new_freeze_slugs)}"
+            )
+            print(
+                f"ERROR: заморожено по deprecated/grandfather "
+                f"{len(new_freeze_slugs)} из {len(known_ids)} известных "
+                f"моделей (всего замороженных: {len(freeze_slugs)}) — похоже "
+                f"на поломку формата, sync остановлен",
+                file=sys.stderr,
+            )
     if errors:
         # Обречённый прогон: Progress не качаем, deferred — обычные ошибки.
         for _slug, _exc_text in deferred_parse:

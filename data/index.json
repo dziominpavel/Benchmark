@@ -1,7 +1,7 @@
 {
   "version": 3,
   "updated": "2026-12-18",
-  "external_digest": "4da2ac5f70eace227291300821422f88b4a633963b7c9cb7b369bb2290f19742",
+  "external_digest": "692d41e0b066a56e38ab8dbd5b89aabba3496ed714a79d03d80833a003e0c0b4",
   "models": {
     "a-x-k2": {
       "name": "A.X-K2",
@@ -23,6 +23,10 @@
       "name": "Claude 4.5 Haiku",
       "added": "2026-12-13"
     },
+    "claude-4-5-sonnet": {
+      "name": "Claude 4.5 Sonnet",
+      "added": "2026-12-18"
+    },
     "claude-fable-5-1": {
       "name": "Claude Fable 5.1",
       "added": "2026-09-06"
@@ -42,6 +46,10 @@
     "claude-opus-5-5": {
       "name": "Claude Opus 5.5",
       "added": "2026-12-13"
+    },
+    "claude-sonnet-4-6": {
+      "name": "Claude Sonnet 4.6",
+      "added": "2026-12-18"
     },
     "claude-sonnet-5-5": {
       "name": "Claude Sonnet 5.5",
@@ -95,6 +103,10 @@
       "name": "Gemini 4 Neon",
       "added": "2026-12-07"
     },
+    "gemini-helium": {
+      "name": "Gemini Helium",
+      "added": "2026-12-18"
+    },
     "gemma-4-26b-a4b": {
       "name": "Gemma 4 26B A4B",
       "added": "2026-12-13"
@@ -102,6 +114,10 @@
     "gemma-4-31b": {
       "name": "Gemma 4 31B",
       "added": "2026-12-13"
+    },
+    "glm-5": {
+      "name": "GLM-5",
+      "added": "2026-12-18"
     },
     "glm-5-3": {
       "name": "GLM-5.3",
@@ -114,6 +130,10 @@
     "glm-5-4": {
       "name": "GLM-5.4",
       "added": "2026-12-13"
+    },
+    "gpt-5-2": {
+      "name": "GPT-5.2",
+      "added": "2026-12-18"
     },
     "gpt-5-6-luna": {
       "name": "GPT-5.6 Luna",
@@ -210,6 +230,10 @@
     "k2-horizon-mova-36b-a4b": {
       "name": "K2 Horizon MoVA 36B A4B",
       "added": "2026-12-13"
+    },
+    "kimi-k2-7-code": {
+      "name": "Kimi K2.7 Code",
+      "added": "2026-12-18"
     },
     "kimi-k3": {
       "name": "Kimi K3",
@@ -398,33 +422,13 @@
     "tencent-hy4-flash": {
       "name": "Tencent Hy4 Flash",
       "added": "2026-12-13"
-    },
-    "gpt-5-2": {
-      "name": "GPT-5.2",
-      "added": "2026-12-18"
-    },
-    "glm-5": {
-      "name": "GLM-5",
-      "added": "2026-12-18"
-    },
-    "kimi-k2-7-code": {
-      "name": "Kimi K2.7 Code",
-      "added": "2026-12-18"
-    },
-    "claude-sonnet-4-6": {
-      "name": "Claude Sonnet 4.6",
-      "added": "2026-12-18"
-    },
-    "claude-4-5-sonnet": {
-      "name": "Claude 4.5 Sonnet",
-      "added": "2026-12-18"
     }
   },
   "external": {
-    "weights_fingerprint": "888355466aca827dbe5a067c2b81227367fbf80f7055529a7cecb82bf1f975c3",
-    "aa_index_version": "5.0.2",
+    "weights_fingerprint": "f56af18955719c83456bfd51ab26876bdd3259877f7502ab9e525bd73fd67fbb",
+    "aa_index_version": "5.1",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-18T11:35:50.237716+00:00",
+    "fetched_at": "2026-12-18T20:38:02.886021+00:00",
     "models": {
       "a-x-k2": {
         "personal": 9.508833333333333,
@@ -443,12 +447,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 260.810861715705,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "agnes-2-5-pro-theta": {
@@ -472,42 +476,45 @@
           "output": 0.3,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 301.257014448486,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "amazon-ergo": {
-        "personal": 44.926,
+        "personal": 45.57933333333333,
         "categories": {
           "coding": 36.88,
-          "knowledge": 53.443999999999996,
+          "knowledge": 56.057333333333325,
           "general": 62.913333333333334
         },
-        "aa_index": 38,
+        "aa_index": 35,
         "effort_used": "headline",
-        "briefcase_norm": 56.50999999999999,
+        "briefcase_norm": 57.74333333333331,
         "briefcase_out_of_range": false,
         "price": 0.521,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 2.12,
+        "task_input_tokens": 29800000,
+        "task_output_tokens": 186000,
         "task_cost_effort": null,
         "pricing": {
           "input": 1.0,
           "output": 3.0,
-          "cache_discount": 97.0
+          "cache_discount": 97.0,
+          "cost_per_task": 2.12,
+          "input_tokens_per_task": 29800000,
+          "output_tokens_per_task": 186000
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 326.328182587094,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "apodex-1-1": {
         "personal": 12.321166666666668,
@@ -530,12 +537,12 @@
           "output": 3.0,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 290.245541785423,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "claude-4-5-haiku": {
@@ -559,13 +566,42 @@
           "output": 5.0,
           "cache_discount": 90.0
         },
+        "frozen": true,
+        "personal_fixed": false,
+        "display_fixed": true,
+        "progress_index": 245.510189790658,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+        "aa_index_version": "5.0.2"
+      },
+      "claude-4-5-sonnet": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null,
+        "briefcase_out_of_range": false,
+        "price": 2.31,
+        "task_price": null,
+        "task_input_tokens": null,
+        "task_output_tokens": null,
+        "task_cost_effort": null,
+        "pricing": {
+          "input": 3.0,
+          "output": 15.0,
+          "cache_discount": 90.0
+        },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 261.689474464235,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "claude-fable-5-1": {
         "personal": 43.52133333333333,
@@ -588,71 +624,79 @@
           "output": 50.0,
           "cache_discount": 98.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 342.975410466452,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "claude-fable-5-2": {
-        "personal": 55.81516666666666,
+        "personal": 57.371833333333335,
         "categories": {
           "coding": 53.919999999999995,
-          "knowledge": 61.73466666666667,
+          "knowledge": 67.96133333333333,
           "general": 53.529999999999994
         },
-        "aa_index": 65,
+        "aa_index": 62,
         "effort_used": "max",
-        "briefcase_norm": 65.83666666666669,
+        "briefcase_norm": 66.80333333333333,
         "briefcase_out_of_range": false,
         "price": 5.712000000000001,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 32.63,
+        "task_input_tokens": 53200000,
+        "task_output_tokens": 333000,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 8.0,
           "output": 40.0,
-          "cache_discount": 98.0
+          "cache_discount": 98.0,
+          "cost_per_task": 32.63,
+          "input_tokens_per_task": 53200000,
+          "output_tokens_per_task": 333000,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 366.252077519885,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "claude-haiku-5-5": {
-        "personal": 39.15283333333333,
+        "personal": 40.6095,
         "categories": {
           "coding": 34.26,
-          "knowledge": 41.145333333333326,
+          "knowledge": 46.972,
           "general": 55.40333333333333
         },
-        "aa_index": 37,
+        "aa_index": 34,
         "effort_used": "max",
-        "briefcase_norm": 57.06333333333333,
+        "briefcase_norm": 53.629999999999995,
         "briefcase_out_of_range": false,
         "price": 0.077,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 2.28,
+        "task_input_tokens": 28000000,
+        "task_output_tokens": 281000,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 0.1,
           "output": 0.5,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 2.28,
+          "input_tokens_per_task": 28000000,
+          "output_tokens_per_task": 281000,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 326.306155832211,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "claude-opus-5": {
         "personal": 42.58616666666667,
@@ -675,146 +719,165 @@
           "output": 25.0,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 334.7967111487,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "claude-opus-5-5": {
-        "personal": 54.10033333333333,
+        "personal": 54.27366666666667,
         "categories": {
           "coding": 51.78,
-          "knowledge": 59.16533333333333,
+          "knowledge": 59.858666666666664,
           "general": 54.93999999999999
-        },
-        "aa_index": 59,
-        "effort_used": "max",
-        "briefcase_norm": 65.31333333333332,
-        "briefcase_out_of_range": false,
-        "price": 2.9400000000000004,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
-        "pricing": {
-          "input": 4.0,
-          "output": 20.0,
-          "cache_discount": 95.0
-        },
-        "frozen": false,
-        "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "claude-sonnet-5-5": {
-        "personal": 54.186166666666665,
-        "categories": {
-          "coding": 51.22,
-          "knowledge": 60.83066666666666,
-          "general": 54.97666666666667
         },
         "aa_index": 55,
         "effort_used": "max",
-        "briefcase_norm": 67.37666666666665,
+        "briefcase_norm": 65.24666666666667,
         "briefcase_out_of_range": false,
-        "price": 1.4700000000000002,
+        "price": 2.9400000000000004,
+        "task_price": 12.22,
+        "task_input_tokens": 29400000,
+        "task_output_tokens": 202000,
+        "task_cost_effort": "max",
+        "pricing": {
+          "input": 4.0,
+          "output": 20.0,
+          "cache_discount": 95.0,
+          "cost_per_task": 12.22,
+          "input_tokens_per_task": 29400000,
+          "output_tokens_per_task": 202000,
+          "task_cost_effort": "max"
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": 353.596580873398,
+        "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
+      },
+      "claude-sonnet-4-6": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null,
+        "briefcase_out_of_range": false,
+        "price": 2.31,
         "task_price": null,
         "task_input_tokens": null,
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": {
-          "input": 2.0,
-          "output": 10.0,
-          "cache_discount": 95.0
+          "input": 3.0,
+          "output": 15.0,
+          "cache_discount": 90.0
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 291.799558834934,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
+      },
+      "claude-sonnet-5-5": {
+        "personal": 54.69616666666667,
+        "categories": {
+          "coding": 51.22,
+          "knowledge": 62.87066666666667,
+          "general": 54.97666666666667
+        },
+        "aa_index": 52,
+        "effort_used": "max",
+        "briefcase_norm": 65.8766666666667,
+        "briefcase_out_of_range": false,
+        "price": 1.4700000000000002,
+        "task_price": 12.25,
+        "task_input_tokens": 60900000,
+        "task_output_tokens": 347000,
+        "task_cost_effort": "max",
+        "pricing": {
+          "input": 2.0,
+          "output": 10.0,
+          "cache_discount": 95.0,
+          "cost_per_task": 12.25,
+          "input_tokens_per_task": 60900000,
+          "output_tokens_per_task": 347000,
+          "task_cost_effort": "max"
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": 350.570292990564,
+        "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
       },
       "command-a-plus": {
-        "personal": 9.455499999999999,
+        "personal": 9.375499999999999,
         "categories": {
           "coding": 0.2,
-          "knowledge": 0.92,
+          "knowledge": 0.5999999999999996,
           "general": 60.70333333333333
         },
         "aa_index": 6,
         "effort_used": "headline",
-        "briefcase_norm": 0.0,
-        "briefcase_out_of_range": true,
+        "briefcase_norm": 0.5999999999999991,
+        "briefcase_out_of_range": false,
         "price": 0.0,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 0.0,
+        "task_input_tokens": 4250000,
+        "task_output_tokens": 35300,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.0,
           "output": 0.0,
-          "cache_discount": null
+          "cache_discount": null,
+          "cost_per_task": 0.0,
+          "input_tokens_per_task": 4250000,
+          "output_tokens_per_task": 35300
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 235.79296936896,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "deepseek-v4-1-flash": {
-        "personal": 42.8625,
+        "personal": 43.8825,
         "categories": {
           "coding": 38.24,
-          "knowledge": 57.59199999999999,
+          "knowledge": 61.672,
           "general": 36.80333333333333
         },
-        "aa_index": 41,
+        "aa_index": 38,
         "effort_used": "max",
-        "briefcase_norm": 59.17999999999997,
-        "briefcase_out_of_range": false,
-        "price": null,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
-        "pricing": null,
-        "frozen": false,
-        "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "deepseek-v4-1-flash-1017": {
-        "personal": 36.08266666666666,
-        "categories": {
-          "coding": 29.839999999999996,
-          "knowledge": 50.422666666666665,
-          "general": 37.15333333333333
-        },
-        "aa_index": 32,
-        "effort_used": "max",
-        "briefcase_norm": 50.85666666666666,
+        "briefcase_norm": 58.97999999999999,
         "briefcase_out_of_range": false,
         "price": 0.1842,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 0.97,
+        "task_input_tokens": 49000000,
+        "task_output_tokens": 235000,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 0.3,
           "output": 1.2,
-          "cache_discount": 98.0
+          "cache_discount": 98.0,
+          "cost_per_task": 0.97,
+          "input_tokens_per_task": 49000000,
+          "output_tokens_per_task": 235000,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
@@ -822,7 +885,40 @@
         "progress_index": null,
         "progress_index_version": null,
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
+      },
+      "deepseek-v4-1-flash-1017": {
+        "personal": 37.75933333333333,
+        "categories": {
+          "coding": 29.839999999999996,
+          "knowledge": 57.129333333333335,
+          "general": 37.15333333333333
+        },
+        "aa_index": 31,
+        "effort_used": "max",
+        "briefcase_norm": 52.02333333333333,
+        "briefcase_out_of_range": false,
+        "price": 0.1842,
+        "task_price": 0.69,
+        "task_input_tokens": 35300000,
+        "task_output_tokens": 156000,
+        "task_cost_effort": "max",
+        "pricing": {
+          "input": 0.3,
+          "output": 1.2,
+          "cache_discount": 98.0,
+          "cost_per_task": 0.69,
+          "input_tokens_per_task": 35300000,
+          "output_tokens_per_task": 156000,
+          "task_cost_effort": "max"
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": 321.113027759474,
+        "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
       },
       "deepseek-v4-pro": {
         "personal": 22.396666666666665,
@@ -845,42 +941,45 @@
           "output": 3.96,
           "cache_discount": 97.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 309.084529148038,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "ernie-5-5-flash": {
-        "personal": 35.0375,
+        "personal": 35.784166666666664,
         "categories": {
           "coding": 25.680000000000003,
-          "knowledge": 48.832,
+          "knowledge": 51.81866666666666,
           "general": 49.47666666666667
         },
-        "aa_index": 31,
+        "aa_index": 29,
         "effort_used": "headline",
-        "briefcase_norm": 46.88,
+        "briefcase_norm": 49.34666666666665,
         "briefcase_out_of_range": false,
         "price": 0.1886,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 1.29,
+        "task_input_tokens": 21200000,
+        "task_output_tokens": 149000,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.28,
           "output": 1.13,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 1.29,
+          "input_tokens_per_task": 21200000,
+          "output_tokens_per_task": 149000
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 320.004589151298,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "gemini-3-1-flash-lite": {
         "personal": 4.816,
@@ -903,12 +1002,12 @@
           "output": 1.5,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 245.637312804248,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gemini-3-5-flash-lite": {
@@ -932,12 +1031,12 @@
           "output": 2.5,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 272.890383168613,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gemini-3-8-flash": {
@@ -961,12 +1060,12 @@
           "output": 3.75,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 321.373146891785,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gemini-4-argon": {
@@ -990,92 +1089,137 @@
           "output": 20.0,
           "cache_discount": 95.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 344.863867251806,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gemini-4-carbon": {
-        "personal": 56.93816666666667,
+        "personal": 57.551500000000004,
         "categories": {
           "coding": 50.84000000000001,
-          "knowledge": 58.65066666666666,
+          "knowledge": 61.104,
           "general": 78.47666666666667
         },
-        "aa_index": 60,
+        "aa_index": 55,
         "effort_used": "high",
-        "briefcase_norm": 54.62666666666664,
+        "briefcase_norm": 54.65999999999999,
         "briefcase_out_of_range": false,
         "price": 2.9400000000000004,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 8.8,
+        "task_input_tokens": 12800000,
+        "task_output_tokens": 134000,
+        "task_cost_effort": "high",
         "pricing": {
           "input": 4.0,
           "output": 20.0,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 8.8,
+          "input_tokens_per_task": 12800000,
+          "output_tokens_per_task": 134000,
+          "task_cost_effort": "high"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 354.020673337778,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "gemini-4-hydrogen": {
-        "personal": 53.21416666666667,
+        "personal": 54.75416666666667,
         "categories": {
           "coding": 45.440000000000005,
-          "knowledge": 57.09866666666667,
+          "knowledge": 63.25866666666667,
           "general": 77.83666666666666
         },
-        "aa_index": 54,
+        "aa_index": 50,
         "effort_used": "xhigh",
-        "briefcase_norm": 52.846666666666664,
+        "briefcase_norm": 53.746666666666655,
         "briefcase_out_of_range": false,
         "price": 1.1025,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 3.61,
+        "task_input_tokens": 19800000,
+        "task_output_tokens": 169000,
+        "task_cost_effort": "xhigh",
         "pricing": {
           "input": 1.5,
           "output": 7.5,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 3.61,
+          "input_tokens_per_task": 19800000,
+          "output_tokens_per_task": 169000,
+          "task_cost_effort": "xhigh"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 347.100113307977,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "gemini-4-neon": {
-        "personal": 58.84283333333333,
+        "personal": 60.119499999999995,
         "categories": {
           "coding": 52.72,
-          "knowledge": 62.51733333333333,
+          "knowledge": 67.624,
           "general": 77.21000000000001
         },
-        "aa_index": 62,
+        "aa_index": 59,
         "effort_used": "xhigh",
-        "briefcase_norm": 62.993333333333325,
+        "briefcase_norm": 59.25999999999998,
         "briefcase_out_of_range": false,
         "price": 2.205,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 7.52,
+        "task_input_tokens": 14400000,
+        "task_output_tokens": 158000,
+        "task_cost_effort": "xhigh",
         "pricing": {
           "input": 3.0,
           "output": 15.0,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 7.52,
+          "input_tokens_per_task": 14400000,
+          "output_tokens_per_task": 158000,
+          "task_cost_effort": "xhigh"
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": 359.403356428917,
+        "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
+      },
+      "gemini-helium": {
+        "personal": 57.075166666666675,
+        "categories": {
+          "coding": 48.760000000000005,
+          "knowledge": 67.32266666666668,
+          "general": 73.25666666666666
+        },
+        "aa_index": 55,
+        "effort_used": "xhigh",
+        "briefcase_norm": 64.40666666666668,
+        "briefcase_out_of_range": false,
+        "price": 1.1025,
+        "task_price": 3.8,
+        "task_input_tokens": 16400000,
+        "task_output_tokens": 166000,
+        "task_cost_effort": "xhigh",
+        "pricing": {
+          "input": 1.5,
+          "output": 7.5,
+          "cache_discount": 95.0,
+          "cost_per_task": 3.8,
+          "input_tokens_per_task": 16400000,
+          "output_tokens_per_task": 166000,
+          "task_cost_effort": "xhigh"
         },
         "frozen": false,
         "personal_fixed": false,
@@ -1083,7 +1227,7 @@
         "progress_index": null,
         "progress_index_version": null,
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "gemma-4-26b-a4b": {
         "personal": 2.6286666666666667,
@@ -1102,12 +1246,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 243.183119491217,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gemma-4-31b": {
@@ -1127,13 +1271,42 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
+        "frozen": true,
+        "personal_fixed": false,
+        "display_fixed": true,
+        "progress_index": 252.85621628903,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+        "aa_index_version": "5.0.2"
+      },
+      "glm-5": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null,
+        "briefcase_out_of_range": false,
+        "price": 0.6599999999999999,
+        "task_price": null,
+        "task_input_tokens": null,
+        "task_output_tokens": null,
+        "task_cost_effort": null,
+        "pricing": {
+          "input": 1.0,
+          "output": 3.2,
+          "cache_discount": 80.0
+        },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 280.015550911397,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "glm-5-3": {
         "personal": 37.53183333333333,
@@ -1156,71 +1329,108 @@
           "output": 4.4,
           "cache_discount": 81.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 319.835063081,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "glm-5-3-flash": {
-        "personal": 33.42066666666667,
+        "personal": 33.45066666666666,
         "categories": {
           "coding": 23.439999999999998,
-          "knowledge": 47.12666666666667,
+          "knowledge": 47.24666666666667,
           "general": 50.5
         },
-        "aa_index": 28,
+        "aa_index": 26,
         "effort_used": "max",
-        "briefcase_norm": 49.71666666666667,
+        "briefcase_norm": 48.716666666666676,
         "briefcase_out_of_range": false,
         "price": 0.10099999999999998,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 0.81,
+        "task_input_tokens": 23500000,
+        "task_output_tokens": 134000,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 0.15,
           "output": 0.5,
-          "cache_discount": 80.0
+          "cache_discount": 80.0,
+          "cost_per_task": 0.81,
+          "input_tokens_per_task": 23500000,
+          "output_tokens_per_task": 134000,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 314.514189495216,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "glm-5-4": {
-        "personal": 45.408833333333334,
+        "personal": 44.96216666666666,
         "categories": {
           "coding": 35.519999999999996,
-          "knowledge": 55.95733333333334,
+          "knowledge": 54.17066666666667,
           "general": 67.38333333333334
         },
-        "aa_index": 42,
+        "aa_index": 37,
         "effort_used": "max",
-        "briefcase_norm": 59.69333333333334,
+        "briefcase_norm": 56.42666666666666,
         "briefcase_out_of_range": false,
         "price": 0.9061999999999999,
+        "task_price": 6.62,
+        "task_input_tokens": 22600000,
+        "task_output_tokens": 87200,
+        "task_cost_effort": "max",
+        "pricing": {
+          "input": 1.4,
+          "output": 4.4,
+          "cache_discount": 81.0,
+          "cost_per_task": 6.62,
+          "input_tokens_per_task": 22600000,
+          "output_tokens_per_task": 87200,
+          "task_cost_effort": "max"
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": 329.138001140547,
+        "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
+      },
+      "gpt-5-2": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null,
+        "briefcase_out_of_range": false,
+        "price": 1.8725,
         "task_price": null,
         "task_input_tokens": null,
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": {
-          "input": 1.4,
-          "output": 4.4,
-          "cache_discount": 81.0
+          "input": 1.75,
+          "output": 14.0,
+          "cache_discount": 90.0
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 294.454280393469,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "gpt-5-6-luna": {
         "personal": 22.435833333333335,
@@ -1243,12 +1453,12 @@
           "output": 1.2,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 311.188241362844,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gpt-5-6-terra": {
@@ -1272,12 +1482,12 @@
           "output": 12.0,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 323.883288319061,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gpt-6-1-sol": {
@@ -1301,42 +1511,46 @@
           "output": 10.0,
           "cache_discount": 95.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 350.254062083493,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gpt-6-1-terra": {
-        "personal": 49.37283333333334,
+        "personal": 50.71950000000001,
         "categories": {
           "coding": 47.9,
-          "knowledge": 46.80533333333333,
+          "knowledge": 52.19200000000001,
           "general": 59.54333333333333
         },
-        "aa_index": 51,
+        "aa_index": 47,
         "effort_used": "max",
-        "briefcase_norm": 42.51333333333331,
+        "briefcase_norm": 45.18000000000001,
         "briefcase_out_of_range": false,
         "price": 0.7350000000000001,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 1.08,
+        "task_input_tokens": 9960000,
+        "task_output_tokens": 66400,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 1.0,
           "output": 5.0,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 1.08,
+          "input_tokens_per_task": 9960000,
+          "output_tokens_per_task": 66400,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 346.262892121886,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "gpt-6-2-astra": {
         "personal": 54.173833333333334,
@@ -1359,71 +1573,79 @@
           "output": 40.0,
           "cache_discount": 95.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 363.375862604252,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gpt-6-2-sol": {
-        "personal": 51.9655,
+        "personal": 52.7655,
         "categories": {
           "coding": 50.68,
-          "knowledge": 56.076,
+          "knowledge": 59.27600000000001,
           "general": 50.25666666666667
         },
-        "aa_index": 57,
+        "aa_index": 54,
         "effort_used": "max",
-        "briefcase_norm": 53.89000000000001,
+        "briefcase_norm": 56.89000000000003,
         "briefcase_out_of_range": false,
         "price": 1.4700000000000002,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 1.14,
+        "task_input_tokens": 3600000,
+        "task_output_tokens": 45400,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 2.0,
           "output": 10.0,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 1.14,
+          "input_tokens_per_task": 3600000,
+          "output_tokens_per_task": 45400,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 355.035942339193,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "gpt-6-3-astra": {
-        "personal": 55.216833333333334,
+        "personal": 56.54683333333333,
         "categories": {
           "coding": 54.3,
-          "knowledge": 63.83733333333332,
+          "knowledge": 69.15733333333334,
           "general": 44.516666666666666
         },
-        "aa_index": 64,
+        "aa_index": 61,
         "effort_used": "headline",
-        "briefcase_norm": 68.79333333333331,
+        "briefcase_norm": 64.49333333333334,
         "briefcase_out_of_range": false,
         "price": 5.880000000000001,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 8.06,
+        "task_input_tokens": 8740000,
+        "task_output_tokens": 52600,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 8.0,
           "output": 40.0,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 8.06,
+          "input_tokens_per_task": 8740000,
+          "output_tokens_per_task": 52600,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 368.485479944263,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "gpt-6-astra": {
         "personal": 51.389833333333335,
@@ -1446,42 +1668,46 @@
           "output": 50.0,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 351.661000749756,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "gpt-6-luna": {
-        "personal": 26.87216666666667,
+        "personal": 26.62216666666667,
         "categories": {
           "coding": 20.16,
-          "knowledge": 42.91866666666667,
+          "knowledge": 41.91866666666667,
           "general": 26.976666666666667
         },
-        "aa_index": 28,
+        "aa_index": 24,
         "effort_used": "max",
-        "briefcase_norm": 42.69666666666666,
+        "briefcase_norm": 39.19666666666667,
         "briefcase_out_of_range": false,
         "price": 0.077,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 0.27,
+        "task_input_tokens": 12300000,
+        "task_output_tokens": 89500,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 0.1,
           "output": 0.5,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 0.27,
+          "input_tokens_per_task": 12300000,
+          "output_tokens_per_task": 89500,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 316.291376575782,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "gpt-6-sol": {
         "personal": 41.94983333333334,
@@ -1504,12 +1730,12 @@
           "output": 10.0,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 336.886261896444,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "grok-4-6": {
@@ -1533,42 +1759,46 @@
           "output": 6.0,
           "cache_discount": 75.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 320.593046835999,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "grok-4-7": {
-        "personal": 39.449666666666666,
+        "personal": 41.26299999999999,
         "categories": {
           "coding": 27.019999999999996,
-          "knowledge": 52.41466666666667,
+          "knowledge": 59.66799999999999,
           "general": 67.56
         },
-        "aa_index": 35,
+        "aa_index": 34,
         "effort_used": "xhigh",
-        "briefcase_norm": 55.43666666666667,
+        "briefcase_norm": 57.86999999999999,
         "briefcase_out_of_range": false,
         "price": 1.35,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 14.89,
+        "task_input_tokens": 12400000,
+        "task_output_tokens": 119000,
+        "task_cost_effort": "xhigh",
         "pricing": {
           "input": 2.0,
           "output": 6.0,
-          "cache_discount": 75.0
+          "cache_discount": 75.0,
+          "cost_per_task": 14.89,
+          "input_tokens_per_task": 12400000,
+          "output_tokens_per_task": 119000,
+          "task_cost_effort": "xhigh"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 320.494127475069,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "inkling": {
         "personal": 10.111,
@@ -1591,71 +1821,77 @@
           "output": 4.05,
           "cache_discount": 83.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 281.584978318411,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "inkling-2-mini": {
-        "personal": 22.893166666666666,
+        "personal": 23.3765,
         "categories": {
           "coding": 11.3,
-          "knowledge": 34.99466666666667,
+          "knowledge": 36.928000000000004,
           "general": 49.09666666666667
         },
-        "aa_index": 20,
+        "aa_index": 19,
         "effort_used": "headline",
-        "briefcase_norm": 37.28666666666667,
+        "briefcase_norm": 38.120000000000005,
         "briefcase_out_of_range": false,
         "price": 0.0905,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 0.71,
+        "task_input_tokens": 33300000,
+        "task_output_tokens": 221000,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.15,
           "output": 0.5,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 0.71,
+          "input_tokens_per_task": 33300000,
+          "output_tokens_per_task": 221000
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 299.789118513706,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "inkling-2-small": {
-        "personal": 32.597166666666666,
+        "personal": 32.720499999999994,
         "categories": {
           "coding": 20.68,
-          "knowledge": 44.67066666666667,
+          "knowledge": 45.163999999999994,
           "general": 60.14333333333333
         },
-        "aa_index": 31,
+        "aa_index": 28,
         "effort_used": "headline",
-        "briefcase_norm": 53.47666666666667,
+        "briefcase_norm": 52.91,
         "briefcase_out_of_range": false,
         "price": 0.181,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 1.37,
+        "task_input_tokens": 33400000,
+        "task_output_tokens": 199000,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.3,
           "output": 1.0,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 1.37,
+          "input_tokens_per_task": 33400000,
+          "output_tokens_per_task": 199000
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 316.891334800033,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "inkling-small": {
         "personal": 8.295166666666667,
@@ -1678,12 +1914,12 @@
           "output": 1.2,
           "cache_discount": 80.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 282.183022871337,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "joyai-vl": {
@@ -1703,12 +1939,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 314.287937894757,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "jt-4-1-flash-236b-a21b": {
@@ -1728,12 +1964,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 295.516847242307,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "k-exaone-2-0": {
@@ -1753,12 +1989,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 251.037713411384,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "k2-horizon-3-7b": {
@@ -1778,12 +2014,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 238.876649152745,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "k2-horizon-32b": {
@@ -1803,12 +2039,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 273.283412265065,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "k2-horizon-375b-a23b": {
@@ -1832,12 +2068,12 @@
           "output": 0.0,
           "cache_discount": null
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 291.191248949143,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "k2-horizon-7b": {
@@ -1857,12 +2093,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 255.920981610336,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "k2-horizon-mova-36b-a4b": {
@@ -1882,13 +2118,42 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
+        "frozen": true,
+        "personal_fixed": false,
+        "display_fixed": true,
+        "progress_index": 275.288063963225,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+        "aa_index_version": "5.0.2"
+      },
+      "kimi-k2-7-code": {
+        "personal": null,
+        "categories": {
+          "coding": null,
+          "knowledge": null,
+          "general": null
+        },
+        "aa_index": null,
+        "effort_used": null,
+        "briefcase_norm": null,
+        "briefcase_out_of_range": false,
+        "price": 0.723,
+        "task_price": null,
+        "task_input_tokens": null,
+        "task_output_tokens": null,
+        "task_cost_effort": null,
+        "pricing": {
+          "input": 0.95,
+          "output": 4.0,
+          "cache_discount": 80.0
+        },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 286.454629017773,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "kimi-k3": {
         "personal": 18.342,
@@ -1911,42 +2176,45 @@
           "output": 15.0,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 319.853301438534,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "kimi-k3-1-pro": {
-        "personal": 49.33983333333334,
+        "personal": 49.95316666666667,
         "categories": {
           "coding": 42.580000000000005,
-          "knowledge": 60.31733333333332,
+          "knowledge": 62.770666666666656,
           "general": 58.08333333333333
         },
-        "aa_index": 47,
+        "aa_index": 43,
         "effort_used": "headline",
-        "briefcase_norm": 61.79333333333332,
+        "briefcase_norm": 58.42666666666664,
         "briefcase_out_of_range": false,
         "price": 1.5399999999999998,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 4.59,
+        "task_input_tokens": 14100000,
+        "task_output_tokens": 81200,
         "task_cost_effort": null,
         "pricing": {
           "input": 2.0,
           "output": 10.0,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 4.59,
+          "input_tokens_per_task": 14100000,
+          "output_tokens_per_task": 81200
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 337.1501582873,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "lfm3-1-7b": {
         "personal": 10.214166666666666,
@@ -1969,12 +2237,12 @@
           "output": 0.2,
           "cache_discount": 75.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 228.937621597428,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "ling-3-1-flash": {
@@ -1998,12 +2266,12 @@
           "output": 0.9,
           "cache_discount": 80.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 315.796871938646,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "ling-3-2-air": {
@@ -2023,12 +2291,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 307.635063744885,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "ling-3-2-flash": {
@@ -2052,12 +2320,12 @@
           "output": 0.22,
           "cache_discount": 80.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 320.420326566747,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "midm-k-3-0-pro": {
@@ -2077,12 +2345,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 261.767873305418,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "mimo-v2-6-flash": {
@@ -2106,42 +2374,45 @@
           "output": 0.28,
           "cache_discount": 98.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 308.482002034008,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "mimo-v2-6-pro": {
-        "personal": 34.824666666666666,
+        "personal": 35.078,
         "categories": {
           "coding": 28.56,
-          "knowledge": 47.882666666666665,
+          "knowledge": 48.896,
           "general": 38.12
         },
-        "aa_index": 30,
+        "aa_index": 27,
         "effort_used": "headline",
-        "briefcase_norm": 51.50666666666666,
+        "briefcase_norm": 48.24000000000001,
         "briefcase_out_of_range": false,
         "price": 0.17601,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 0.32,
+        "task_input_tokens": 16600000,
+        "task_output_tokens": 146000,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.43,
           "output": 0.87,
-          "cache_discount": 99.0
+          "cache_discount": 99.0,
+          "cost_per_task": 0.32,
+          "input_tokens_per_task": 16600000,
+          "output_tokens_per_task": 146000
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 318.483205661904,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "minicpm5-15b-a2-5b": {
         "personal": 13.474833333333333,
@@ -2164,12 +2435,12 @@
           "output": 0.0,
           "cache_discount": null
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 264.424429522279,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "minimax-m3": {
@@ -2193,12 +2464,12 @@
           "output": 1.2,
           "cache_discount": 80.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 292.012440974905,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "minimax-m3-1-flash": {
@@ -2222,129 +2493,145 @@
           "output": 0.6,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 316.737218053597,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "minimax-m4": {
-        "personal": 47.4745,
+        "personal": 47.957833333333326,
         "categories": {
           "coding": 42.18,
-          "knowledge": 57.11600000000001,
+          "knowledge": 59.04933333333334,
           "general": 52.583333333333336
         },
-        "aa_index": 47,
+        "aa_index": 43,
         "effort_used": "max",
-        "briefcase_norm": 58.489999999999995,
+        "briefcase_norm": 58.42333333333334,
         "briefcase_out_of_range": false,
         "price": 0.5036,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 1.91,
+        "task_input_tokens": 23900000,
+        "task_output_tokens": 174000,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 0.8,
           "output": 3.1,
-          "cache_discount": 94.0
+          "cache_discount": 94.0,
+          "cost_per_task": 1.91,
+          "input_tokens_per_task": 23900000,
+          "output_tokens_per_task": 174000,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 338.997274586899,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "mistral-5-0-flash": {
-        "personal": 41.05783333333333,
+        "personal": 43.35783333333333,
         "categories": {
           "coding": 32.7,
-          "knowledge": 56.44533333333333,
+          "knowledge": 65.64533333333334,
           "general": 48.843333333333334
         },
-        "aa_index": 40,
+        "aa_index": 37,
         "effort_used": "max",
-        "briefcase_norm": 56.213333333333324,
+        "briefcase_norm": 60.91333333333334,
         "briefcase_out_of_range": false,
         "price": 0.11964,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 0.99,
+        "task_input_tokens": 28500000,
+        "task_output_tokens": 135000,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 0.21,
           "output": 0.6,
-          "cache_discount": 88.0
+          "cache_discount": 88.0,
+          "cost_per_task": 0.99,
+          "input_tokens_per_task": 28500000,
+          "output_tokens_per_task": 135000,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 330.00825586381,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "mistral-5-0-nano": {
-        "personal": 41.1375,
+        "personal": 42.31083333333333,
         "categories": {
           "coding": 30.04,
-          "knowledge": 55.57200000000001,
+          "knowledge": 60.26533333333333,
           "general": 61.470000000000006
         },
-        "aa_index": 36,
+        "aa_index": 33,
         "effort_used": "max",
-        "briefcase_norm": 56.93000000000001,
+        "briefcase_norm": 52.663333333333334,
         "briefcase_out_of_range": false,
         "price": 0.05840000000000001,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 0.56,
+        "task_input_tokens": 32900000,
+        "task_output_tokens": 134000,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 0.1,
           "output": 0.3,
-          "cache_discount": 88.0
+          "cache_discount": 88.0,
+          "cost_per_task": 0.56,
+          "input_tokens_per_task": 32900000,
+          "output_tokens_per_task": 134000,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 323.8146600591,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "mistral-large-4": {
-        "personal": 30.63133333333333,
+        "personal": 31.27466666666667,
         "categories": {
           "coding": 18.88,
-          "knowledge": 43.29333333333334,
+          "knowledge": 45.86666666666666,
           "general": 56.53333333333333
         },
-        "aa_index": 26,
+        "aa_index": 24,
         "effort_used": "high",
-        "briefcase_norm": 41.63333333333334,
+        "briefcase_norm": 39.766666666666666,
         "briefcase_out_of_range": false,
         "price": 0.39899999999999997,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 2.77,
+        "task_input_tokens": 17400000,
+        "task_output_tokens": 101000,
+        "task_cost_effort": "high",
         "pricing": {
           "input": 0.7,
           "output": 2.1,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 2.77,
+          "input_tokens_per_task": 17400000,
+          "output_tokens_per_task": 101000,
+          "task_cost_effort": "high"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 311.102288704697,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "mistral-large-4-preview": {
         "personal": 29.371166666666667,
@@ -2367,12 +2654,12 @@
           "output": 2.1,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 308.370089893637,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "mistral-medium-3-5": {
@@ -2396,12 +2683,12 @@
           "output": 7.5,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 255.083612230034,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "mistral-small-4": {
@@ -2425,12 +2712,12 @@
           "output": 0.6,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 220.361285618333,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "muse-ember": {
@@ -2454,42 +2741,46 @@
           "output": 0.5,
           "cache_discount": 96.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 325.378455543547,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "muse-ember-1-1": {
-        "personal": 46.54116666666667,
+        "personal": 46.08783333333333,
         "categories": {
           "coding": 39.419999999999995,
-          "knowledge": 56.230666666666664,
+          "knowledge": 54.41733333333334,
           "general": 58.876666666666665
         },
-        "aa_index": 41,
+        "aa_index": 37,
         "effort_used": "max",
-        "briefcase_norm": 55.276666666666664,
+        "briefcase_norm": 53.14333333333333,
         "briefcase_out_of_range": false,
         "price": 0.05047,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 0.0882,
+        "task_input_tokens": 15300000,
+        "task_output_tokens": 109000,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 0.07,
           "output": 0.35,
-          "cache_discount": 97.0
+          "cache_discount": 97.0,
+          "cost_per_task": 0.0882,
+          "input_tokens_per_task": 15300000,
+          "output_tokens_per_task": 109000,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 332.468029406285,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "muse-glimmer": {
         "personal": 4.8095,
@@ -2512,12 +2803,12 @@
           "output": 1.2,
           "cache_discount": 87.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 268.055048710787,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "muse-spark-1-3": {
@@ -2541,12 +2832,12 @@
           "output": 4.25,
           "cache_discount": 88.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 324.275194118962,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "muse-spark-open": {
@@ -2570,53 +2861,57 @@
           "output": 4.25,
           "cache_discount": 88.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 308.053376437438,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "muse-wonder": {
-        "personal": 47.0155,
+        "personal": 46.482166666666664,
         "categories": {
           "coding": 38.14,
-          "knowledge": 57.267999999999994,
+          "knowledge": 55.13466666666666,
           "general": 65.42999999999999
         },
-        "aa_index": 44,
+        "aa_index": 40,
         "effort_used": "max",
-        "briefcase_norm": 59.769999999999996,
+        "briefcase_norm": 58.73666666666665,
         "briefcase_out_of_range": false,
         "price": 2.9400000000000004,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 7.83,
+        "task_input_tokens": 21700000,
+        "task_output_tokens": 108000,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 4.0,
           "output": 20.0,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 7.83,
+          "input_tokens_per_task": 21700000,
+          "output_tokens_per_task": 108000,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 335.184209227697,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "muse-wonder-full": {
-        "personal": 52.198499999999996,
+        "personal": 52.24183333333333,
         "categories": {
           "coding": 44.919999999999995,
-          "knowledge": 59.815999999999995,
+          "knowledge": 59.989333333333335,
           "general": 68.61666666666666
         },
-        "aa_index": 50,
+        "aa_index": 46,
         "effort_used": "max",
-        "briefcase_norm": 61.93999999999998,
+        "briefcase_norm": 58.17333333333333,
         "briefcase_out_of_range": false,
         "price": null,
         "task_price": null,
@@ -2627,10 +2922,10 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 341.727253129829,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "nanbeige4-3-33b": {
         "personal": 28.586833333333335,
@@ -2649,12 +2944,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 299.164380592339,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "nanbeige4-3-3b": {
@@ -2674,12 +2969,12 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 281.059400994344,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "nemotron-3-5-lightning": {
@@ -2703,42 +2998,45 @@
           "output": 0.2,
           "cache_discount": 42.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 230.672133703068,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "nemotron-3-5-super-vl": {
-        "personal": 14.833833333333333,
+        "personal": 15.007166666666667,
         "categories": {
           "coding": 3.6599999999999997,
-          "knowledge": 18.513333333333332,
+          "knowledge": 19.206666666666667,
           "general": 53.39666666666667
         },
-        "aa_index": 14,
+        "aa_index": 13,
         "effort_used": "headline",
-        "briefcase_norm": 27.483333333333327,
+        "briefcase_norm": 28.21666666666667,
         "briefcase_out_of_range": false,
         "price": 0.10834999999999999,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 0.87,
+        "task_input_tokens": 10200000,
+        "task_output_tokens": 110000,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.15,
           "output": 0.5,
-          "cache_discount": 73.0
+          "cache_discount": 73.0,
+          "cost_per_task": 0.87,
+          "input_tokens_per_task": 10200000,
+          "output_tokens_per_task": 110000
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 282.548750076565,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "nemotron-3-ultra-550b-a55b": {
         "personal": 11.8955,
@@ -2761,12 +3059,12 @@
           "output": 2.3,
           "cache_discount": 80.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 270.652909152512,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "nex-n3-flash-preview": {
@@ -2786,19 +3084,19 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 315.348392801434,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "north-mini-code": {
-        "personal": 2.8805,
+        "personal": 2.8405,
         "categories": {
           "coding": 0.12000000000000001,
-          "knowledge": 0.96,
+          "knowledge": 0.8,
           "general": 17.123333333333335
         },
         "aa_index": 3,
@@ -2806,22 +3104,25 @@
         "briefcase_norm": 0.0,
         "briefcase_out_of_range": true,
         "price": 0.0,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 0.0,
+        "task_input_tokens": 3400000,
+        "task_output_tokens": 31200,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.0,
           "output": 0.0,
-          "cache_discount": null
+          "cache_discount": null,
+          "cost_per_task": 0.0,
+          "input_tokens_per_task": 3400000,
+          "output_tokens_per_task": 31200
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 226.352754296294,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "quasar-1-2-358b": {
         "personal": 26.061666666666664,
@@ -2844,12 +3145,12 @@
           "output": 0.33,
           "cache_discount": 95.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 310.274521208991,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "qwen3-8-27b": {
@@ -2873,12 +3174,12 @@
           "output": 3.0,
           "cache_discount": 80.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 298.388776320454,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "qwen3-8-flash-next": {
@@ -2902,12 +3203,12 @@
           "output": 0.47,
           "cache_discount": 89.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 313.328286956429,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "qwen3-8-max": {
@@ -2931,100 +3232,110 @@
           "output": 6.0,
           "cache_discount": 88.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 321.934495546364,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "qwen4-35b-a3b": {
-        "personal": 31.475833333333334,
+        "personal": 31.2525,
         "categories": {
           "coding": 18.14,
-          "knowledge": 46.757333333333335,
+          "knowledge": 45.864,
           "general": 59.35
         },
-        "aa_index": 25,
+        "aa_index": 24,
         "effort_used": "xhigh",
-        "briefcase_norm": 51.19333333333333,
+        "briefcase_norm": 49.86,
         "briefcase_out_of_range": false,
         "price": 0.0501,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
+        "task_price": 0.71,
+        "task_input_tokens": 34300000,
+        "task_output_tokens": 279000,
+        "task_cost_effort": "xhigh",
         "pricing": {
           "input": 0.06,
           "output": 0.36,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 0.71,
+          "input_tokens_per_task": 34300000,
+          "output_tokens_per_task": 279000,
+          "task_cost_effort": "xhigh"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 304.958839847387,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "qwen4-max": {
-        "personal": 44.92033333333333,
+        "personal": 45.167,
         "categories": {
           "coding": 34.9,
-          "knowledge": 58.54933333333334,
+          "knowledge": 59.536,
           "general": 62.28666666666666
         },
-        "aa_index": 43,
+        "aa_index": 39,
         "effort_used": "headline",
-        "briefcase_norm": 60.67333333333333,
+        "briefcase_norm": 57.74000000000001,
         "briefcase_out_of_range": false,
         "price": 0.8025,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 3.72,
+        "task_input_tokens": 18200000,
+        "task_output_tokens": 120000,
         "task_cost_effort": null,
         "pricing": {
           "input": 1.5,
           "output": 4.5,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 3.72,
+          "input_tokens_per_task": 18200000,
+          "output_tokens_per_task": 120000
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 334.15617688596,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "reflection-beam": {
-        "personal": 18.023833333333332,
+        "personal": 17.627166666666668,
         "categories": {
           "coding": 4.26,
-          "knowledge": 32.12533333333333,
+          "knowledge": 30.538666666666664,
           "general": 49.57666666666667
         },
-        "aa_index": 18,
+        "aa_index": 15,
         "effort_used": "headline",
-        "briefcase_norm": 26.01333333333333,
+        "briefcase_norm": 21.14666666666666,
         "briefcase_out_of_range": false,
         "price": 0.22800000000000004,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 0.41,
+        "task_input_tokens": 7920000,
+        "task_output_tokens": 38200,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.4,
           "output": 1.2,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 0.41,
+          "input_tokens_per_task": 7920000,
+          "output_tokens_per_task": 38200
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 295.773338058177,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "reflection-beam-2-0-pre-rl-checkpoint": {
         "personal": 31.8155,
@@ -3043,42 +3354,45 @@
         "task_output_tokens": null,
         "task_cost_effort": null,
         "pricing": null,
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 320.805587438392,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "solar-mini-4-5": {
-        "personal": 28.698166666666665,
+        "personal": 30.228166666666667,
         "categories": {
           "coding": 14.72,
-          "knowledge": 43.32666666666667,
+          "knowledge": 49.44666666666667,
           "general": 60.23
         },
-        "aa_index": 24,
+        "aa_index": 23,
         "effort_used": "headline",
-        "briefcase_norm": 38.116666666666674,
+        "briefcase_norm": 43.116666666666674,
         "briefcase_out_of_range": false,
         "price": 0.067,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 1.16,
+        "task_input_tokens": 36200000,
+        "task_output_tokens": 226000,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.1,
           "output": 0.4,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 1.16,
+          "input_tokens_per_task": 36200000,
+          "output_tokens_per_task": 226000
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 305.359117837296,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "solar-pro-4": {
         "personal": 14.874166666666666,
@@ -3101,42 +3415,45 @@
           "output": 1.2,
           "cache_discount": 80.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 277.746771940185,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "step-5": {
-        "personal": 40.653166666666664,
+        "personal": 41.16983333333333,
         "categories": {
           "coding": 32.82,
-          "knowledge": 48.25866666666667,
+          "knowledge": 50.325333333333326,
           "general": 59.309999999999995
         },
-        "aa_index": 40,
+        "aa_index": 36,
         "effort_used": "headline",
-        "briefcase_norm": 46.246666666666655,
+        "briefcase_norm": 45.91333333333331,
         "briefcase_out_of_range": false,
         "price": 0.54,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 1.93,
+        "task_input_tokens": 13800000,
+        "task_output_tokens": 62100,
         "task_cost_effort": null,
         "pricing": {
           "input": 1.0,
           "output": 2.7,
-          "cache_discount": 90.0
+          "cache_discount": 90.0,
+          "cost_per_task": 1.93,
+          "input_tokens_per_task": 13800000,
+          "output_tokens_per_task": 62100
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 329.934199324861,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "step-5-preview": {
         "personal": 31.799833333333332,
@@ -3159,196 +3476,77 @@
           "output": 2.7,
           "cache_discount": 90.0
         },
-        "frozen": false,
+        "frozen": true,
         "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
+        "display_fixed": true,
+        "progress_index": 316.240268061771,
+        "progress_index_version": "1",
+        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
       },
       "tencent-hy4": {
-        "personal": 36.57383333333333,
+        "personal": 37.4005,
         "categories": {
           "coding": 33.88,
-          "knowledge": 50.617333333333335,
+          "knowledge": 53.92400000000001,
           "general": 23.94333333333333
         },
-        "aa_index": 35,
+        "aa_index": 32,
         "effort_used": "headline",
-        "briefcase_norm": 50.14333333333333,
+        "briefcase_norm": 45.81000000000001,
         "briefcase_out_of_range": false,
         "price": 0.44505,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 1.19,
+        "task_input_tokens": 10300000,
+        "task_output_tokens": 85700,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.83,
           "output": 2.5,
-          "cache_discount": 95.0
+          "cache_discount": 95.0,
+          "cost_per_task": 1.19,
+          "input_tokens_per_task": 10300000,
+          "output_tokens_per_task": 85700
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 325.961721593435,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
+        "aa_index_version": "5.1"
       },
       "tencent-hy4-flash": {
-        "personal": 24.775333333333332,
+        "personal": 25.682,
         "categories": {
           "coding": 18.88,
-          "knowledge": 43.70533333333333,
+          "knowledge": 47.332,
           "general": 16.80666666666667
         },
-        "aa_index": 24,
+        "aa_index": 22,
         "effort_used": "headline",
-        "briefcase_norm": 39.36333333333333,
+        "briefcase_norm": 39.72999999999999,
         "briefcase_out_of_range": false,
         "price": 0.043960000000000006,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 0.0675,
+        "task_input_tokens": 7420000,
+        "task_output_tokens": 47200,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.07,
           "output": 0.28,
-          "cache_discount": 96.0
+          "cache_discount": 96.0,
+          "cost_per_task": 0.0675,
+          "input_tokens_per_task": 7420000,
+          "output_tokens_per_task": 47200
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 310.923202223433,
+        "progress_index_version": "1",
         "last_seen_at": null,
-        "aa_index_version": "5.0.2"
-      },
-      "gpt-5-2": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "briefcase_out_of_range": false,
-        "price": null,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
-        "pricing": null,
-        "frozen": false,
-        "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "glm-5": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "briefcase_out_of_range": false,
-        "price": null,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
-        "pricing": null,
-        "frozen": false,
-        "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "kimi-k2-7-code": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "briefcase_out_of_range": false,
-        "price": null,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
-        "pricing": null,
-        "frozen": false,
-        "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "claude-sonnet-4-6": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "briefcase_out_of_range": false,
-        "price": null,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
-        "pricing": null,
-        "frozen": false,
-        "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
-        "aa_index_version": null
-      },
-      "claude-4-5-sonnet": {
-        "personal": null,
-        "categories": {
-          "coding": null,
-          "knowledge": null,
-          "general": null
-        },
-        "aa_index": null,
-        "effort_used": null,
-        "briefcase_norm": null,
-        "briefcase_out_of_range": false,
-        "price": null,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
-        "task_cost_effort": null,
-        "pricing": null,
-        "frozen": false,
-        "personal_fixed": false,
-        "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
-        "last_seen_at": null,
-        "aa_index_version": null
+        "aa_index_version": "5.1"
       }
     }
   }

@@ -533,7 +533,7 @@ def test_routes_smoke():
             "Java, Spring, PostgreSQL, веб-приложения",
             "Desktop-приложения под Windows",
             "Science — целиком",
-            "Terminal-Bench-Science 15% и CritPt v2 10%",
+            "Terminal-Bench-Science 15% и FrontierPhysics 10%",
             "HLE-Diamond внутри General",
             "Вес 0 — не значит «не влияет совсем»",
             "Цена: blended за 1M токенов",

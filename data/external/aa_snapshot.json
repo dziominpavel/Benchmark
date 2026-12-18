@@ -1,9 +1,10 @@
 {
-  "aa_index_version": "5.0.2",
-  "fetched_at": "2026-12-18T11:35:50.237716+00:00",
+  "aa_index_version": "5.1",
+  "fetched_at": "2026-12-18T20:38:02.886021+00:00",
   "models": {
     "a-x-k2": {
       "aa_index": 9,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 744.0,
@@ -16,10 +17,16 @@
         "omniscience_non_hallucination": 69.1,
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 9.508833333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 260.810861715705,
+      "progress_index_version": "1"
     },
     "agnes-2-5-pro-theta": {
       "aa_index": 24,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1496.0,
@@ -33,21 +40,26 @@
         "terminal_bench": 10.6,
         "terminal_bench_science": 3.8
       },
+      "frozen": true,
+      "frozen_personal": 25.961166666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 0.1,
         "output": 0.3
-      }
+      },
+      "progress_index": 301.257014448486,
+      "progress_index_version": "1"
     },
     "amazon-ergo": {
-      "aa_index": 38,
+      "aa_index": 35,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1630.0,
-        "automation_bench": 69.0,
-        "critpt_hard": 38.0,
+        "automation_bench": 70.1,
         "frontier_code": 28.8,
-        "gdp_pdf": 16.2,
+        "frontier_physics": 1.4,
+        "gdp_pdf": 24.6,
         "hle_diamond": 20.5,
         "omniscience_accuracy": 34.0,
         "omniscience_non_hallucination": 77.37,
@@ -56,12 +68,18 @@
       },
       "pricing": {
         "cache_discount": 97.0,
+        "cost_per_task": 2.12,
         "input": 1.0,
-        "output": 3.0
-      }
+        "input_tokens_per_task": 29800000,
+        "output": 3.0,
+        "output_tokens_per_task": 186000
+      },
+      "progress_index": 326.328182587094,
+      "progress_index_version": "1"
     },
     "apodex-1-1": {
       "aa_index": 14,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1014.0,
@@ -75,14 +93,20 @@
         "terminal_bench": 0.5,
         "terminal_bench_science": 0.5
       },
+      "frozen": true,
+      "frozen_personal": 12.321166666666668,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 0.3,
         "output": 3.0
-      }
+      },
+      "progress_index": 290.245541785423,
+      "progress_index_version": "1"
     },
     "claude-4-5-haiku": {
       "aa_index": 7,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 622.0,
@@ -96,14 +120,33 @@
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 9.459166666666668,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 1.0,
         "output": 5.0
-      }
+      },
+      "progress_index": 245.510189790658,
+      "progress_index_version": "1"
+    },
+    "claude-4-5-sonnet": {
+      "aa_index": null,
+      "aa_index_version": "5.1",
+      "effort_used": null,
+      "evaluations": {},
+      "pricing": {
+        "cache_discount": 90.0,
+        "input": 3.0,
+        "output": 15.0
+      },
+      "progress_index": 261.689474464235,
+      "progress_index_version": "1"
     },
     "claude-fable-5-1": {
       "aa_index": 49,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1664.0,
@@ -117,21 +160,26 @@
         "terminal_bench": 53.5,
         "terminal_bench_science": 43.3
       },
+      "frozen": true,
+      "frozen_personal": 43.52133333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 98.0,
         "input": 10.0,
         "output": 50.0
-      }
+      },
+      "progress_index": 342.975410466452,
+      "progress_index_version": "1"
     },
     "claude-fable-5-2": {
-      "aa_index": 65,
+      "aa_index": 62,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1776.0,
-        "automation_bench": 76.4,
-        "critpt_hard": 76.5,
+        "automation_bench": 81.3,
         "frontier_code": 48.8,
-        "gdp_pdf": 24.2,
+        "frontier_physics": 32.9,
+        "gdp_pdf": 43.6,
         "hle_diamond": 80.2,
         "omniscience_accuracy": 79.13,
         "omniscience_non_hallucination": 40.73,
@@ -140,19 +188,25 @@
       },
       "pricing": {
         "cache_discount": 98.0,
+        "cost_per_task": 32.63,
         "input": 8.0,
-        "output": 40.0
-      }
+        "input_tokens_per_task": 53200000,
+        "output": 40.0,
+        "output_tokens_per_task": 333000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 366.252077519885,
+      "progress_index_version": "1"
     },
     "claude-haiku-5-5": {
-      "aa_index": 37,
+      "aa_index": 34,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1567.0,
-        "automation_bench": 35.4,
-        "critpt_hard": 43.5,
+        "automation_bench": 45.9,
         "frontier_code": 34.9,
-        "gdp_pdf": 20.8,
+        "frontier_physics": 5.9,
+        "gdp_pdf": 35.8,
         "hle_diamond": 29.6,
         "omniscience_accuracy": 34.67,
         "omniscience_non_hallucination": 65.77,
@@ -161,12 +215,19 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 2.28,
         "input": 0.1,
-        "output": 0.5
-      }
+        "input_tokens_per_task": 28000000,
+        "output": 0.5,
+        "output_tokens_per_task": 281000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 326.306155832211,
+      "progress_index_version": "1"
     },
     "claude-opus-5": {
       "aa_index": 44,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1649.0,
@@ -180,21 +241,26 @@
         "terminal_bench": 49.0,
         "terminal_bench_science": 28.6
       },
+      "frozen": true,
+      "frozen_personal": 42.58616666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 5.0,
         "output": 25.0
-      }
+      },
+      "progress_index": 334.7967111487,
+      "progress_index_version": "1"
     },
     "claude-opus-5-5": {
-      "aa_index": 59,
+      "aa_index": 55,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1789.0,
-        "automation_bench": 69.5,
-        "critpt_hard": 68.0,
+        "automation_bench": 64.7,
         "frontier_code": 46.9,
-        "gdp_pdf": 26.2,
+        "frontier_physics": 23.9,
+        "gdp_pdf": 39.4,
         "hle_diamond": 67.9,
         "omniscience_accuracy": 65.5,
         "omniscience_non_hallucination": 49.66,
@@ -203,19 +269,38 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 12.22,
         "input": 4.0,
-        "output": 20.0
-      }
+        "input_tokens_per_task": 29400000,
+        "output": 20.0,
+        "output_tokens_per_task": 202000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 353.596580873398,
+      "progress_index_version": "1"
+    },
+    "claude-sonnet-4-6": {
+      "aa_index": null,
+      "aa_index_version": "5.1",
+      "effort_used": null,
+      "evaluations": {},
+      "pricing": {
+        "cache_discount": 90.0,
+        "input": 3.0,
+        "output": 15.0
+      },
+      "progress_index": 291.799558834934,
+      "progress_index_version": "1"
     },
     "claude-sonnet-5-5": {
-      "aa_index": 55,
+      "aa_index": 52,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1804.0,
-        "automation_bench": 71.8,
-        "critpt_hard": 59.0,
+        "automation_bench": 69.3,
         "frontier_code": 41.9,
-        "gdp_pdf": 25.8,
+        "frontier_physics": 23.4,
+        "gdp_pdf": 44.0,
         "hle_diamond": 53.3,
         "omniscience_accuracy": 51.47,
         "omniscience_non_hallucination": 56.73,
@@ -224,19 +309,25 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 12.25,
         "input": 2.0,
-        "output": 10.0
-      }
+        "input_tokens_per_task": 60900000,
+        "output": 10.0,
+        "output_tokens_per_task": 347000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 350.570292990564,
+      "progress_index_version": "1"
     },
     "command-a-plus": {
       "aa_index": 6,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 364.0,
-        "automation_bench": 1.8,
-        "critpt_hard": 2.5,
+        "automation_bench": 0.6,
         "frontier_code": 0.0,
-        "gdp_pdf": 1.0,
+        "frontier_physics": 0.0,
+        "gdp_pdf": 0.6,
         "hle_diamond": 5.1,
         "omniscience_accuracy": 9.83,
         "omniscience_non_hallucination": 86.14,
@@ -245,35 +336,51 @@
       },
       "pricing": {
         "cache_discount": null,
+        "cost_per_task": 0.0,
         "input": 0.0,
-        "output": 0.0
-      }
+        "input_tokens_per_task": 4250000,
+        "output": 0.0,
+        "output_tokens_per_task": 35300
+      },
+      "progress_index": 235.79296936896,
+      "progress_index_version": "1"
     },
     "deepseek-v4-1-flash": {
-      "aa_index": 41,
+      "aa_index": 38,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1635.0,
-        "automation_bench": 73.4,
-        "critpt_hard": 42.0,
+        "aa_briefcase": 1634.0,
+        "automation_bench": 75.8,
         "frontier_code": 28.4,
-        "gdp_pdf": 22.8,
+        "frontier_physics": 3.1,
+        "gdp_pdf": 38.8,
         "hle_diamond": 33.1,
         "omniscience_accuracy": 38.77,
         "omniscience_non_hallucination": 35.82,
         "terminal_bench": 53.0,
         "terminal_bench_science": 30.5
-      }
+      },
+      "pricing": {
+        "cache_discount": 98.0,
+        "cost_per_task": 0.97,
+        "input": 0.3,
+        "input_tokens_per_task": 49000000,
+        "output": 1.2,
+        "output_tokens_per_task": 235000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": null,
+      "progress_index_version": null
     },
     "deepseek-v4-1-flash-1017": {
-      "aa_index": 32,
+      "aa_index": 31,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1570.0,
-        "automation_bench": 66.6,
-        "critpt_hard": 25.0,
+        "automation_bench": 73.5,
         "frontier_code": 28.2,
-        "gdp_pdf": 17.2,
+        "frontier_physics": 1.1,
+        "gdp_pdf": 34.6,
         "hle_diamond": 25.3,
         "omniscience_accuracy": 39.6,
         "omniscience_non_hallucination": 35.93,
@@ -282,12 +389,19 @@
       },
       "pricing": {
         "cache_discount": 98.0,
+        "cost_per_task": 0.69,
         "input": 0.3,
-        "output": 1.2
-      }
+        "input_tokens_per_task": 35300000,
+        "output": 1.2,
+        "output_tokens_per_task": 156000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 321.113027759474,
+      "progress_index_version": "1"
     },
     "deepseek-v4-pro": {
       "aa_index": 23,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1250.0,
@@ -301,21 +415,26 @@
         "terminal_bench": 14.1,
         "terminal_bench_science": 5.7
       },
+      "frozen": true,
+      "frozen_personal": 22.396666666666665,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 97.0,
         "input": 1.32,
         "output": 3.96
-      }
+      },
+      "progress_index": 309.084529148038,
+      "progress_index_version": "1"
     },
     "ernie-5-5-flash": {
-      "aa_index": 31,
+      "aa_index": 29,
       "effort_used": "headline",
       "evaluations": {
-        "aa_briefcase": 1473.0,
-        "automation_bench": 70.6,
-        "critpt_hard": 30.5,
+        "aa_briefcase": 1472.0,
+        "automation_bench": 68.0,
         "frontier_code": 22.6,
-        "gdp_pdf": 9.2,
+        "frontier_physics": 0.5,
+        "gdp_pdf": 24.4,
         "hle_diamond": 22.5,
         "omniscience_accuracy": 34.03,
         "omniscience_non_hallucination": 57.2,
@@ -324,12 +443,18 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 1.29,
         "input": 0.28,
-        "output": 1.13
-      }
+        "input_tokens_per_task": 21200000,
+        "output": 1.13,
+        "output_tokens_per_task": 149000
+      },
+      "progress_index": 320.004589151298,
+      "progress_index_version": "1"
     },
     "gemini-3-1-flash-lite": {
       "aa_index": 6,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 217.0,
@@ -343,14 +468,20 @@
         "terminal_bench": 0.5,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 4.816,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 0.25,
         "output": 1.5
-      }
+      },
+      "progress_index": 245.637312804248,
+      "progress_index_version": "1"
     },
     "gemini-3-5-flash-lite": {
       "aa_index": 12,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 659.0,
@@ -364,14 +495,20 @@
         "terminal_bench": 1.0,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 15.177666666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 0.3,
         "output": 2.5
-      }
+      },
+      "progress_index": 272.890383168613,
+      "progress_index_version": "1"
     },
     "gemini-3-8-flash": {
       "aa_index": 31,
+      "aa_index_version": "5.0.2",
       "effort_used": "high",
       "evaluations": {
         "aa_briefcase": 1205.0,
@@ -385,14 +522,20 @@
         "terminal_bench": 18.2,
         "terminal_bench_science": 10.0
       },
+      "frozen": true,
+      "frozen_personal": 28.869833333333332,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 0.75,
         "output": 3.75
-      }
+      },
+      "progress_index": 321.373146891785,
+      "progress_index_version": "1"
     },
     "gemini-4-argon": {
       "aa_index": 51,
+      "aa_index_version": "5.0.2",
       "effort_used": "high",
       "evaluations": {
         "aa_briefcase": 1481.0,
@@ -406,21 +549,26 @@
         "terminal_bench": 58.1,
         "terminal_bench_science": 52.9
       },
+      "frozen": true,
+      "frozen_personal": 49.29033333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 95.0,
         "input": 4.0,
         "output": 20.0
-      }
+      },
+      "progress_index": 344.863867251806,
+      "progress_index_version": "1"
     },
     "gemini-4-carbon": {
-      "aa_index": 60,
+      "aa_index": 55,
       "effort_used": "high",
       "evaluations": {
         "aa_briefcase": 1611.0,
-        "automation_bench": 77.8,
-        "critpt_hard": 69.0,
+        "automation_bench": 77.5,
         "frontier_code": 40.6,
-        "gdp_pdf": 28.4,
+        "frontier_physics": 12.7,
+        "gdp_pdf": 41.2,
         "hle_diamond": 69.1,
         "omniscience_accuracy": 58.27,
         "omniscience_non_hallucination": 88.58,
@@ -429,19 +577,25 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 8.8,
         "input": 4.0,
-        "output": 20.0
-      }
+        "input_tokens_per_task": 12800000,
+        "output": 20.0,
+        "output_tokens_per_task": 134000,
+        "task_cost_effort": "high"
+      },
+      "progress_index": 354.020673337778,
+      "progress_index_version": "1"
     },
     "gemini-4-hydrogen": {
-      "aa_index": 54,
+      "aa_index": 50,
       "effort_used": "xhigh",
       "evaluations": {
         "aa_briefcase": 1563.0,
-        "automation_bench": 76.1,
-        "critpt_hard": 66.0,
+        "automation_bench": 85.4,
         "frontier_code": 39.0,
-        "gdp_pdf": 27.6,
+        "frontier_physics": 14.8,
+        "gdp_pdf": 38.0,
         "hle_diamond": 58.8,
         "omniscience_accuracy": 50.47,
         "omniscience_non_hallucination": 91.52,
@@ -450,19 +604,25 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 3.61,
         "input": 1.5,
-        "output": 7.5
-      }
+        "input_tokens_per_task": 19800000,
+        "output": 7.5,
+        "output_tokens_per_task": 169000,
+        "task_cost_effort": "xhigh"
+      },
+      "progress_index": 347.100113307977,
+      "progress_index_version": "1"
     },
     "gemini-4-neon": {
-      "aa_index": 62,
+      "aa_index": 59,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1692.0,
-        "automation_bench": 79.3,
-        "critpt_hard": 60.5,
+        "aa_briefcase": 1693.0,
+        "automation_bench": 89.3,
         "frontier_code": 44.4,
-        "gdp_pdf": 28.0,
+        "frontier_physics": 24.6,
+        "gdp_pdf": 41.0,
         "hle_diamond": 71.3,
         "omniscience_accuracy": 60.47,
         "omniscience_non_hallucination": 85.58,
@@ -471,12 +631,46 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 7.52,
         "input": 3.0,
-        "output": 15.0
-      }
+        "input_tokens_per_task": 14400000,
+        "output": 15.0,
+        "output_tokens_per_task": 158000,
+        "task_cost_effort": "xhigh"
+      },
+      "progress_index": 359.403356428917,
+      "progress_index_version": "1"
+    },
+    "gemini-helium": {
+      "aa_index": 55,
+      "effort_used": "xhigh",
+      "evaluations": {
+        "aa_briefcase": 1753.0,
+        "automation_bench": 85.2,
+        "frontier_code": 40.2,
+        "frontier_physics": 20.1,
+        "gdp_pdf": 37.4,
+        "hle_diamond": 64.7,
+        "omniscience_accuracy": 55.93,
+        "omniscience_non_hallucination": 81.92,
+        "terminal_bench": 61.6,
+        "terminal_bench_science": 59.0
+      },
+      "pricing": {
+        "cache_discount": 95.0,
+        "cost_per_task": 3.8,
+        "input": 1.5,
+        "input_tokens_per_task": 16400000,
+        "output": 7.5,
+        "output_tokens_per_task": 166000,
+        "task_cost_effort": "xhigh"
+      },
+      "progress_index": null,
+      "progress_index_version": null
     },
     "gemma-4-26b-a4b": {
       "aa_index": 4,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 327.0,
@@ -489,10 +683,16 @@
         "omniscience_non_hallucination": 13.68,
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 2.6286666666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 243.183119491217,
+      "progress_index_version": "1"
     },
     "gemma-4-31b": {
       "aa_index": 4,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 378.0,
@@ -505,10 +705,29 @@
         "omniscience_non_hallucination": 14.49,
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 3.2355,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 252.85621628903,
+      "progress_index_version": "1"
+    },
+    "glm-5": {
+      "aa_index": null,
+      "aa_index_version": "5.1",
+      "effort_used": null,
+      "evaluations": {},
+      "pricing": {
+        "cache_discount": 80.0,
+        "input": 1.0,
+        "output": 3.2
+      },
+      "progress_index": 280.015550911397,
+      "progress_index_version": "1"
     },
     "glm-5-3": {
       "aa_index": 32,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1494.0,
@@ -522,21 +741,26 @@
         "terminal_bench": 40.9,
         "terminal_bench_science": 9.5
       },
+      "frozen": true,
+      "frozen_personal": 37.53183333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 81.0,
         "input": 1.4,
         "output": 4.4
-      }
+      },
+      "progress_index": 319.835063081,
+      "progress_index_version": "1"
     },
     "glm-5-3-flash": {
-      "aa_index": 28,
+      "aa_index": 26,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1446.0,
-        "automation_bench": 60.4,
-        "critpt_hard": 24.5,
+        "automation_bench": 54.0,
         "frontier_code": 17.2,
-        "gdp_pdf": 15.4,
+        "frontier_physics": 1.5,
+        "gdp_pdf": 30.8,
         "hle_diamond": 18.2,
         "omniscience_accuracy": 28.2,
         "omniscience_non_hallucination": 61.65,
@@ -545,19 +769,25 @@
       },
       "pricing": {
         "cache_discount": 80.0,
+        "cost_per_task": 0.81,
         "input": 0.15,
-        "output": 0.5
-      }
+        "input_tokens_per_task": 23500000,
+        "output": 0.5,
+        "output_tokens_per_task": 134000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 314.514189495216,
+      "progress_index_version": "1"
     },
     "glm-5-4": {
-      "aa_index": 42,
+      "aa_index": 37,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1652.0,
-        "automation_bench": 69.4,
-        "critpt_hard": 52.0,
+        "aa_briefcase": 1653.0,
+        "automation_bench": 57.6,
         "frontier_code": 28.2,
-        "gdp_pdf": 21.6,
+        "frontier_physics": 2.2,
+        "gdp_pdf": 42.8,
         "hle_diamond": 36.9,
         "omniscience_accuracy": 26.03,
         "omniscience_non_hallucination": 88.06,
@@ -566,12 +796,32 @@
       },
       "pricing": {
         "cache_discount": 81.0,
+        "cost_per_task": 6.62,
         "input": 1.4,
-        "output": 4.4
-      }
+        "input_tokens_per_task": 22600000,
+        "output": 4.4,
+        "output_tokens_per_task": 87200,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 329.138001140547,
+      "progress_index_version": "1"
+    },
+    "gpt-5-2": {
+      "aa_index": null,
+      "aa_index_version": "5.1",
+      "effort_used": null,
+      "evaluations": {},
+      "pricing": {
+        "cache_discount": 90.0,
+        "input": 1.75,
+        "output": 14.0
+      },
+      "progress_index": 294.454280393469,
+      "progress_index_version": "1"
     },
     "gpt-5-6-luna": {
       "aa_index": 24,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1336.0,
@@ -585,14 +835,20 @@
         "terminal_bench": 11.6,
         "terminal_bench_science": 3.3
       },
+      "frozen": true,
+      "frozen_personal": 22.435833333333335,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 0.2,
         "output": 1.2
-      }
+      },
+      "progress_index": 311.188241362844,
+      "progress_index_version": "1"
     },
     "gpt-5-6-terra": {
       "aa_index": 32,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1331.0,
@@ -606,14 +862,20 @@
         "terminal_bench": 34.3,
         "terminal_bench_science": 13.8
       },
+      "frozen": true,
+      "frozen_personal": 31.202999999999996,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 2.0,
         "output": 12.0
-      }
+      },
+      "progress_index": 323.883288319061,
+      "progress_index_version": "1"
     },
     "gpt-6-1-sol": {
       "aa_index": 55,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1555.0,
@@ -627,21 +889,26 @@
         "terminal_bench": 56.6,
         "terminal_bench_science": 58.1
       },
+      "frozen": true,
+      "frozen_personal": 49.69083333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 95.0,
         "input": 2.0,
         "output": 10.0
-      }
+      },
+      "progress_index": 350.254062083493,
+      "progress_index_version": "1"
     },
     "gpt-6-1-terra": {
-      "aa_index": 51,
+      "aa_index": 47,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1396.0,
-        "automation_bench": 60.2,
-        "critpt_hard": 68.0,
+        "automation_bench": 64.0,
         "frontier_code": 42.1,
-        "gdp_pdf": 28.6,
+        "frontier_physics": 15.1,
+        "gdp_pdf": 42.6,
         "hle_diamond": 47.3,
         "omniscience_accuracy": 47.63,
         "omniscience_non_hallucination": 65.5,
@@ -650,12 +917,19 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 1.08,
         "input": 1.0,
-        "output": 5.0
-      }
+        "input_tokens_per_task": 9960000,
+        "output": 5.0,
+        "output_tokens_per_task": 66400,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 346.262892121886,
+      "progress_index_version": "1"
     },
     "gpt-6-2-astra": {
       "aa_index": 62,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1638.0,
@@ -669,21 +943,26 @@
         "terminal_bench": 64.6,
         "terminal_bench_science": 78.1
       },
+      "frozen": true,
+      "frozen_personal": 54.173833333333334,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 95.0,
         "input": 8.0,
         "output": 40.0
-      }
+      },
+      "progress_index": 363.375862604252,
+      "progress_index_version": "1"
     },
     "gpt-6-2-sol": {
-      "aa_index": 57,
+      "aa_index": 54,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1608.0,
-        "automation_bench": 71.3,
-        "critpt_hard": 62.5,
+        "aa_briefcase": 1607.0,
+        "automation_bench": 68.9,
         "frontier_code": 44.4,
-        "gdp_pdf": 30.0,
+        "frontier_physics": 21.8,
+        "gdp_pdf": 44.8,
         "hle_diamond": 64.0,
         "omniscience_accuracy": 61.63,
         "omniscience_non_hallucination": 44.57,
@@ -692,19 +971,25 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 1.14,
         "input": 2.0,
-        "output": 10.0
-      }
+        "input_tokens_per_task": 3600000,
+        "output": 10.0,
+        "output_tokens_per_task": 45400,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 355.035942339193,
+      "progress_index_version": "1"
     },
     "gpt-6-3-astra": {
-      "aa_index": 64,
+      "aa_index": 61,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1736.0,
-        "automation_bench": 74.8,
-        "critpt_hard": 71.5,
+        "automation_bench": 84.5,
         "frontier_code": 48.1,
-        "gdp_pdf": 32.0,
+        "frontier_physics": 35.2,
+        "gdp_pdf": 47.8,
         "hle_diamond": 74.6,
         "omniscience_accuracy": 66.23,
         "omniscience_non_hallucination": 33.66,
@@ -713,12 +998,19 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 8.06,
         "input": 8.0,
-        "output": 40.0
-      }
+        "input_tokens_per_task": 8740000,
+        "output": 40.0,
+        "output_tokens_per_task": 52600,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 368.485479944263,
+      "progress_index_version": "1"
     },
     "gpt-6-astra": {
       "aa_index": 57,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1567.0,
@@ -732,21 +1024,26 @@
         "terminal_bench": 59.1,
         "terminal_bench_science": 63.3
       },
+      "frozen": true,
+      "frozen_personal": 51.389833333333335,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 10.0,
         "output": 50.0
-      }
+      },
+      "progress_index": 351.661000749756,
+      "progress_index_version": "1"
     },
     "gpt-6-luna": {
-      "aa_index": 28,
+      "aa_index": 24,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1335.0,
-        "automation_bench": 53.2,
-        "critpt_hard": 42.5,
+        "automation_bench": 45.9,
         "frontier_code": 25.2,
-        "gdp_pdf": 22.8,
+        "frontier_physics": 3.1,
+        "gdp_pdf": 39.4,
         "hle_diamond": 22.2,
         "omniscience_accuracy": 39.63,
         "omniscience_non_hallucination": 20.65,
@@ -755,12 +1052,19 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 0.27,
         "input": 0.1,
-        "output": 0.5
-      }
+        "input_tokens_per_task": 12300000,
+        "output": 0.5,
+        "output_tokens_per_task": 89500,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 316.291376575782,
+      "progress_index_version": "1"
     },
     "gpt-6-sol": {
       "aa_index": 44,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1469.0,
@@ -774,14 +1078,20 @@
         "terminal_bench": 43.4,
         "terminal_bench_science": 30.0
       },
+      "frozen": true,
+      "frozen_personal": 41.94983333333334,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 2.0,
         "output": 10.0
-      }
+      },
+      "progress_index": 336.886261896444,
+      "progress_index_version": "1"
     },
     "grok-4-6": {
       "aa_index": 31,
+      "aa_index_version": "5.0.2",
       "effort_used": "xhigh",
       "evaluations": {
         "aa_briefcase": 1535.0,
@@ -795,21 +1105,26 @@
         "terminal_bench": 17.2,
         "terminal_bench_science": 2.9
       },
+      "frozen": true,
+      "frozen_personal": 32.40616666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 75.0,
         "input": 2.0,
         "output": 6.0
-      }
+      },
+      "progress_index": 320.593046835999,
+      "progress_index_version": "1"
     },
     "grok-4-7": {
-      "aa_index": 35,
+      "aa_index": 34,
       "effort_used": "xhigh",
       "evaluations": {
         "aa_briefcase": 1629.0,
-        "automation_bench": 65.6,
-        "critpt_hard": 33.5,
+        "automation_bench": 68.7,
         "frontier_code": 28.9,
-        "gdp_pdf": 20.0,
+        "frontier_physics": 5.7,
+        "gdp_pdf": 45.2,
         "hle_diamond": 23.2,
         "omniscience_accuracy": 42.7,
         "omniscience_non_hallucination": 79.99,
@@ -818,12 +1133,19 @@
       },
       "pricing": {
         "cache_discount": 75.0,
+        "cost_per_task": 14.89,
         "input": 2.0,
-        "output": 6.0
-      }
+        "input_tokens_per_task": 12400000,
+        "output": 6.0,
+        "output_tokens_per_task": 119000,
+        "task_cost_effort": "xhigh"
+      },
+      "progress_index": 320.494127475069,
+      "progress_index_version": "1"
     },
     "inkling": {
       "aa_index": 13,
+      "aa_index_version": "5.0.2",
       "effort_used": "xhigh",
       "evaluations": {
         "aa_briefcase": 835.0,
@@ -837,21 +1159,26 @@
         "terminal_bench": 1.5,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 10.111,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 83.0,
         "input": 1.0,
         "output": 4.05
-      }
+      },
+      "progress_index": 281.584978318411,
+      "progress_index_version": "1"
     },
     "inkling-2-mini": {
-      "aa_index": 20,
+      "aa_index": 19,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1263.0,
-        "automation_bench": 41.8,
-        "critpt_hard": 17.0,
+        "automation_bench": 38.3,
         "frontier_code": 15.1,
-        "gdp_pdf": 16.8,
+        "frontier_physics": 0.0,
+        "gdp_pdf": 31.8,
         "hle_diamond": 15.2,
         "omniscience_accuracy": 20.53,
         "omniscience_non_hallucination": 63.38,
@@ -860,19 +1187,24 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 0.71,
         "input": 0.15,
-        "output": 0.5
-      }
+        "input_tokens_per_task": 33300000,
+        "output": 0.5,
+        "output_tokens_per_task": 221000
+      },
+      "progress_index": 299.789118513706,
+      "progress_index_version": "1"
     },
     "inkling-2-small": {
-      "aa_index": 31,
+      "aa_index": 28,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1527.0,
-        "automation_bench": 45.6,
-        "critpt_hard": 35.0,
+        "automation_bench": 42.5,
         "frontier_code": 25.4,
-        "gdp_pdf": 25.2,
+        "frontier_physics": 2.5,
+        "gdp_pdf": 35.0,
         "hle_diamond": 28.7,
         "omniscience_accuracy": 33.77,
         "omniscience_non_hallucination": 73.33,
@@ -881,12 +1213,18 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 1.37,
         "input": 0.3,
-        "output": 1.0
-      }
+        "input_tokens_per_task": 33400000,
+        "output": 1.0,
+        "output_tokens_per_task": 199000
+      },
+      "progress_index": 316.891334800033,
+      "progress_index_version": "1"
     },
     "inkling-small": {
       "aa_index": 10,
+      "aa_index_version": "5.0.2",
       "effort_used": "high",
       "evaluations": {
         "aa_briefcase": 772.0,
@@ -900,14 +1238,20 @@
         "terminal_bench": 0.5,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 8.295166666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 80.0,
         "input": 0.3,
         "output": 1.2
-      }
+      },
+      "progress_index": 282.183022871337,
+      "progress_index_version": "1"
     },
     "joyai-vl": {
       "aa_index": 28,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1460.0,
@@ -920,10 +1264,16 @@
         "omniscience_non_hallucination": 34.6,
         "terminal_bench": 22.7,
         "terminal_bench_science": 3.8
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 29.348499999999998,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 314.287937894757,
+      "progress_index_version": "1"
     },
     "jt-4-1-flash-236b-a21b": {
       "aa_index": 19,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1131.0,
@@ -936,10 +1286,16 @@
         "omniscience_non_hallucination": 42.14,
         "terminal_bench": 15.7,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 19.58233333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 295.516847242307,
+      "progress_index_version": "1"
     },
     "k-exaone-2-0": {
       "aa_index": 8,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 657.0,
@@ -952,10 +1308,16 @@
         "omniscience_non_hallucination": 69.63,
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 9.624999999999998,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 251.037713411384,
+      "progress_index_version": "1"
     },
     "k2-horizon-3-7b": {
       "aa_index": 8,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 797.0,
@@ -968,10 +1330,16 @@
         "omniscience_non_hallucination": 60.52,
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 10.029833333333334,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 238.876649152745,
+      "progress_index_version": "1"
     },
     "k2-horizon-32b": {
       "aa_index": 14,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1174.0,
@@ -984,10 +1352,16 @@
         "omniscience_non_hallucination": 66.48,
         "terminal_bench": 0.5,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 14.998833333333334,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 273.283412265065,
+      "progress_index_version": "1"
     },
     "k2-horizon-375b-a23b": {
       "aa_index": 18,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1289.0,
@@ -1001,14 +1375,20 @@
         "terminal_bench": 1.5,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 20.81883333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": null,
         "input": 0.0,
         "output": 0.0
-      }
+      },
+      "progress_index": 291.191248949143,
+      "progress_index_version": "1"
     },
     "k2-horizon-7b": {
       "aa_index": 11,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1013.0,
@@ -1021,10 +1401,16 @@
         "omniscience_non_hallucination": 64.56,
         "terminal_bench": 1.0,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 12.887166666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 255.920981610336,
+      "progress_index_version": "1"
     },
     "k2-horizon-mova-36b-a4b": {
       "aa_index": 14,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1162.0,
@@ -1037,10 +1423,29 @@
         "omniscience_non_hallucination": 68.61,
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 15.531166666666666,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 275.288063963225,
+      "progress_index_version": "1"
+    },
+    "kimi-k2-7-code": {
+      "aa_index": null,
+      "aa_index_version": "5.1",
+      "effort_used": null,
+      "evaluations": {},
+      "pricing": {
+        "cache_discount": 80.0,
+        "input": 0.95,
+        "output": 4.0
+      },
+      "progress_index": 286.454629017773,
+      "progress_index_version": "1"
     },
     "kimi-k3": {
       "aa_index": 17,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1493.0,
@@ -1054,21 +1459,26 @@
         "terminal_bench": 12.6,
         "terminal_bench_science": 8.1
       },
+      "frozen": true,
+      "frozen_personal": 18.342,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 3.0,
         "output": 15.0
-      }
+      },
+      "progress_index": 319.853301438534,
+      "progress_index_version": "1"
     },
     "kimi-k3-1-pro": {
-      "aa_index": 47,
+      "aa_index": 43,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1663.0,
-        "automation_bench": 73.3,
-        "critpt_hard": 49.5,
+        "automation_bench": 73.2,
         "frontier_code": 25.5,
-        "gdp_pdf": 31.4,
+        "frontier_physics": 5.0,
+        "gdp_pdf": 50.6,
         "hle_diamond": 37.3,
         "omniscience_accuracy": 48.93,
         "omniscience_non_hallucination": 62.66,
@@ -1077,12 +1487,18 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 4.59,
         "input": 2.0,
-        "output": 10.0
-      }
+        "input_tokens_per_task": 14100000,
+        "output": 10.0,
+        "output_tokens_per_task": 81200
+      },
+      "progress_index": 337.1501582873,
+      "progress_index_version": "1"
     },
     "lfm3-1-7b": {
       "aa_index": 6,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 232.0,
@@ -1096,14 +1512,20 @@
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 10.214166666666666,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 75.0,
         "input": 0.08,
         "output": 0.2
-      }
+      },
+      "progress_index": 228.937621597428,
+      "progress_index_version": "1"
     },
     "ling-3-1-flash": {
       "aa_index": 30,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1512.0,
@@ -1117,14 +1539,20 @@
         "terminal_bench": 33.3,
         "terminal_bench_science": 4.3
       },
+      "frozen": true,
+      "frozen_personal": 34.61516666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 80.0,
         "input": 0.3,
         "output": 0.9
-      }
+      },
+      "progress_index": 315.796871938646,
+      "progress_index_version": "1"
     },
     "ling-3-2-air": {
       "aa_index": 23,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1337.0,
@@ -1137,10 +1565,16 @@
         "omniscience_non_hallucination": 50.72,
         "terminal_bench": 27.3,
         "terminal_bench_science": 3.8
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 26.515499999999996,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 307.635063744885,
+      "progress_index_version": "1"
     },
     "ling-3-2-flash": {
       "aa_index": 33,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1533.0,
@@ -1154,14 +1588,20 @@
         "terminal_bench": 35.4,
         "terminal_bench_science": 19.0
       },
+      "frozen": true,
+      "frozen_personal": 35.96,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 80.0,
         "input": 0.075,
         "output": 0.22
-      }
+      },
+      "progress_index": 320.420326566747,
+      "progress_index_version": "1"
     },
     "midm-k-3-0-pro": {
       "aa_index": 11,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 774.0,
@@ -1174,10 +1614,16 @@
         "omniscience_non_hallucination": 69.54,
         "terminal_bench": 2.0,
         "terminal_bench_science": 0.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 13.102500000000003,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 261.767873305418,
+      "progress_index_version": "1"
     },
     "mimo-v2-6-flash": {
       "aa_index": 27,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1487.0,
@@ -1191,21 +1637,26 @@
         "terminal_bench": 23.7,
         "terminal_bench_science": 4.3
       },
+      "frozen": true,
+      "frozen_personal": 31.567999999999998,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 98.0,
         "input": 0.14,
         "output": 0.28
-      }
+      },
+      "progress_index": 308.482002034008,
+      "progress_index_version": "1"
     },
     "mimo-v2-6-pro": {
-      "aa_index": 30,
+      "aa_index": 27,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1508.0,
-        "automation_bench": 58.6,
-        "critpt_hard": 34.0,
+        "automation_bench": 56.2,
         "frontier_code": 24.0,
-        "gdp_pdf": 19.2,
+        "frontier_physics": 1.9,
+        "gdp_pdf": 35.6,
         "hle_diamond": 15.2,
         "omniscience_accuracy": 34.8,
         "omniscience_non_hallucination": 39.78,
@@ -1214,12 +1665,18 @@
       },
       "pricing": {
         "cache_discount": 99.0,
+        "cost_per_task": 0.32,
         "input": 0.43,
-        "output": 0.87
-      }
+        "input_tokens_per_task": 16600000,
+        "output": 0.87,
+        "output_tokens_per_task": 146000
+      },
+      "progress_index": 318.483205661904,
+      "progress_index_version": "1"
     },
     "minicpm5-15b-a2-5b": {
       "aa_index": 11,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 792.0,
@@ -1233,14 +1690,20 @@
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 13.474833333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": null,
         "input": 0.0,
         "output": 0.0
-      }
+      },
+      "progress_index": 264.424429522279,
+      "progress_index_version": "1"
     },
     "minimax-m3": {
       "aa_index": 19,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1089.0,
@@ -1254,14 +1717,20 @@
         "terminal_bench": 2.0,
         "terminal_bench_science": 0.5
       },
+      "frozen": true,
+      "frozen_personal": 17.422166666666666,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 80.0,
         "input": 0.3,
         "output": 1.2
-      }
+      },
+      "progress_index": 292.012440974905,
+      "progress_index_version": "1"
     },
     "minimax-m3-1-flash": {
       "aa_index": 29,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1472.0,
@@ -1275,21 +1744,26 @@
         "terminal_bench": 25.8,
         "terminal_bench_science": 3.3
       },
+      "frozen": true,
+      "frozen_personal": 29.692833333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 0.15,
         "output": 0.6
-      }
+      },
+      "progress_index": 316.737218053597,
+      "progress_index_version": "1"
     },
     "minimax-m4": {
-      "aa_index": 47,
+      "aa_index": 43,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1625.0,
-        "automation_bench": 70.6,
-        "critpt_hard": 49.0,
+        "automation_bench": 71.4,
         "frontier_code": 32.9,
-        "gdp_pdf": 27.4,
+        "frontier_physics": 4.6,
+        "gdp_pdf": 35.6,
         "hle_diamond": 43.7,
         "omniscience_accuracy": 40.97,
         "omniscience_non_hallucination": 58.39,
@@ -1298,19 +1772,25 @@
       },
       "pricing": {
         "cache_discount": 94.0,
+        "cost_per_task": 1.91,
         "input": 0.8,
-        "output": 3.1
-      }
+        "input_tokens_per_task": 23900000,
+        "output": 3.1,
+        "output_tokens_per_task": 174000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 338.997274586899,
+      "progress_index_version": "1"
     },
     "mistral-5-0-flash": {
-      "aa_index": 40,
+      "aa_index": 37,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1674.0,
-        "automation_bench": 71.4,
-        "critpt_hard": 53.5,
+        "automation_bench": 79.3,
         "frontier_code": 24.9,
-        "gdp_pdf": 27.0,
+        "frontier_physics": 2.1,
+        "gdp_pdf": 47.8,
         "hle_diamond": 32.7,
         "omniscience_accuracy": 36.73,
         "omniscience_non_hallucination": 54.9,
@@ -1319,19 +1799,25 @@
       },
       "pricing": {
         "cache_discount": 88.0,
+        "cost_per_task": 0.99,
         "input": 0.21,
-        "output": 0.6
-      }
+        "input_tokens_per_task": 28500000,
+        "output": 0.6,
+        "output_tokens_per_task": 135000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 330.00825586381,
+      "progress_index_version": "1"
     },
     "mistral-5-0-nano": {
-      "aa_index": 36,
+      "aa_index": 33,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1591.0,
-        "automation_bench": 70.2,
-        "critpt_hard": 40.0,
+        "automation_bench": 75.2,
         "frontier_code": 28.2,
-        "gdp_pdf": 23.6,
+        "frontier_physics": 2.9,
+        "gdp_pdf": 45.6,
         "hle_diamond": 24.6,
         "omniscience_accuracy": 19.67,
         "omniscience_non_hallucination": 82.37,
@@ -1340,19 +1826,25 @@
       },
       "pricing": {
         "cache_discount": 88.0,
+        "cost_per_task": 0.56,
         "input": 0.1,
-        "output": 0.3
-      }
+        "input_tokens_per_task": 32900000,
+        "output": 0.3,
+        "output_tokens_per_task": 134000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 323.8146600591,
+      "progress_index_version": "1"
     },
     "mistral-large-4": {
-      "aa_index": 26,
+      "aa_index": 24,
       "effort_used": "high",
       "evaluations": {
         "aa_briefcase": 1344.0,
-        "automation_bench": 57.8,
-        "critpt_hard": 27.0,
+        "automation_bench": 58.8,
         "frontier_code": 15.0,
-        "gdp_pdf": 17.6,
+        "frontier_physics": 2.0,
+        "gdp_pdf": 32.2,
         "hle_diamond": 17.3,
         "omniscience_accuracy": 26.0,
         "omniscience_non_hallucination": 71.8,
@@ -1361,12 +1853,19 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 2.77,
         "input": 0.7,
-        "output": 2.1
-      }
+        "input_tokens_per_task": 17400000,
+        "output": 2.1,
+        "output_tokens_per_task": 101000,
+        "task_cost_effort": "high"
+      },
+      "progress_index": 311.102288704697,
+      "progress_index_version": "1"
     },
     "mistral-large-4-preview": {
       "aa_index": 25,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1392.0,
@@ -1380,14 +1879,20 @@
         "terminal_bench": 25.8,
         "terminal_bench_science": 4.8
       },
+      "frozen": true,
+      "frozen_personal": 29.371166666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 0.7,
         "output": 2.1
-      }
+      },
+      "progress_index": 308.370089893637,
+      "progress_index_version": "1"
     },
     "mistral-medium-3-5": {
       "aa_index": 5,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 531.0,
@@ -1401,14 +1906,20 @@
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 4.8568333333333324,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 1.5,
         "output": 7.5
-      }
+      },
+      "progress_index": 255.083612230034,
+      "progress_index_version": "1"
     },
     "mistral-small-4": {
       "aa_index": 4,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 250.0,
@@ -1422,14 +1933,20 @@
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 4.5135000000000005,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 0.15,
         "output": 0.6
-      }
+      },
+      "progress_index": 220.361285618333,
+      "progress_index_version": "1"
     },
     "muse-ember": {
       "aa_index": 36,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1516.0,
@@ -1443,21 +1960,26 @@
         "terminal_bench": 41.9,
         "terminal_bench_science": 20.0
       },
+      "frozen": true,
+      "frozen_personal": 42.0875,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 96.0,
         "input": 0.1,
         "output": 0.5
-      }
+      },
+      "progress_index": 325.378455543547,
+      "progress_index_version": "1"
     },
     "muse-ember-1-1": {
-      "aa_index": 41,
+      "aa_index": 37,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1568.0,
-        "automation_bench": 71.6,
-        "critpt_hard": 46.5,
+        "automation_bench": 61.4,
         "frontier_code": 29.7,
-        "gdp_pdf": 27.4,
+        "frontier_physics": 7.0,
+        "gdp_pdf": 43.0,
         "hle_diamond": 29.0,
         "omniscience_accuracy": 24.97,
         "omniscience_non_hallucination": 75.83,
@@ -1466,12 +1988,19 @@
       },
       "pricing": {
         "cache_discount": 97.0,
+        "cost_per_task": 0.0882,
         "input": 0.07,
-        "output": 0.35
-      }
+        "input_tokens_per_task": 15300000,
+        "output": 0.35,
+        "output_tokens_per_task": 109000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 332.468029406285,
+      "progress_index_version": "1"
     },
     "muse-glimmer": {
       "aa_index": 6,
+      "aa_index_version": "5.0.2",
       "effort_used": "high",
       "evaluations": {
         "aa_briefcase": 487.0,
@@ -1485,14 +2014,20 @@
         "terminal_bench": 0.5,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 4.8095,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 87.0,
         "input": 0.3,
         "output": 1.2
-      }
+      },
+      "progress_index": 268.055048710787,
+      "progress_index_version": "1"
     },
     "muse-spark-1-3": {
       "aa_index": 37,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1581.0,
@@ -1506,14 +2041,20 @@
         "terminal_bench": 33.3,
         "terminal_bench_science": 11.0
       },
+      "frozen": true,
+      "frozen_personal": 38.55733333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 88.0,
         "input": 1.25,
         "output": 4.25
-      }
+      },
+      "progress_index": 324.275194118962,
+      "progress_index_version": "1"
     },
     "muse-spark-open": {
       "aa_index": 25,
+      "aa_index_version": "5.0.2",
       "effort_used": "xhigh",
       "evaluations": {
         "aa_briefcase": 1281.0,
@@ -1527,21 +2068,26 @@
         "terminal_bench": 8.1,
         "terminal_bench_science": 1.9
       },
+      "frozen": true,
+      "frozen_personal": 23.859499999999997,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 88.0,
         "input": 1.25,
         "output": 4.25
-      }
+      },
+      "progress_index": 308.053376437438,
+      "progress_index_version": "1"
     },
     "muse-wonder": {
-      "aa_index": 44,
+      "aa_index": 40,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1659.0,
-        "automation_bench": 68.1,
-        "critpt_hard": 50.5,
+        "automation_bench": 56.0,
         "frontier_code": 27.9,
-        "gdp_pdf": 30.6,
+        "frontier_physics": 10.3,
+        "gdp_pdf": 46.2,
         "hle_diamond": 39.0,
         "omniscience_accuracy": 38.03,
         "omniscience_non_hallucination": 79.13,
@@ -1550,28 +2096,37 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 7.83,
         "input": 4.0,
-        "output": 20.0
-      }
+        "input_tokens_per_task": 21700000,
+        "output": 20.0,
+        "output_tokens_per_task": 108000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 335.184209227697,
+      "progress_index_version": "1"
     },
     "muse-wonder-full": {
-      "aa_index": 50,
+      "aa_index": 46,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1729.0,
-        "automation_bench": 71.3,
-        "critpt_hard": 56.5,
+        "automation_bench": 66.8,
         "frontier_code": 37.8,
-        "gdp_pdf": 32.6,
+        "frontier_physics": 15.7,
+        "gdp_pdf": 50.0,
         "hle_diamond": 48.5,
         "omniscience_accuracy": 40.97,
         "omniscience_non_hallucination": 82.44,
         "terminal_bench": 55.6,
         "terminal_bench_science": 37.1
-      }
+      },
+      "progress_index": 341.727253129829,
+      "progress_index_version": "1"
     },
     "nanbeige4-3-33b": {
       "aa_index": 20,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1162.0,
@@ -1584,10 +2139,16 @@
         "omniscience_non_hallucination": 81.81,
         "terminal_bench": 29.3,
         "terminal_bench_science": 1.0
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 28.586833333333335,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 299.164380592339,
+      "progress_index_version": "1"
     },
     "nanbeige4-3-3b": {
       "aa_index": 15,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 893.0,
@@ -1600,10 +2161,16 @@
         "omniscience_non_hallucination": 72.89,
         "terminal_bench": 9.6,
         "terminal_bench_science": 0.5
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 20.269,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 281.059400994344,
+      "progress_index_version": "1"
     },
     "nemotron-3-5-lightning": {
       "aa_index": 6,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 514.0,
@@ -1617,21 +2184,26 @@
         "terminal_bench": 0.5,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 7.831833333333334,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 42.0,
         "input": 0.06,
         "output": 0.2
-      }
+      },
+      "progress_index": 230.672133703068,
+      "progress_index_version": "1"
     },
     "nemotron-3-5-super-vl": {
-      "aa_index": 14,
+      "aa_index": 13,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 999.0,
-        "automation_bench": 14.8,
-        "critpt_hard": 13.5,
+        "automation_bench": 12.0,
         "frontier_code": 6.1,
-        "gdp_pdf": 8.0,
+        "frontier_physics": 0.0,
+        "gdp_pdf": 15.6,
         "hle_diamond": 8.8,
         "omniscience_accuracy": 21.17,
         "omniscience_non_hallucination": 69.51,
@@ -1640,12 +2212,18 @@
       },
       "pricing": {
         "cache_discount": 73.0,
+        "cost_per_task": 0.87,
         "input": 0.15,
-        "output": 0.5
-      }
+        "input_tokens_per_task": 10200000,
+        "output": 0.5,
+        "output_tokens_per_task": 110000
+      },
+      "progress_index": 282.548750076565,
+      "progress_index_version": "1"
     },
     "nemotron-3-ultra-550b-a55b": {
       "aa_index": 12,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 881.0,
@@ -1659,14 +2237,20 @@
         "terminal_bench": 0.5,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 11.8955,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 80.0,
         "input": 0.55,
         "output": 2.3
-      }
+      },
+      "progress_index": 270.652909152512,
+      "progress_index_version": "1"
     },
     "nex-n3-flash-preview": {
       "aa_index": 30,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1437.0,
@@ -1679,17 +2263,22 @@
         "omniscience_non_hallucination": 51.89,
         "terminal_bench": 29.3,
         "terminal_bench_science": 6.2
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 34.60466666666667,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 315.348392801434,
+      "progress_index_version": "1"
     },
     "north-mini-code": {
       "aa_index": 3,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 221.0,
-        "automation_bench": 1.5,
-        "critpt_hard": 1.0,
+        "automation_bench": 0.8,
         "frontier_code": 0.2,
-        "gdp_pdf": 1.8,
+        "frontier_physics": 0.0,
+        "gdp_pdf": 2.4,
         "hle_diamond": 4.2,
         "omniscience_accuracy": 18.37,
         "omniscience_non_hallucination": 16.5,
@@ -1698,12 +2287,18 @@
       },
       "pricing": {
         "cache_discount": null,
+        "cost_per_task": 0.0,
         "input": 0.0,
-        "output": 0.0
-      }
+        "input_tokens_per_task": 3400000,
+        "output": 0.0,
+        "output_tokens_per_task": 31200
+      },
+      "progress_index": 226.352754296294,
+      "progress_index_version": "1"
     },
     "quasar-1-2-358b": {
       "aa_index": 23,
+      "aa_index_version": "5.0.2",
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1313.0,
@@ -1717,14 +2312,20 @@
         "terminal_bench": 28.3,
         "terminal_bench_science": 6.2
       },
+      "frozen": true,
+      "frozen_personal": 26.061666666666664,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 95.0,
         "input": 0.11,
         "output": 0.33
-      }
+      },
+      "progress_index": 310.274521208991,
+      "progress_index_version": "1"
     },
     "qwen3-8-27b": {
       "aa_index": 20,
+      "aa_index_version": "5.0.2",
       "effort_used": "xhigh",
       "evaluations": {
         "aa_briefcase": 1391.0,
@@ -1738,14 +2339,20 @@
         "terminal_bench": 5.6,
         "terminal_bench_science": 0.5
       },
+      "frozen": true,
+      "frozen_personal": 24.798333333333332,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 80.0,
         "input": 0.5,
         "output": 3.0
-      }
+      },
+      "progress_index": 298.388776320454,
+      "progress_index_version": "1"
     },
     "qwen3-8-flash-next": {
       "aa_index": 28,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1563.0,
@@ -1759,14 +2366,20 @@
         "terminal_bench": 24.2,
         "terminal_bench_science": 7.1
       },
+      "frozen": true,
+      "frozen_personal": 33.6205,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 89.0,
         "input": 0.15,
         "output": 0.47
-      }
+      },
+      "progress_index": 313.328286956429,
+      "progress_index_version": "1"
     },
     "qwen3-8-max": {
       "aa_index": 34,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1594.0,
@@ -1780,21 +2393,26 @@
         "terminal_bench": 38.9,
         "terminal_bench_science": 11.9
       },
+      "frozen": true,
+      "frozen_personal": 39.28583333333333,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 88.0,
         "input": 2.0,
         "output": 6.0
-      }
+      },
+      "progress_index": 321.934495546364,
+      "progress_index_version": "1"
     },
     "qwen4-35b-a3b": {
-      "aa_index": 25,
+      "aa_index": 24,
       "effort_used": "xhigh",
       "evaluations": {
         "aa_briefcase": 1488.0,
-        "automation_bench": 57.9,
-        "critpt_hard": 13.5,
+        "automation_bench": 49.1,
         "frontier_code": 16.1,
-        "gdp_pdf": 15.6,
+        "frontier_physics": 2.0,
+        "gdp_pdf": 31.4,
         "hle_diamond": 11.1,
         "omniscience_accuracy": 18.93,
         "omniscience_non_hallucination": 79.56,
@@ -1803,19 +2421,25 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 0.71,
         "input": 0.06,
-        "output": 0.36
-      }
+        "input_tokens_per_task": 34300000,
+        "output": 0.36,
+        "output_tokens_per_task": 279000,
+        "task_cost_effort": "xhigh"
+      },
+      "progress_index": 304.958839847387,
+      "progress_index_version": "1"
     },
     "qwen4-max": {
-      "aa_index": 43,
+      "aa_index": 39,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1679.0,
-        "automation_bench": 72.6,
-        "critpt_hard": 43.0,
+        "automation_bench": 73.6,
         "frontier_code": 26.5,
-        "gdp_pdf": 26.2,
+        "frontier_physics": 2.5,
+        "gdp_pdf": 35.0,
         "hle_diamond": 44.9,
         "omniscience_accuracy": 43.7,
         "omniscience_non_hallucination": 71.58,
@@ -1824,19 +2448,24 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 3.72,
         "input": 1.5,
-        "output": 4.5
-      }
+        "input_tokens_per_task": 18200000,
+        "output": 4.5,
+        "output_tokens_per_task": 120000
+      },
+      "progress_index": 334.15617688596,
+      "progress_index_version": "1"
     },
     "reflection-beam": {
-      "aa_index": 18,
+      "aa_index": 15,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 976.0,
-        "automation_bench": 48.5,
-        "critpt_hard": 26.5,
+        "automation_bench": 43.5,
         "frontier_code": 5.1,
-        "gdp_pdf": 11.6,
+        "frontier_physics": 0.4,
+        "gdp_pdf": 23.4,
         "hle_diamond": 12.8,
         "omniscience_accuracy": 30.73,
         "omniscience_non_hallucination": 59.0,
@@ -1845,12 +2474,18 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 0.41,
         "input": 0.4,
-        "output": 1.2
-      }
+        "input_tokens_per_task": 7920000,
+        "output": 1.2,
+        "output_tokens_per_task": 38200
+      },
+      "progress_index": 295.773338058177,
+      "progress_index_version": "1"
     },
     "reflection-beam-2-0-pre-rl-checkpoint": {
       "aa_index": 31,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1594.0,
@@ -1863,17 +2498,22 @@
         "omniscience_non_hallucination": 25.78,
         "terminal_bench": 36.4,
         "terminal_bench_science": 23.3
-      }
+      },
+      "frozen": true,
+      "frozen_personal": 31.8155,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
+      "progress_index": 320.805587438392,
+      "progress_index_version": "1"
     },
     "solar-mini-4-5": {
-      "aa_index": 24,
+      "aa_index": 23,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1320.0,
-        "automation_bench": 63.7,
-        "critpt_hard": 25.5,
+        "automation_bench": 68.3,
         "frontier_code": 16.8,
-        "gdp_pdf": 13.0,
+        "frontier_physics": 0.0,
+        "gdp_pdf": 24.4,
         "hle_diamond": 16.4,
         "omniscience_accuracy": 20.87,
         "omniscience_non_hallucination": 79.91,
@@ -1882,12 +2522,18 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 1.16,
         "input": 0.1,
-        "output": 0.4
-      }
+        "input_tokens_per_task": 36200000,
+        "output": 0.4,
+        "output_tokens_per_task": 226000
+      },
+      "progress_index": 305.359117837296,
+      "progress_index_version": "1"
     },
     "solar-pro-4": {
       "aa_index": 14,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1093.0,
@@ -1901,21 +2547,26 @@
         "terminal_bench": 0.0,
         "terminal_bench_science": 0.0
       },
+      "frozen": true,
+      "frozen_personal": 14.874166666666666,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 80.0,
         "input": 0.3,
         "output": 1.2
-      }
+      },
+      "progress_index": 277.746771940185,
+      "progress_index_version": "1"
     },
     "step-5": {
-      "aa_index": 40,
+      "aa_index": 36,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1475.0,
-        "automation_bench": 65.5,
-        "critpt_hard": 47.0,
+        "automation_bench": 63.3,
         "frontier_code": 25.1,
-        "gdp_pdf": 17.8,
+        "frontier_physics": 0.9,
+        "gdp_pdf": 33.2,
         "hle_diamond": 43.5,
         "omniscience_accuracy": 50.13,
         "omniscience_non_hallucination": 63.9,
@@ -1924,12 +2575,18 @@
       },
       "pricing": {
         "cache_discount": 90.0,
+        "cost_per_task": 1.93,
         "input": 1.0,
-        "output": 2.7
-      }
+        "input_tokens_per_task": 13800000,
+        "output": 2.7,
+        "output_tokens_per_task": 62100
+      },
+      "progress_index": 329.934199324861,
+      "progress_index_version": "1"
     },
     "step-5-preview": {
       "aa_index": 29,
+      "aa_index_version": "5.0.2",
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1417.0,
@@ -1943,21 +2600,26 @@
         "terminal_bench": 33.8,
         "terminal_bench_science": 2.4
       },
+      "frozen": true,
+      "frozen_personal": 31.799833333333332,
+      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 90.0,
         "input": 1.0,
         "output": 2.7
-      }
+      },
+      "progress_index": 316.240268061771,
+      "progress_index_version": "1"
     },
     "tencent-hy4": {
-      "aa_index": 35,
+      "aa_index": 32,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1442.0,
-        "automation_bench": 65.6,
-        "critpt_hard": 39.0,
+        "automation_bench": 69.0,
         "frontier_code": 31.2,
-        "gdp_pdf": 21.6,
+        "frontier_physics": 4.6,
+        "gdp_pdf": 40.0,
         "hle_diamond": 32.7,
         "omniscience_accuracy": 49.97,
         "omniscience_non_hallucination": 10.93,
@@ -1966,19 +2628,24 @@
       },
       "pricing": {
         "cache_discount": 95.0,
+        "cost_per_task": 1.19,
         "input": 0.83,
-        "output": 2.5
-      }
+        "input_tokens_per_task": 10300000,
+        "output": 2.5,
+        "output_tokens_per_task": 85700
+      },
+      "progress_index": 325.961721593435,
+      "progress_index_version": "1"
     },
     "tencent-hy4-flash": {
-      "aa_index": 24,
+      "aa_index": 22,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1325.0,
-        "automation_bench": 61.0,
-        "critpt_hard": 31.0,
+        "automation_bench": 59.7,
         "frontier_code": 20.0,
-        "gdp_pdf": 17.8,
+        "frontier_physics": 1.1,
+        "gdp_pdf": 37.8,
         "hle_diamond": 17.9,
         "omniscience_accuracy": 35.2,
         "omniscience_non_hallucination": 7.61,
@@ -1987,9 +2654,14 @@
       },
       "pricing": {
         "cache_discount": 96.0,
+        "cost_per_task": 0.0675,
         "input": 0.07,
-        "output": 0.28
-      }
+        "input_tokens_per_task": 7420000,
+        "output": 0.28,
+        "output_tokens_per_task": 47200
+      },
+      "progress_index": 310.923202223433,
+      "progress_index_version": "1"
     }
   },
   "source": {

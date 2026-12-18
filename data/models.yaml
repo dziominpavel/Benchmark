@@ -19,6 +19,9 @@ models:
   - id: claude-4-5-haiku
     name: Claude 4.5 Haiku
     added: 2026-12-13
+  - id: claude-4-5-sonnet
+    name: Claude 4.5 Sonnet
+    added: 2026-12-18
   - id: claude-fable-5-1
     name: Claude Fable 5.1
     added: 2026-09-06
@@ -34,6 +37,9 @@ models:
   - id: claude-opus-5-5
     name: Claude Opus 5.5
     added: 2026-12-13
+  - id: claude-sonnet-4-6
+    name: Claude Sonnet 4.6
+    added: 2026-12-18
   - id: claude-sonnet-5-5
     name: Claude Sonnet 5.5
     added: 2026-10-06
@@ -73,12 +79,18 @@ models:
   - id: gemini-4-neon
     name: Gemini 4 Neon
     added: 2026-12-07
+  - id: gemini-helium
+    name: Gemini Helium
+    added: 2026-12-18
   - id: gemma-4-26b-a4b
     name: Gemma 4 26B A4B
     added: 2026-12-13
   - id: gemma-4-31b
     name: Gemma 4 31B
     added: 2026-12-13
+  - id: glm-5
+    name: GLM-5
+    added: 2026-12-18
   - id: glm-5-3
     name: GLM-5.3
     added: 2026-12-13
@@ -88,6 +100,9 @@ models:
   - id: glm-5-4
     name: GLM-5.4
     added: 2026-12-13
+  - id: gpt-5-2
+    name: GPT-5.2
+    added: 2026-12-18
   - id: gpt-5-6-luna
     name: GPT-5.6 Luna
     added: 2026-12-13
@@ -160,6 +175,9 @@ models:
   - id: k2-horizon-mova-36b-a4b
     name: K2 Horizon MoVA 36B A4B
     added: 2026-12-13
+  - id: kimi-k2-7-code
+    name: Kimi K2.7 Code
+    added: 2026-12-18
   - id: kimi-k3
     name: Kimi K3
     added: 2026-09-05
@@ -301,18 +319,3 @@ models:
   - id: tencent-hy4-flash
     name: Tencent Hy4 Flash
     added: 2026-12-13
-  - id: gpt-5-2
-    name: GPT-5.2
-    added: 2026-12-18
-  - id: glm-5
-    name: GLM-5
-    added: 2026-12-18
-  - id: kimi-k2-7-code
-    name: Kimi K2.7 Code
-    added: 2026-12-18
-  - id: claude-sonnet-4-6
-    name: Claude Sonnet 4.6
-    added: 2026-12-18
-  - id: claude-4-5-sonnet
-    name: Claude 4.5 Sonnet
-    added: 2026-12-18

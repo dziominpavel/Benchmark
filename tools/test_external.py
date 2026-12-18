@@ -61,7 +61,7 @@ FABLE_EVALS = {
     "frontier_code": 48.8,
     "terminal_bench": 61.6,
     "terminal_bench_science": 73.3,
-    "critpt_hard": 76.5,
+    "frontier_physics": 76.5,
     "omniscience_accuracy": 79.13,
     "omniscience_non_hallucination": 40.73,
     "hle_diamond": 80.2,
@@ -73,7 +73,7 @@ DEEPSEEK_EVALS = {
     "frontier_code": 28.2,
     "terminal_bench": 32.3,
     "terminal_bench_science": 12.9,
-    "critpt_hard": 25.0,
+    "frontier_physics": 25.0,
     "omniscience_accuracy": 39.6,
     "omniscience_non_hallucination": 35.93,
     "hle_diamond": 25.3,
@@ -135,7 +135,7 @@ def test_baskets_and_fingerprint_and_fixed():
     try:
         # Фиктивная корзина без hle_diamond (вес 0) и automation_bench (вес 10).
         keys = tuple(
-            k for k in er.EVALUATION_KEYS
+            k for k in er.BASKETS[V]["keys"]
             if k not in ("hle_diamond", "automation_bench")
         )
         weights = {
@@ -269,7 +269,7 @@ def test_parse_display_name_and_sitemap():
 def test_build_external_section():
     snapshot = {
         "fetched_at": "2026-12-11T00:00:00+00:00",
-        "aa_index_version": "5.0.2",
+        "aa_index_version": V,
         "models": {
             "claude-fable-5-2": {
                 "effort_used": "max",
@@ -319,24 +319,50 @@ def test_build_external_section():
 
 def test_parse_model_page_and_snapshot_validation():
     text = (
-        "Artificial Analysis Intelligence Index v5.0.2 includes 9 evaluations. "
+        "Artificial Analysis Intelligence Index v5.1 includes 9 evaluations. "
+        "Artificial Analysis Intelligence Index v5.1 includes: "
         "Claude Fable 5.2 scores 65 (max), 62 (xhigh). "
         "Artificial Analysis has evaluated Claude Fable 5.2 (Max, Default Fallback) "
         "on the following benchmarks. "
-        "AA-Briefcase v1.1 (1779) AutomationBench-AA (76.4%) GDP.pdf (24.2%) "
+        "AA-Briefcase v1.1 (1779) AutomationBench-AA (76.4%) GDP.pdf v1.1 (43.6%) "
         "FrontierCode-AA 2.0 (48.8%) Terminal-Bench 4.1 (61.6%) "
-        "Terminal-Bench-Science 0.1 (73.3%) CritPt v2 (Hard Subset) (76.5%) "
+        "Terminal-Bench-Science 0.1 (73.3%) FrontierPhysics (32.9%) "
         "AA-Omniscience v1.1 Accuracy (79.13%) "
         "AA-Omniscience v1.1 Non-Hallucination Rate (40.73%) HLE-Diamond (80.2%)"
     )
     entry = parse_model_page(text, "claude-fable-5-2")
     assert entry["aa_index"] == 65 and entry["effort_used"] == "max"
+    assert entry["aa_index_version"] == "5.1", entry
     assert entry["evaluations"]["aa_briefcase"] == 1779
+    assert entry["evaluations"]["frontier_physics"] == 32.9
+    assert entry["evaluations"]["gdp_pdf"] == 43.6
+
+    # Историческое упоминание прежней версии в чейнджлоге корзину не выбирает:
+    # доминирует v5.1, даже если v5.0.2 упомянута один раз.
+    changelog = (
+        " Intelligence Index v5.0.2 → v5.1: FrontierPhysics replaces "
+        "CritPt v2 (Hard Subset) at 10% in the Science category. "
+        "Artificial Analysis Intelligence Index v5.1 includes 9 evaluations."
+    )
+    entry_changelog = parse_model_page(text + changelog, "claude-fable-5-2")
+    assert entry_changelog["aa_index_version"] == "5.1", entry_changelog
+    assert entry_changelog["evaluations"]["frontier_physics"] == 32.9
+
+    # Прежняя корзина 5.0.2 по-прежнему разбирается своим форматом.
+    legacy_text = (
+        text.replace("v5.1", "v5.0.2")
+        .replace("GDP.pdf v1.1 (43.6%)", "GDP.pdf (24.2%)")
+        .replace("FrontierPhysics (32.9%)", "CritPt v2 (Hard Subset) (76.5%)")
+    )
+    legacy_entry = parse_model_page(legacy_text, "claude-fable-5-2")
+    assert legacy_entry["aa_index_version"] == "5.0.2", legacy_entry
+    assert legacy_entry["evaluations"]["critpt_hard"] == 76.5
+    assert legacy_entry["evaluations"]["gdp_pdf"] == 24.2
 
     payload = build_snapshot(
         {"claude-fable-5-2": entry}, "2026-12-11T00:00:00+00:00"
     )
-    assert payload["aa_index_version"] == "5.0.2"
+    assert payload["aa_index_version"] == V
     assert "aa_index_version" not in payload["models"]["claude-fable-5-2"]
 
     broken = dict(entry)
@@ -362,7 +388,7 @@ def test_parse_model_page_and_snapshot_validation():
 
 
 def test_version_pin_and_unknown_version():
-    assert V == "5.0.2"
+    assert V == "5.1"
     assert V in OFFICIAL_WEIGHTS_BY_AA_VERSION, "pin обязан быть ключом карты весов"
     entry = {"effort_used": "max", "aa_index": 65, "aa_index_version": "6.0.0",
              "evaluations": dict(FABLE_EVALS)}
@@ -370,12 +396,25 @@ def test_version_pin_and_unknown_version():
         build_snapshot({"slug-x": entry}, "2026-12-11T00:00:00+00:00")
         raise AssertionError("build_snapshot обязан упасть на чужой версии AA")
     except ValueError as exc:
-        assert "5.0.2" in str(exc) and "6.0.0" in str(exc), exc
+        assert V in str(exc) and "6.0.0" in str(exc), exc
     extra = dict(FABLE_EVALS, new_benchmark=10)
     assert any("new_benchmark" in p for p in validate_evaluations(extra, 65))
     personal, cats, bnorm = personal_and_categories(FABLE_EVALS, 65, "9.9")
     assert personal is None and bnorm is None
     assert all(v is None for v in cats.values())
+    # Корзина 5.1 принята рядом с 5.0.2: FrontierPhysics занимает слот CritPt,
+    # residual по обеим корзинам с тем же числом даёт тот же результат.
+    import external_rating as er
+
+    assert er.BASKETS["5.1"]["official_weights"]["frontier_physics"] == 0.10
+    assert "frontier_physics" in er.BASKETS["5.1"]["keys"]
+    assert "critpt_hard" in er.BASKETS["5.0.2"]["keys"]
+    legacy = dict(FABLE_EVALS)
+    legacy["critpt_hard"] = legacy.pop("frontier_physics")
+    assert validate_evaluations(legacy, 65, "5.0.2") == []
+    assert briefcase_norm(65, FABLE_EVALS, "5.1") == briefcase_norm(
+        65, legacy, "5.0.2"
+    )
     print("version_pin/unknown_version: OK")
 
 
@@ -386,12 +425,12 @@ def test_clipping_warning_sync():
     import sync_aa
 
     page = (
-        "Artificial Analysis Intelligence Index v5.0.2 includes 9 evaluations. "
+        "Artificial Analysis Intelligence Index v5.1 includes 9 evaluations. "
         "Model X scores 100 (max). Artificial Analysis has evaluated Model X "
         "(Max, Default Fallback) on the following benchmarks. "
-        "AA-Briefcase v1.1 (1500) AutomationBench-AA (0%) GDP.pdf (0%) "
+        "AA-Briefcase v1.1 (1500) AutomationBench-AA (0%) GDP.pdf v1.1 (0%) "
         "FrontierCode-AA 2.0 (0%) Terminal-Bench 4.1 (0%) "
-        "Terminal-Bench-Science 0.1 (0%) CritPt v2 (Hard Subset) (0%) "
+        "Terminal-Bench-Science 0.1 (0%) FrontierPhysics (0%) "
         "AA-Omniscience v1.1 Accuracy (0%) "
         "AA-Omniscience v1.1 Non-Hallucination Rate (0%) HLE-Diamond (0%)"
     )
@@ -424,17 +463,18 @@ def test_clipping_warning_sync():
 
 
 def _page_for_score(score: int) -> str:
+    # Страница текущей корзины пина V (формат 5.1): GDP.pdf v1.1, FrontierPhysics.
     e = FABLE_EVALS
     return (
-        "Artificial Analysis Intelligence Index v5.0.2 includes 9 evaluations. "
+        f"Artificial Analysis Intelligence Index v{V} includes 9 evaluations. "
         f"Model scores {score} (max). Artificial Analysis has evaluated Model "
         "(Max, Default Fallback) on the following benchmarks. "
         f"AA-Briefcase v1.1 ({int(e['aa_briefcase'])}) "
-        f"AutomationBench-AA ({e['automation_bench']}%) GDP.pdf ({e['gdp_pdf']}%) "
+        f"AutomationBench-AA ({e['automation_bench']}%) GDP.pdf v1.1 ({e['gdp_pdf']}%) "
         f"FrontierCode-AA 2.0 ({e['frontier_code']}%) "
         f"Terminal-Bench 4.1 ({e['terminal_bench']}%) "
         f"Terminal-Bench-Science 0.1 ({e['terminal_bench_science']}%) "
-        f"CritPt v2 (Hard Subset) ({e['critpt_hard']}%) "
+        f"FrontierPhysics ({e['frontier_physics']}%) "
         f"AA-Omniscience v1.1 Accuracy ({e['omniscience_accuracy']}%) "
         f"AA-Omniscience v1.1 Non-Hallucination Rate ({e['omniscience_non_hallucination']}%) "
         f"HLE-Diamond ({e['hle_diamond']}%)"
@@ -460,7 +500,7 @@ def test_effort_segments():
     incomplete_max = _page_for_score(65).replace("GDP.pdf (29.6%) ", "")
     # у FABLE_EVALS gdp_pdf может отличаться; режем по фактическому значению
     if "GDP.pdf" in incomplete_max:
-        incomplete_max = re.sub(r"GDP\.pdf \([\d.]+%\) ", "", incomplete_max)
+        incomplete_max = re.sub(r"GDP\.pdf v1\.1 \([\d.]+%\) ", "", incomplete_max)
     page2 = low_block + " " + incomplete_max
     try:
         sync_aa.parse_model_page(page2, "seg-model")
@@ -700,7 +740,7 @@ def test_methodology_texts():
     assert [w for _l, w, _c, _r in EXCLUDED_EVALUATIONS] == [25, 10]
     science, hle = EXCLUDED_EVALUATIONS
     assert "Science" in science[0]
-    assert "Terminal-Bench-Science" in science[2] and "CritPt" in science[2]
+    assert "Terminal-Bench-Science" in science[2] and "FrontierPhysics" in science[2]
     assert "HLE-Diamond" in hle[2]
     for _label, _weight, _comp, reason in EXCLUDED_EVALUATIONS:
         assert len(reason) > 40, "причина исключения слишком короткая"
@@ -796,7 +836,7 @@ def test_history_and_freeze_sync():
     with tempfile.TemporaryDirectory() as tmp:
         hist = Path(tmp) / "aa_history.jsonl"
         hist.write_text(
-            '{"fetched_at": "2026-01-01T00:00:00+00:00", "aa_index_version": "5.0.2", '
+            f'{{"fetched_at": "2026-01-01T00:00:00+00:00", "aa_index_version": "{V}", '
             '"models": {"slug-a": {"aa_index": 1}}}\n'
             "123\n"
             "не json\n"
@@ -916,7 +956,7 @@ def test_sync_baskets_deprecated_grandfather_stamp():
     deprecated_page = (
         "This model is deprecated. We still benchmark its performance, but less often. "
         "Artificial Analysis Intelligence Index Unknown out of 4 units for Intelligence. "
-        "Artificial Analysis Intelligence Index v5.0.2 includes 9 evaluations. "
+        f"Artificial Analysis Intelligence Index v{V} includes 9 evaluations. "
         "Model scores 65 (max). Artificial Analysis has evaluated Model "
         "(Max, Default Fallback) on the following benchmarks. "
         "AA-Briefcase v1.1 (1779)"
@@ -926,22 +966,22 @@ def test_sync_baskets_deprecated_grandfather_stamp():
 
     def page_without_gdp(version):
         return re.sub(
-            r"GDP\.pdf \([\d.]+%\) ", "", _page_for_score(65)
-        ).replace("v5.0.2", f"v{version}")
+            r"GDP\.pdf v1\.1 \([\d.]+%\) ", "", _page_for_score(65)
+        ).replace(f"v{V}", f"v{version}")
 
     # --- парсер по корзине фактической версии; версии без корзины — ошибка
     saved_baskets = dict(er.BASKETS)
     saved_patterns = dict(sync_aa.PATTERNS_BY_VERSION)
     try:
         er.BASKETS["9.9.9"] = {
-            "keys": er.EVALUATION_KEYS,
+            "keys": er.BASKETS[V]["keys"],
             "official_weights": dict(er.OFFICIAL_WEIGHTS_BY_AA_VERSION[V]),
         }
-        sync_aa.PATTERNS_BY_VERSION["9.9.9"] = dict(sync_aa.PATTERNS)
-        entry99 = sync_aa.parse_model_page(page65.replace("v5.0.2", "v9.9.9"), "m-x")
+        sync_aa.PATTERNS_BY_VERSION["9.9.9"] = dict(sync_aa.PATTERNS_BY_VERSION[V])
+        entry99 = sync_aa.parse_model_page(page65.replace(f"v{V}", "v9.9.9"), "m-x")
         assert entry99["aa_index_version"] == "9.9.9", entry99
         try:
-            sync_aa.parse_model_page(page65.replace("v5.0.2", "v8.8.8"), "m-x")
+            sync_aa.parse_model_page(page65.replace(f"v{V}", "v8.8.8"), "m-x")
             raise AssertionError("версия без корзины обязана отклоняться")
         except ValueError as exc:
             assert "8.8.8" in str(exc), exc
@@ -982,7 +1022,7 @@ def test_sync_baskets_deprecated_grandfather_stamp():
         )
         return tmp_path, models_path, snap_path
 
-    def run_sync(tmp_path, models_path, snap_path, fetch):
+    def run_sync(tmp_path, models_path, snap_path, fetch, *extra):
         original = sync_aa.fetch_page
         sync_aa.fetch_page = fetch
         stderr = io.StringIO()
@@ -995,6 +1035,7 @@ def test_sync_baskets_deprecated_grandfather_stamp():
                         "--snapshot", str(snap_path),
                         "--history", str(tmp_path / "aa_history.jsonl"),
                         "--candidates", str(tmp_path / "aa_candidates.json"),
+                        *extra,
                     ]
                 )
         finally:
@@ -1052,16 +1093,41 @@ def test_sync_baskets_deprecated_grandfather_stamp():
         assert "похоже на поломку формата" in err, err
         assert snap_path.read_bytes() == before
 
+    # --- массовая волна принята флагом; повторный запуск без флага успешен:
+    # новых заморозок нет (когорта уже заморожена в прошлом снимке)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path, models_path, snap_path = make_fixture(tmp)
+
+        def fetch_mass(slug, timeout=30.0):
+            return page65 if slug == "m-a" else deprecated_page
+
+        code, err = run_sync(tmp_path, models_path, snap_path, fetch_mass)
+        assert code == 1, err
+        assert "похоже на поломку формата" in err, err
+
+        code, err = run_sync(
+            tmp_path, models_path, snap_path, fetch_mass, "--accept-mass-freeze"
+        )
+        assert code == 0, err
+        assert "принята флагом --accept-mass-freeze" in err, err
+        snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        assert snap["models"]["m-b"]["frozen"] is True, snap["models"]["m-b"]
+        assert snap["models"]["m-c"]["frozen"] is True, snap["models"]["m-c"]
+        assert "frozen" not in snap["models"]["m-a"]
+
+        code, err = run_sync(tmp_path, models_path, snap_path, fetch_mass)
+        assert code == 0, err
+
     # --- grandfather: pin поднят, неполная модель остаётся в старой корзине
     saved_baskets = dict(er.BASKETS)
     saved_patterns = dict(sync_aa.PATTERNS_BY_VERSION)
     saved_expected = sync_aa.EXPECTED_AA_INDEX_VERSION
     try:
         er.BASKETS["9.9.9"] = {
-            "keys": er.EVALUATION_KEYS,
+            "keys": er.BASKETS[V]["keys"],
             "official_weights": dict(er.OFFICIAL_WEIGHTS_BY_AA_VERSION[V]),
         }
-        sync_aa.PATTERNS_BY_VERSION["9.9.9"] = dict(sync_aa.PATTERNS)
+        sync_aa.PATTERNS_BY_VERSION["9.9.9"] = dict(sync_aa.PATTERNS_BY_VERSION[V])
         sync_aa.EXPECTED_AA_INDEX_VERSION = "9.9.9"
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path, models_path, snap_path = make_fixture(tmp)
@@ -1069,7 +1135,7 @@ def test_sync_baskets_deprecated_grandfather_stamp():
             def fetch_grandfather(slug, timeout=30.0):
                 if slug == "m-c":
                     return page_without_gdp("9.9.9")
-                return page65.replace("v5.0.2", "v9.9.9")
+                return page65.replace(f"v{V}", "v9.9.9")
 
             code, err = run_sync(tmp_path, models_path, snap_path, fetch_grandfather)
             assert code == 0, err
@@ -1263,13 +1329,13 @@ def test_pricing_parse_canary_freeze():
     assert parse_printed_blended("страница без цен и blended") is None
 
     evals_text = (
-        "Artificial Analysis Intelligence Index v5.0.2 includes 9 evaluations. "
+        f"Artificial Analysis Intelligence Index v{V} includes 9 evaluations. "
         "Claude Fable 5.2 scores 65 (max), 62 (xhigh). "
         "Artificial Analysis has evaluated Claude Fable 5.2 (Max, Default Fallback) "
         "on the following benchmarks. "
-        "AA-Briefcase v1.1 (1779) AutomationBench-AA (76.4%) GDP.pdf (24.2%) "
+        "AA-Briefcase v1.1 (1779) AutomationBench-AA (76.4%) GDP.pdf v1.1 (43.6%) "
         "FrontierCode-AA 2.0 (48.8%) Terminal-Bench 4.1 (61.6%) "
-        "Terminal-Bench-Science 0.1 (73.3%) CritPt v2 (Hard Subset) (76.5%) "
+        "Terminal-Bench-Science 0.1 (73.3%) FrontierPhysics (32.9%) "
         "AA-Omniscience v1.1 Accuracy (79.13%) "
         "AA-Omniscience v1.1 Non-Hallucination Rate (40.73%) HLE-Diamond (80.2%) "
     )

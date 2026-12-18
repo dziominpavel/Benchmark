@@ -137,7 +137,7 @@
 ```json
 {
   "fetched_at": "2026-12-11T20:35:29.016780+00:00",
-  "aa_index_version": "5.0.2",
+  "aa_index_version": "5.1",
   "source": {"provider": "web_scrape", "tier": "public_pages",
              "url_template": "https://artificialanalysis.ai/models/{slug}"},
   "models": {
@@ -147,7 +147,7 @@
       "evaluations": {
         "aa_briefcase": 1666.0, "automation_bench": 59.4, "gdp_pdf": 26.2,
         "frontier_code": 31.4, "terminal_bench": 53.5,
-        "terminal_bench_science": 43.3, "critpt_hard": 52.5,
+        "terminal_bench_science": 43.3, "frontier_physics": 52.5,
         "omniscience_accuracy": 68.4, "omniscience_non_hallucination": 29.96,
         "hle_diamond": 60.1
       }
@@ -221,13 +221,13 @@ slug модели равен `id` записи реестра — таблицы
 
 | Ситуация | Поведение |
 |---|---|
-| Валидные данные версии `5.0.2` | Запись в снимок; canary клемпа Briefcase — WARNING в stderr, sync продолжается |
+| Валидные данные версии `5.1` | Запись в снимок; canary клемпа Briefcase — WARNING в stderr, sync продолжается |
 | HTTP 404/410 по slug | Заморозка: последнее значение из прошлого снимка (исходные `last_seen_at`/версия сохраняются; пишется `frozen_personal`), иначе из истории |
 | Живая страница deprecated/Unknown | Заморозка последним полным значением + WARNING с именем slug; больше трети известных моделей за запуск — фатально (похоже на поломку формата) |
 | HTTP 404/410 и значения нигде нет | Фатально: ошибка с именем slug, снимок не пишется |
 | Все slug ушедшие | Фатально: пустой набор снимок не перезаписывает |
 | Прочие HTTP (403), сеть, ошибки парсинга | Фатально: exit 1, старый снимок цел |
-| Версия AA ≠ закреплённой `5.0.2` | Фатально (fail-closed) до принятия корзины: с именами ожидаемой/фактической версий; после принятия корзины и поднятия pin неполные модели grandfather-замораживаются |
+| Версия AA ≠ закреплённой `5.1` | Фатально (fail-closed) до принятия корзины: с именами ожидаемой/фактической версий; после принятия корзины и поднятия pin неполные модели grandfather-замораживаются |
 | Лишняя подоценка в ответе | Ошибка валидации (множество ключей замкнуто корзиной версии записи) |
 
 - `--skip-if-unchanged`: сравнение моделей и версии с прошлым
@@ -256,23 +256,25 @@ slug модели равен `id` записи реестра — таблицы
 | FrontierCode-AA 2.0 | frontier_code | 36 |
 | Terminal-Bench 4.1 | terminal_bench | 24 |
 | AA-Briefcase v1.1 (нормировка) | aa_briefcase | 10 |
-| AutomationBench-AA | automation_bench | 10 |
-| GDP.pdf | gdp_pdf | 5 |
+| AutomationBench-AA 1.5 | automation_bench | 10 |
+| GDP.pdf v1.1 | gdp_pdf | 5 |
 | AA-Omniscience Accuracy | omniscience_accuracy | 5 |
 | AA-Omniscience Non-Hallucination | omniscience_non_hallucination | 10 |
 | HLE-Diamond | hle_diamond | 0 |
 | Terminal-Bench-Science 0.1 | terminal_bench_science | 0 |
-| CritPt v2 Hard Subset | critpt_hard | 0 |
+| FrontierPhysics | frontier_physics | 0 |
 
 Официальные веса Intelligence Index для residual
-(корзина `BASKETS["5.0.2"]`): aa_briefcase 0.15,
+(корзина `BASKETS["5.1"]`): aa_briefcase 0.15,
 automation_bench 0.05, gdp_pdf 0.05, frontier_code 0.15,
-terminal_bench 0.10, terminal_bench_science 0.15, critpt_hard 0.10,
+terminal_bench 0.10, terminal_bench_science 0.15, frontier_physics 0.10,
 omniscience_accuracy 0.10, omniscience_non_hallucination 0.05,
-hle_diamond 0.10 (сумма 1.00).
+hle_diamond 0.10 (сумма 1.00). Корзина `5.0.2` отличается только ключом
+`critpt_hard` вместо `frontier_physics` с тем же весом 0.10.
 
 - `briefcase_norm = clip((aa_index − Σ w_i·score_i по остальным 8) / 0.15, 0, 100)`.
-  Пример: индекс 65, сумма остальных 55.12 → ≈65.9. Реальные:
+  Пример эры корзины 5.0.2: индекс 65, сумма остальных 55.12 → ≈65.9.
+  Реальные на том снимке
   Fable 5.2 personal 56.49 при индексе 65; DeepSeek V4.1 Flash 1017
   personal 37.40 при индексе 32.
 - `personal = Σ PERSONAL_WEIGHTS[k]·score_k / 100` (Briefcase — после нормировки).
@@ -294,7 +296,7 @@ hle_diamond 0.10 (сумма 1.00).
 - Публичное имя — AA Coding Index; версия в имени — версия корзины AA
   записи. Отдельной версии весов для людей нет: свежесть кэша после смены
   весов ловит `weights_fingerprint` (автоматический отпечаток чисел
-  формулы). `EXPECTED_AA_INDEX_VERSION = "5.0.2"` обязан быть ключом
+  формулы). `EXPECTED_AA_INDEX_VERSION = "5.1"` обязан быть ключом
   `BASKETS` (тест проверяет).
 
 ### 5.2. Рейтинга кроме AA Coding Index в V2 нет
@@ -464,7 +466,7 @@ check-version, OpenSpec validate.
 - **Фаза 1** — Итоговый балл рядом с ELO: готово.
 - **Фаза 2 шаг 1** — свежесть (снимок+история+индекс одним
   коммитом бота, `external_digest` в stale-check и memo), история
-  JSONL, заморозка 404/410, pin `5.0.2` + веса по версиям, canary
+  JSONL, заморозка 404/410, pin `5.1` + веса по версиям, canary
   клемпа: готово, закоммичено (`d64d108`), change архивирован.
 - **Фаза 2 шаг 2** — главная без ELO (leaderboard с понятными
   цифрами и разбивкой по стеку) и страница модели вокруг внешнего

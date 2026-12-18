@@ -79,7 +79,7 @@ Data API v2 без ключа аккаунта отвечает 401 даже н�
 
 ## Подоценки, веса и категории
 
-Официальный Intelligence Index v5.0.2 — взвешенное среднее девяти
+Официальный Intelligence Index v5.1 — взвешенное среднее девяти
 оценок, четыре категории по 25% ([состав и веса](https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5),
 [методология](https://artificialanalysis.ai/methodology/intelligence-benchmarking),
 [страница индекса](https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index)).
@@ -90,13 +90,17 @@ AA Coding Index перевзвешивает их так (веса — `PERSONAL
 | FrontierCode-AA 2.0 | 15 | 36 | Coding | [AA FrontierCode 2.0](https://artificialanalysis.ai/evaluations/frontiercode-2-0) |
 | Terminal-Bench 4.1 | 10 | 24 | Coding | [AA Terminal-Bench 4.1](https://artificialanalysis.ai/evaluations/terminalbench-4-1) |
 | AA-Briefcase v1.1 | 15 | 10 | Knowledge Work | [AA-Briefcase](https://artificialanalysis.ai/evaluations/aa-briefcase) |
-| AutomationBench-AA | 5 | 10 | Knowledge Work | [AutomationBench-AA](https://artificialanalysis.ai/evaluations/automationbench-aa) |
-| GDP.pdf | 5 | 5 | Knowledge Work | [GDP.pdf](https://artificialanalysis.ai/evaluations/gdp-pdf) |
+| AutomationBench-AA 1.5 | 5 | 10 | Knowledge Work | [AutomationBench-AA](https://artificialanalysis.ai/evaluations/automationbench-aa) |
+| GDP.pdf v1.1 | 5 | 5 | Knowledge Work | [GDP.pdf](https://artificialanalysis.ai/evaluations/gdp-pdf) |
 | AA-Omniscience Accuracy | 10 | 5 | General | [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) |
 | AA-Omniscience Non-Hallucination | 5 | 10 | General | [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) |
 | HLE-Diamond | 10 | 0 | — | [HLE-Diamond](https://artificialanalysis.ai/evaluations/hle-diamond) |
 | Terminal-Bench-Science 0.1 | 15 | 0 | — | [Terminal-Bench-Science](https://artificialanalysis.ai/evaluations/terminal-bench-science) |
-| CritPt v2 (Hard Subset) | 10 | 0 | — | [CritPt v2](https://artificialanalysis.ai/evaluations/critpt-v2) |
+| FrontierPhysics | 10 | 0 | — | [FrontierPhysics](https://artificialanalysis.ai/evaluations/frontierphysics) |
+
+Таблица — корзина 5.1. Корзина 5.0.2 отличается одним бенчмарком:
+CritPt v2 (Hard Subset) вместо FrontierPhysics, с тем же весом AA 10;
+веса Personal у обоих нулевые.
 
 Итог весов: Coding 60 / Knowledge Work 25 / General 15. Предыдущий вариант
 (Coding 50 / Knowledge Work 35 / General 15, вес Briefcase 25) давал долю
@@ -125,7 +129,7 @@ AA Coding Index перевзвешивает те же оценки под ст�
 
 Сознательно не взяты (реестр `EXCLUDED_EVALUATIONS`):
 
-- **Science целиком — 25% у AA** (Terminal-Bench-Science 15% + CritPt v2
+- **Science целиком — 25% у AA** (Terminal-Bench-Science 15% + FrontierPhysics
   10%): научные исследования в терминале и исследовательские задачи по
   физике. В прикладной разработке владельца такой работы нет.
 - **HLE-Diamond — 10% у AA, внутри General**: сложнейшие академические
@@ -151,7 +155,7 @@ General       = (5·OmniscienceAccuracy + 10·OmniscienceNonHallucination) / 15
 Категории — ренормализация внутри группы: каждая колонка доски живёт
 в шкале 0–100 независимо от весов Personal. Веса итога нормируются на
 присутствующие бенчмарки корзины версии записи; при полной корзине
-5.0.2 сумма весов равна 100.
+сумма весов равна 100.
 
 ## Нюанс Briefcase: Elo вместо процентов
 
@@ -295,20 +299,22 @@ GPT-6.2 Sol — $1.14 за задачу (вход 3.6M, выход 45.4k, effort
 
 ## Разобранные примеры
 
-Числа — фикстуры `tools/test_external.py` (сняты со страниц AA);
-живой снапшот может отличаться из-за перемеров AA, формулы те же.
+Пример Fable 5.2 — живая страница AA на момент перехода к корзине 5.1;
+пример DeepSeek ниже — фикстура эры корзины 5.0.2 (CritPt вместо
+FrontierPhysics, формула та же). Живой снапшот может отличаться из-за
+перемеров AA.
 
-### Claude Fable 5.2 (Max, официальный индекс 65)
+### Claude Fable 5.2 (Max, официальный индекс 62)
 
 Остальные восемь оценок, взвешенные официальными весами AA:
-AutomationBench 76.4·0.05 + GDP.pdf 24.2·0.05 + FrontierCode 48.8·0.15 +
-Terminal-Bench 61.6·0.10 + TB-Science 73.3·0.15 + CritPt 76.5·0.10 +
+AutomationBench 81.3·0.05 + GDP.pdf 43.6·0.05 + FrontierCode 48.8·0.15 +
+Terminal-Bench 61.6·0.10 + TB-Science 73.3·0.15 + FrontierPhysics 32.9·0.10 +
 Omniscience Acc 79.13·0.10 + Non-Hallucination 40.73·0.05 + HLE 80.2·0.10
-= **55.12**. Тогда Briefcase_norm = (65 − 55.12) / 0.15 ≈ **65.8**
-(исходный Elo — 1779).
+= **51.98**. Тогда Briefcase_norm = (62 − 51.98) / 0.15 ≈ **66.8**
+(исходный Elo — 1776).
 
-AA Coding Index = (36·48.8 + 24·61.6 + 10·65.8 + 10·76.4 + 5·24.2 + 5·79.13 +
-10·40.73) / 100 ≈ **55.8**. Категории: Coding 53.9, Knowledge Work 61.7,
+AA Coding Index = (36·48.8 + 24·61.6 + 10·66.8 + 10·81.3 + 5·43.6 + 5·79.13 +
+10·40.73) / 100 ≈ **57.4**. Категории: Coding 53.9, Knowledge Work 68.0,
 General 53.5. Исход: [страница модели на AA](https://artificialanalysis.ai/models/claude-fable-5-2).
 
 ### DeepSeek V4.1 Flash 1017 (Max, официальный индекс 32)
@@ -325,14 +331,14 @@ General 37.2. Исход: [страница модели на AA](https://artifi
 В `index.json` секция `external` хранит `weights_fingerprint`
 (автоматический отпечаток чисел формулы: веса Personal, пропорцию
 blended-цены и отображение бенчмарк→категория; отдельной «версии весов»
-для людей нет), `aa_index_version` (например `5.0.2`) и `fetched_at`
+для людей нет), `aa_index_version` (например `5.1`) и `fetched_at`
 снапшота. Снапшот одного забора всегда одной версии индекса AA.
 Публичное имя индекса — AA Coding Index; версия в его имени совпадает
-с версией базового индекса AA: AA Coding Index v5.0.2 построен по
-корзине и официальным весам Intelligence Index v5.0.2. Смена версии
+с версией базового индекса AA: AA Coding Index v5.1 построен по
+корзине и официальным весам Intelligence Index v5.1. Смена версии
 у AA требует пересмотра весов отдельным изменением, а не молча.
 Версия дополнительно закреплена константой
-`EXPECTED_AA_INDEX_VERSION` (`5.0.2`) и реестром корзин `BASKETS`
+`EXPECTED_AA_INDEX_VERSION` (`5.1`) и реестром корзин `BASKETS`
 в `tools/external_rating.py` (ключи подоценок и официальные веса
 по версиям; паттерны парсера — `PATTERNS_BY_VERSION` в
 `tools/sync_aa.py`; корзина только пополняется): любая другая версия

@@ -27,10 +27,6 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
-  "caching": {
-    "checked_at": "2026-12-13",
-    "verdict": "incomplete"
-  },
   "celeris-1": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
@@ -132,10 +128,6 @@
     "verdict": "incomplete"
   },
   "command-r-plus-04-2024": {
-    "checked_at": "2026-12-13",
-    "verdict": "incomplete"
-  },
-  "comparisons": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
@@ -1299,10 +1291,6 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
-  "multilingual": {
-    "checked_at": "2026-12-13",
-    "verdict": "incomplete"
-  },
   "muse-spark": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
@@ -1448,10 +1436,6 @@
     "verdict": "incomplete"
   },
   "olmo-3-7b-think": {
-    "checked_at": "2026-12-13",
-    "verdict": "incomplete"
-  },
-  "open-source": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
@@ -1731,19 +1715,11 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
-  "recommend": {
-    "checked_at": "2026-12-13",
-    "verdict": "incomplete"
-  },
   "reka-flash": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "reka-flash-3": {
-    "checked_at": "2026-12-13",
-    "verdict": "incomplete"
-  },
-  "releases": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
