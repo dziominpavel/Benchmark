@@ -8,6 +8,24 @@
 
 from __future__ import annotations
 
+import json
+
+
+def island_script(island_id: str, payload: dict, sort_keys: bool = False) -> str:
+    """JSON-остров как script-тег (`</` экранируется от обрыва блока).
+
+    Единая реализация для острова зеркала (export_web, sort_keys=True —
+    детерминированный вывод) и острова страницы сравнения (server.py,
+    порядок вставки = порядок мест рейтинга)."""
+    data = json.dumps(
+        payload, ensure_ascii=False, sort_keys=sort_keys, separators=(",", ":")
+    )
+    return (
+        f'<script type="application/json" id="{island_id}">'
+        + data.replace("</", "<\\/")
+        + "</script>"
+    )
+
 
 def format_external_score(value, fixed: bool = False) -> str:
     """Personal/категория внешнего рейтинга: 1 знак, null — «нет данных AA».

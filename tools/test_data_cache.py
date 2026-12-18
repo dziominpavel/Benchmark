@@ -1294,6 +1294,64 @@ def test_compare_icon_button():
     print("compare icon button: OK")
 
 
+def test_compare_page_and_island():
+    """Страница сравнения (change add-model-compare-page): маршрут отдаёт
+    оболочку с JSON-островом всех оценённых моделей (7 подоценок,
+    AA-Briefcase — нормировка 0–100, не сырой Elo), без активной навигации
+    и с noscript-подсказкой; вход со страницы модели — GET-форма на
+    /compare без самой модели в соперниках; мобильная подпись кнопки
+    эталона — «Эталон», в плашке есть выбор второй модели."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+
+        resp = client.get("/compare")
+        assert resp.status_code == 200
+        html = resp.get_data(as_text=True)
+        assert "data-compare-page" in html, "нет маркера страницы сравнения"
+        assert 'aria-current="page"' not in html, "навигация активна на /compare"
+        assert "<noscript>" in html, "нет noscript-подсказки"
+
+        m_island = re.search(
+            r'id="compare-models">(.*?)</script>', html, re.S
+        )
+        assert m_island, "нет JSON-острова страницы сравнения"
+        island = json.loads(m_island.group(1))
+        assert len(island["bench"]) == 7, "остров: не 7 бенчмарков"
+        assert sum(b["w"] for b in island["bench"]) == 100
+        assert [c["w"] for c in island["cats"]] == [60, 25, 15]
+        assert island["models"], "остров пуст на фикстурах"
+        assert island["order"] == list(island["models"].keys()), (
+            "порядок острова не совпадает с местами"
+        )
+        for mid, model in island["models"].items():
+            assert model["p"] is not None, f"{mid}: модель без балла в острове"
+            assert len(model["e"]) == 7, f"{mid}: не 7 подоценок"
+            assert len(model["cats"]) == 3, f"{mid}: не 3 категории"
+            for value in model["e"]:
+                assert value is None or value <= 100, (
+                    f"{mid}: подоценка вне шкалы 0–100 (сырой Elo?): {value}"
+                )
+        first_id = island["order"][0]
+
+        model_html = client.get(f"/model/{first_id}").get_data(as_text=True)
+        assert 'action="/compare"' in model_html, "нет входа со страницы модели"
+        assert 'name="b"' in model_html, "нет выбора соперника на странице модели"
+        sel = re.search(r'id="compare-with".*?</select>', model_html, re.S)
+        assert sel, "нет списка соперников"
+        assert f'value="{first_id}"' not in sel.group(0), (
+            "текущая модель предлагается соперником самой себе"
+        )
+
+        board_html = client.get("/").get_data(as_text=True)
+        assert "data-compare-second" in board_html, "нет выбора второй модели"
+        assert "data-compare-open" in board_html, "нет ссылки подробного сравнения"
+        assert 'row-action-label">Эталон</span>' in board_html, (
+            "мобильная подпись кнопки эталона не переименована"
+        )
+    print("compare page and island: OK")
+
+
 def test_rating_price_column_and_sort():
     """Blended-цена: колонка «Цена», дефолт asc, null последней, места целы."""
     assert render_helpers.format_price(0.1842) == "$0.18", "цена < $1 — два знака"
@@ -1739,6 +1797,7 @@ if __name__ == "__main__":
     test_wave4_profile()
     test_wave5_chart_links()
     test_compare_icon_button()
+    test_compare_page_and_island()
     test_rating_price_column_and_sort()
     test_aa_style_charts_context()
     test_aa_style_home_page()

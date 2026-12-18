@@ -24,8 +24,10 @@
     return Number.isFinite(v) ? v : null;
   }
 
+  var SITE = window.BenchmarkSite || null;
+
   function pad2(n) {
-    return ("0" + n).slice(-2);
+    return SITE ? SITE.pad2(n) : ("0" + n).slice(-2);
   }
 
   /* ── Диаграммы главной доски (AA-стиль) ─────────────────────────── */
@@ -246,8 +248,10 @@
           view.y0 > homeView.y0 + 1e-9 || view.y1 < homeView.y1 - 1e-9 ||
           view.y0 < homeView.y0 - 1e-9 || view.y1 > homeView.y1 + 1e-9;
       }
-      function fmtPrice(v) { /* те же правила, что у format_price в render_helpers.py */
-        return "$" + Math.max(v, 0.01).toFixed(2);
+      function fmtPrice(v) { /* общее правило — BenchmarkSite.fmtPrice (site.js) */
+        return SITE
+          ? SITE.fmtPrice(v)
+          : "$" + Math.max(v, 0.01).toFixed(2);
       }
       function niceStep(span, target) {
         var raw = span / target;
@@ -844,6 +848,94 @@
     var bar = card.querySelector("[data-compare-bar]");
     var barName = bar ? bar.querySelector("[data-compare-name]") : null;
     var status = card.querySelector("[data-compare-status]");
+    /* Вход в детальное сравнение (change add-model-compare-page): ссылка
+     * «Подробное сравнение» в плашке эталона и «Подробнее» в строках.
+     * Адреса — BenchmarkSite.compareHref (site.js). Кэш строк строится один
+     * раз при инициализации: имя, ссылка строки, опция селекта. Строки без
+     * места (Progress-only, data-rank пуст) сюда не попадают: у них нет
+     * данных пары для /compare, и вести туда было бы мертвым концом. */
+    var detailSpan = bar ? bar.querySelector("[data-compare-detail]") : null;
+    var secondSel = bar ? bar.querySelector("[data-compare-second]") : null;
+    var openLink = bar ? bar.querySelector("[data-compare-open]") : null;
+    var compareHref = SITE
+      ? SITE.compareHref
+      : function (a, b) {
+          return (
+            "/compare?a=" +
+            encodeURIComponent(a) +
+            "&b=" +
+            encodeURIComponent(b)
+          );
+        };
+    var rowCache = new Map();
+    card.querySelectorAll("tr[data-model-id]").forEach(function (row) {
+      var id = row.dataset.modelId;
+      var nameEl = row.querySelector(".edit-link");
+      var entry = {
+        id: id,
+        ranked: row.dataset.rank !== "" && row.dataset.rank !== undefined,
+        name: nameEl ? nameEl.textContent.trim() : id,
+        link: null,
+        option: null,
+      };
+      if (entry.ranked) {
+        var cell = row.querySelector(".row-actions");
+        if (cell) {
+          var a = document.createElement("a");
+          a.className = "compare-detail-link";
+          a.setAttribute("data-compare-detail-link", "");
+          a.hidden = true;
+          a.textContent = "Подробнее";
+          cell.appendChild(a);
+          entry.link = a;
+        }
+        if (secondSel) {
+          var opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = entry.name;
+          secondSel.appendChild(opt);
+          entry.option = opt;
+        }
+      }
+      rowCache.set(id, entry);
+    });
+
+    function updateOpenLink() {
+      if (!openLink || !secondSel || !referenceId || !secondSel.value) return;
+      openLink.setAttribute(
+        "href",
+        compareHref(referenceId, secondSel.value)
+      );
+    }
+
+    function refreshDetail(refId) {
+      if (!detailSpan || !secondSel) return;
+      var refEntry = refId ? rowCache.get(refId) : null;
+      var show = !!(refEntry && refEntry.ranked);
+      detailSpan.hidden = !show;
+      if (!show) return;
+      rowCache.forEach(function (entry) {
+        if (entry.option) {
+          var isRef = entry.id === refId;
+          entry.option.hidden = isRef;
+          entry.option.disabled = isRef;
+        }
+      });
+      var current = rowCache.get(secondSel.value);
+      if (!current || !current.ranked || secondSel.value === refId) {
+        for (var i = 0; i < secondSel.options.length; i++) {
+          if (!secondSel.options[i].disabled) {
+            secondSel.value = secondSel.options[i].value;
+            break;
+          }
+        }
+      }
+      updateOpenLink();
+    }
+
+    if (secondSel) {
+      secondSel.addEventListener("change", updateOpenLink);
+    }
 
     function applyGaps(refRow, refNums) {
       card.querySelectorAll("tr[data-model-id]").forEach(function (row) {
@@ -866,6 +958,21 @@
           gap.textContent = txt;
           gap.className = "compare-gap" + (txt.startsWith("+") ? " pos" : txt.startsWith("−") ? " neg" : "");
         });
+        var detailEntry = rowCache.get(row.dataset.modelId);
+        if (detailEntry && detailEntry.link) {
+          var refRanked =
+            refRow !== null &&
+            refRow.dataset.rank !== "" &&
+            refRow.dataset.rank !== undefined;
+          var showDetail = refRanked && row !== refRow;
+          detailEntry.link.hidden = !showDetail;
+          if (showDetail) {
+            detailEntry.link.setAttribute(
+              "href",
+              compareHref(refRow.dataset.modelId, row.dataset.modelId)
+            );
+          }
+        }
         row.classList.toggle("is-reference", refRow !== null && row === refRow);
       });
     }
@@ -902,6 +1009,7 @@
         });
       }
       applyGaps(refRow, refNums);
+      refreshDetail(id);
       card.classList.toggle("has-reference", !!refRow);
       if (status) status.textContent = refRow ? "Эталон — " + refName : "Сравнение выключено";
     }

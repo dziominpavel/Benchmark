@@ -727,6 +727,50 @@ def test_export_compare_icon():
     print("export compare icon: OK")
 
 
+def test_export_compare_page():
+    """Слепок: страница сравнения — файл compare/index.html с JSON-островом
+    подоценок, ассет compare.js скопирован и проходит проверку корневых
+    адресов, вход со страницы модели переписан в относительный адрес,
+    плашка эталона на доске слепка содержит выбор второй модели."""
+    with _temp_storage():
+        with tempfile.TemporaryDirectory(prefix="bench_mirror_cmp_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            root = Path(out)
+            page = root / "compare" / "index.html"
+            assert page.exists(), "в слепке нет compare/index.html"
+            html = page.read_text(encoding="utf-8")
+            assert 'id="compare-models"' in html, "нет острова сравнения в слепке"
+            assert "_root_" not in html and "__root__" not in html
+            assert (root / "static" / "js" / "compare.js").exists(), (
+                "compare.js не скопирован в слепок"
+            )
+            assert "static/js/compare.js" in html or "compare.js" in html
+
+            island = json.loads(
+                re.search(r'id="compare-models">(.*?)</script>', html, re.S).group(1)
+            )
+            assert island["models"], "остров сравнения в слепке пуст"
+            assert len(island["bench"]) == 7
+
+            first_id = island["order"][0]
+            model_html = (
+                root / "model" / first_id / "index.html"
+            ).read_text(encoding="utf-8")
+            assert 'action="/compare"' not in model_html, (
+                "форма входа в сравнение осталась корневой в слепке"
+            )
+            assert "compare/" in model_html, (
+                "форма входа не переписана на относительный адрес сравнения"
+            )
+
+            index_html = (root / "index.html").read_text(encoding="utf-8")
+            assert "data-compare-second" in index_html, (
+                "в слепке нет выбора второй модели в плашке эталона"
+            )
+    print("export compare page: OK")
+
+
 def test_export_price_column_and_island():
     """Цена в зеркале: колонка, остров pr, мета-ключи, сборка без снапшота."""
     with _temp_storage() as paths:
@@ -1085,6 +1129,7 @@ if __name__ == "__main__":
     test_check_output_violations()
     test_export_frozen_fresh_snapshot()
     test_export_compare_icon()
+    test_export_compare_page()
     test_export_price_column_and_island()
     test_export_aa_charts_mirror()
     test_board_pagination_mirror()

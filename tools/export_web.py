@@ -41,6 +41,7 @@ sys.path.insert(0, str(TOOLS_DIR))
 
 import external_rating  # noqa: E402
 import server  # noqa: E402  (импорт как библиотека: сервер стартует под __main__)
+from render_helpers import island_script  # noqa: E402
 
 # ─── Пороги предупреждений (data не режется: только предупреждение) ──
 
@@ -69,6 +70,8 @@ _MIRROR_ASSETS = (
     "static/js/filter-panel.js",
     "static/js/finish.js",
     "static/js/offers.js",
+    "static/js/site.js",
+    "static/js/compare.js",
     "static/js/brand-back.js",
 )
 _ROOT_URL_IN_ASSET_RE = re.compile(
@@ -109,6 +112,7 @@ def build_url_map(model_ids: list[str]) -> dict:
         "/methodology": "methodology/index.html",
         "/offers": "offers/index.html",
         "/changelog": "changelog/index.html",
+        "/compare": "compare/index.html",
     }
     for mid in model_ids:
         pages[f"/model/{mid}"] = f"model/{mid}/index.html"
@@ -232,12 +236,7 @@ class MirrorData:
 
 def _island_script(island_id: str, payload: dict) -> str:
     """JSON-остров как script-тег (`</` экранируется от обрыва блока)."""
-    data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return (
-        f'<script type="application/json" id="{island_id}">'
-        + data.replace("</", "<\\/")
-        + "</script>"
-    )
+    return island_script(island_id, payload, sort_keys=True)
 
 
 def build_models_island(index_data: dict, island_id: str) -> str:
@@ -476,6 +475,7 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
     _write("methodology/index.html", _fetch(client, "/methodology"))
     _write("offers/index.html", _fetch(client, "/offers"))
     _write("changelog/index.html", _fetch(client, "/changelog"))
+    _write("compare/index.html", _fetch(client, "/compare"))
 
     errors = check_output(out_root, args.catalog_depth)
     if errors:

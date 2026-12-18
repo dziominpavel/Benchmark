@@ -53,6 +53,7 @@ from render_helpers import (
     format_score_pct,
     format_token_count,
     get_model_detail,
+    island_script,
 )
 
 
@@ -61,6 +62,7 @@ from external_rating import (  # noqa: E402
     BENCHMARK_DETAILS,
     BENCHMARK_META,
     CATEGORY_DESCRIPTIONS,
+    CATEGORY_GROUPS,
     CATEGORY_KEYS,
     CATEGORY_LABELS,
     EXCLUDED_EVALUATIONS,
@@ -595,6 +597,116 @@ def rating_selection(index_data: dict, query: str) -> dict:
         "external_meta": section_meta(ext_section),
         "medals": medals,
     }
+
+
+# ─── Страница сравнения моделей ─────────────────────────────────────
+# Бенчмарки итогового балла в порядке BENCHMARK_META; остров страницы
+# собирает их значения (AA-Briefcase — briefcase_norm, не сырой Elo)
+# из снимка cached-путём страницы модели. Порядок e-массива модели —
+# порядок COMPARE_BENCH_KEYS, метаданные бенчмарков лежат в самом острове.
+
+COMPARE_BENCH_KEYS = tuple(
+    key for cat in CATEGORY_KEYS for key in CATEGORY_GROUPS[cat]
+)
+# Метаданные бенчмарков/категорий острова — константы реестра, считаются
+# один раз при импорте. bench.br=1 — бенчмарк с реконструированной
+# нормировкой (AA-Briefcase): клиент помечает его знаком † при вне-шкальности.
+COMPARE_BENCH_PAYLOAD = tuple(
+    {
+        "k": key,
+        "label": BENCHMARK_META[key][0],
+        "cat": BENCHMARK_META[key][3],
+        "w": PERSONAL_WEIGHTS[key],
+        **({"br": 1} if key == "aa_briefcase" else {}),
+    }
+    for key in COMPARE_BENCH_KEYS
+)
+COMPARE_CATS_PAYLOAD = tuple(
+    {
+        "k": cat,
+        "label": CATEGORY_LABELS[cat],
+        "w": sum(PERSONAL_WEIGHTS[key] for key in CATEGORY_GROUPS[cat]),
+    }
+    for cat in CATEGORY_KEYS
+)
+
+
+def _compare_ranked(index_data: dict, snapshot=None):
+    """(id, имя, external) оценённых моделей по месту — порядок
+    rated_model_ids реестра external_rating (тот же, что места доски)."""
+    models_info = index_data.get("models", {}) or {}
+    section = _external_section(
+        index_data, list(models_info.keys()), snapshot
+    )
+    ext_models = section.get("models", {}) or {}
+    rated = [
+        (mid, str(models_info[mid].get("name", mid)), ext_models[mid])
+        for mid in rated_model_ids(ext_models)
+        if mid in models_info
+    ]
+    return rated, section
+
+
+def _compare_options_from_rated(rated) -> list[dict]:
+    """Опции списков выбора из готового ранжированного списка."""
+    return [
+        {"id": mid, "name": name, "rank": rank}
+        for rank, (mid, name, _ext) in enumerate(rated, start=1)
+    ]
+
+
+def compare_options(index_data: dict, snapshot=None) -> list[dict]:
+    """Опции списков выбора страницы сравнения: id, имя, место."""
+    rated, _section = _compare_ranked(index_data, snapshot)
+    return _compare_options_from_rated(rated)
+
+
+def build_compare_island(index_data: dict, snapshot=None, ranked=None, section=None) -> str:
+    """JSON-остров страницы сравнения: все оценённые модели с подоценками.
+
+    Компактные ключи модели: n имя, r место, p personal, cats[3] категории
+    в порядке CATEGORY_KEYS, ai официальный AA Index, ef effort, v версия
+    записи AA, f/fx/b — frozen/display_fixed/briefcase вне шкалы (1/0),
+    pr blended-цена $/1M, tp цена задачи AA, e[7] подоценки в порядке
+    COMPARE_BENCH_KEYS (aa_briefcase — briefcase_norm). Метаданные
+    бенчмарков — COMPARE_BENCH_PAYLOAD (bench.br=1 у реконструированной
+    нормировки). ranked/section — готовый результат _compare_ranked,
+    чтобы маршрут и страница модели не считали рейтинг дважды.
+    """
+    snap = snapshot if snapshot is not None else _load_snapshot_cached()
+    if ranked is None:
+        ranked, section = _compare_ranked(index_data, snap)
+    models = {}
+    for rank, (mid, name, ext) in enumerate(ranked, start=1):
+        evals = snapshot_entry_for(mid, snap).get("evaluations", {}) or {}
+        values = [
+            ext.get("briefcase_norm") if key == "aa_briefcase" else evals.get(key)
+            for key in COMPARE_BENCH_KEYS
+        ]
+        ext_cats = ext.get("categories") or {}
+        models[mid] = {
+            "n": name,
+            "r": rank,
+            "p": ext.get("personal"),
+            "cats": [ext_cats.get(cat) for cat in CATEGORY_KEYS],
+            "ai": ext.get("aa_index"),
+            "ef": ext.get("effort_used"),
+            "v": ext.get("aa_index_version"),
+            "f": 1 if ext.get("frozen") else 0,
+            "fx": 1 if ext.get("display_fixed") else 0,
+            "b": 1 if ext.get("briefcase_out_of_range") else 0,
+            "pr": ext.get("price"),
+            "tp": ext.get("task_price"),
+            "e": values,
+        }
+    payload = {
+        "v": (section or {}).get("aa_index_version"),
+        "bench": list(COMPARE_BENCH_PAYLOAD),
+        "cats": list(COMPARE_CATS_PAYLOAD),
+        "order": [mid for mid, _name, _ext in ranked],
+        "models": models,
+    }
+    return island_script("compare-models", payload)
 
 
 _RU_MONTHS_SHORT = [
@@ -1385,6 +1497,10 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
         <div class="compare-bar" data-compare-bar hidden>
           <span>Эталон: <span data-compare-name></span></span>
           <span class="compare-bar-note">Разница в баллах: модель в строке минус эталон. Плюс — выше, минус — ниже.</span>
+          <span class="compare-bar-detail" data-compare-detail hidden>
+            <label>Подробно с <select data-compare-second aria-label="Модель для подробного сравнения с эталоном"></select></label>
+            <a class="btn btn-secondary" data-compare-open href="/compare">Подробное сравнение</a>
+          </span>
           <button type="button" class="btn btn-secondary" data-compare-clear>Убрать сравнение</button>
         </div>
         <span class="visually-hidden" role="status" aria-live="polite" data-compare-status></span>
@@ -1443,7 +1559,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <td class="num-cell" data-col="pricetask"><span class="num-label" aria-hidden="true">$/task AA</span>{{ format_price(m.ext_task_price) }}</td>
                 <td class="row-actions">
                   {% if read_only() %}<button type="button" class="row-action-btn favorite-btn" data-favorite="{{ m.id }}" aria-pressed="false" aria-label="В избранное: {{ m.name }}" data-tip="В избранное" data-tip-off="В избранное" data-tip-on="Убрать из избранного" data-label-off="В избранное: {{ m.name }}" data-label-on="Убрать из избранного: {{ m.name }}"><svg class="favorite-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span class="row-action-label">Избранное</span></button>{% endif %}
-                  <button type="button" class="row-action-btn compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать остальные модели с {{ m.name }}" data-tip="Сравнивать остальные модели с {{ m.name }}"><svg class="compare-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="M12 3v18"/><path d="M7 21h10"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/></svg><span class="row-action-label">Сравнить</span></button>
+                  <button type="button" class="row-action-btn compare-btn" data-compare="{{ m.id }}" aria-pressed="false" aria-label="Сравнивать остальные модели с {{ m.name }}" data-tip="Сравнивать остальные модели с {{ m.name }}"><svg class="compare-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="M12 3v18"/><path d="M7 21h10"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/></svg><span class="row-action-label">Эталон</span></button>
                   {% if read_only() %}<button type="button" class="row-action-btn hide-model-btn" data-hide-model="{{ m.id }}" aria-label="Скрыть модель {{ m.name }}" data-tip="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span class="row-action-label">Скрыть</span></button>{% endif %}
                 </td>
               </tr>
@@ -1696,6 +1812,52 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
 """
 
 
+COMPARE_TEMPLATE = """{% extends "shell.html" %}
+{% block title %}Сравнение моделей — Benchmark{% endblock %}
+{% block nav_attrs %}{% endblock %}
+{% block brand_back %}<a class="brand-back" href="/" data-brand-back aria-label="Назад" title="Назад"><svg class="brand-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="brand-back-label">Назад</span></a>{% endblock %}
+{% block body_attrs %} data-compare-page{% endblock %}
+{% block compare_script %}<script src="/static/js/compare.js" defer></script>{% endblock %}
+{% block content %}
+<div class="compare-page">
+  <h1>Сравнение моделей</h1>
+  <form class="compare-controls" data-compare-form method="get" action="/compare">
+    <div class="compare-control">
+      <label for="compare-a">Первая модель</label>
+      <select id="compare-a" name="a" data-compare-select-a>
+        {% for o in compare_options %}<option value="{{ o.id }}">{{ '%02d' % o.rank }} · {{ o.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="button" class="compare-swap" data-compare-swap aria-label="Поменять модели местами">↔</button>
+    <div class="compare-control">
+      <label for="compare-b">Вторая модель</label>
+      <select id="compare-b" name="b" data-compare-select-b>
+        {% for o in compare_options %}<option value="{{ o.id }}">{{ '%02d' % o.rank }} · {{ o.name }}</option>{% endfor %}
+      </select>
+    </div>
+  </form>
+  <div class="compare-state card" data-compare-state hidden>
+    <p>Выберите две разные модели в списках выше — здесь появится разбор по бенчмаркам.</p>
+  </div>
+  <div data-compare-result></div>
+  <noscript>
+    <div class="card compare-noscript">
+      <h2>Сравнение требует JavaScript</h2>
+      <p>Детальный разбор пары моделей по бенчмаркам строится прямо в браузере. Включите JavaScript или откройте страницу модели из списка ниже.</p>
+      <details>
+        <summary>Все оценённые модели</summary>
+        <ul class="compare-noscript-list">
+          {% for o in compare_options %}<li><a href="/model/{{ o.id }}">{{ '%02d' % o.rank }} · {{ o.name }}</a></li>{% endfor %}
+        </ul>
+      </details>
+    </div>
+  </noscript>
+  {{ compare_island | safe }}
+</div>
+{% endblock %}
+"""
+
+
 MODEL_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}{{ detail.name }} — Benchmark{% endblock %}
 {% block nav_attrs %}{% endblock %}
@@ -1741,6 +1903,17 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
     <div class="hint">Официальный AA Index: {{ detail.external.aa_index }}{% if detail.external.effort_used and detail.external.effort_used != 'headline' %} · effort: {{ detail.external.effort_used }}{% endif %} · {{ index_name }} v{{ detail.external.aa_index_version or external_meta.aa_index_version }} · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}</div>
     {% if detail.external.progress_index is not none %}<div class="hint">Progress Index v{{ detail.external.progress_index_version }} (сквозная шкала AA для сравнения моделей разных лет): {{ format_progress(detail.external.progress_index) }}</div>{% endif %}
     {% if detail.external.task_price is not none %}<div class="hint">Цена за задачу AA: {{ format_price(detail.external.task_price) }} · токены на задачу: вход {{ format_token_count(detail.external.task_input_tokens) }} · выход {{ format_token_count(detail.external.task_output_tokens) }}{% if detail.external.task_cost_effort and detail.external.task_cost_effort != detail.external.effort_used and detail.external.effort_used != 'headline' %} · effort оценки задачи у AA: {{ detail.external.task_cost_effort }} (у балла: {{ detail.external.effort_used }}){% endif %}</div>{% endif %}
+    {% if compare_options %}
+    <form class="compare-entry" method="get" action="/compare">
+      <span class="compare-entry-title">Сравнить с другой моделью</span>
+      <input type="hidden" name="a" value="{{ detail.id }}">
+      <label class="visually-hidden" for="compare-with">Модель для сравнения с {{ detail.name }}</label>
+      <select id="compare-with" name="b">
+        {% for o in compare_options %}<option value="{{ o.id }}">{{ '%02d' % o.rank }} · {{ o.name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary">Сравнить</button>
+    </form>
+    {% endif %}
     <h3>Из чего сложился балл</h3>
     <div class="weights-caption">Вес тестов в итоговом балле</div>
     <p class="weights-hint">Шире фрагмент — больше вес. Полосы у названий ниже показывают оценки из 100.</p>
@@ -1816,6 +1989,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
 
 INDEX_TEMPLATE = app.jinja_env.from_string(INDEX_TEMPLATE)
 MODEL_TEMPLATE = app.jinja_env.from_string(MODEL_TEMPLATE)
+COMPARE_TEMPLATE = app.jinja_env.from_string(COMPARE_TEMPLATE)
 METHODOLOGY_TEMPLATE = app.jinja_env.from_string(METHODOLOGY_TEMPLATE)
 CHANGELOG_TEMPLATE = app.jinja_env.from_string(CHANGELOG_TEMPLATE)
 OFFERS_TEMPLATE = app.jinja_env.from_string(OFFERS_TEMPLATE)
@@ -1913,20 +2087,18 @@ def model_page(model_id: str):
         last_seen_label = _snapshot_date_label(
             detail["external"].get("last_seen_at")
         )
-    _ext_models = full_section.get("models", {})
-    _my_personal = (_ext_models.get(model_id) or {}).get("personal")
-    if _my_personal is None:
-        personal_rank = None
-    else:
-        personal_rank = 1 + sum(
-            1
-            for _mid, _e in _ext_models.items()
-            if _e.get("personal") is not None
-            and (
-                _e["personal"] > _my_personal
-                or (_e["personal"] == _my_personal and _mid < model_id)
-            )
-        )
+    # Один ранжированный список — и для места в профиле, и для соперников
+    # в форме сравнения (change add-model-compare-page, simplify: без
+    # повторной сортировки на каждой странице модели и на экспорте).
+    _compare_rated, _compare_section = _compare_ranked(index_data, _snapshot)
+    personal_rank = next(
+        (
+            rank
+            for rank, (mid, _name, _ext) in enumerate(_compare_rated, start=1)
+            if mid == model_id
+        ),
+        None,
+    )
 
     # Профиль без Personal объясняет причину, а не молчит (U2 ревью).
     external_missing_note = ""
@@ -1950,8 +2122,16 @@ def model_page(model_id: str):
                 "этой модели."
             )
 
+    # Вход в детальное сравнение: соперники — все остальные оценённые
+    # модели по месту (блок на странице модели, change add-model-compare-page).
+    compare_opts = [
+        opt for opt in _compare_options_from_rated(_compare_rated)
+        if opt["id"] != model_id
+    ]
+
     return MODEL_TEMPLATE.render(
         detail=detail,
+        compare_options=compare_opts,
         benchmarks=benchmarks,
         benchmark_groups=benchmark_groups,
         category_rows=category_rows,
@@ -2112,6 +2292,19 @@ def methodology_page():
         price_task_caveats=PRICE_TASK_CAVEATS,
         price_examples=price_example_rows(),
     )
+
+@app.route("/compare")
+def compare_page():
+    index_data = ensure_index()
+    snapshot = _load_snapshot_cached()
+    rated, section = _compare_ranked(index_data, snapshot)
+    return COMPARE_TEMPLATE.render(
+        compare_options=_compare_options_from_rated(rated),
+        compare_island=build_compare_island(
+            index_data, snapshot, ranked=rated, section=section
+        ),
+    )
+
 
 @app.route("/changelog")
 def changelog_page():
