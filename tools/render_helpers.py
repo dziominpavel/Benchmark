@@ -18,6 +18,16 @@ def format_external_score(value, fixed: bool = False) -> str:
     return f"≈{text}" if fixed else text
 
 
+def format_progress(value) -> str:
+    """Progress Index v1: целое как на графиках AA, null — «нет данных AA»."""
+    if value is None:
+        return "нет данных AA"
+    number = float(value)
+    import math
+
+    return str(math.floor(number + 0.5)) if number >= 0 else str(math.ceil(number - 0.5))
+
+
 def format_price(value) -> str:
     """Blended-цена $/1M: всегда 2 знака, минимум $0.01, null — «нет данных AA»."""
     if value is None:

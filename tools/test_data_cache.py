@@ -434,6 +434,7 @@ def test_snapshot_staleness():
                 models = dict(section["models"])
                 entry = dict(models["alpha"])
                 entry["personal_fixed"] = True
+                entry["display_fixed"] = True
                 entry["frozen"] = True
                 models["alpha"] = entry
                 section["models"] = models
@@ -442,10 +443,10 @@ def test_snapshot_staleness():
             server._external_section = _fixed_section
             home = client.get("/").get_data(as_text=True)
             assert "≈" in home, "нет ≈ у зафиксированной оценки на доске"
-            assert "оценка зафиксирована (AA v" in home, "нет подписи зафиксированной оценки"
+            assert "Ушла из AA · AA v" in home, "нет подписи зафиксированной оценки"
             profile = client.get("/model/alpha").get_data(as_text=True)
-            assert "Оценка зафиксирована по версии AA" in profile, "нет пояснения в профиле"
-            assert "пересчёт по текущей формуле невозможен" in profile
+            assert "своей эры" in profile, "нет пояснения в профиле"
+            assert "приблизительное" in profile
         finally:
             server._external_section = saved_section
     print("snapshot staleness: OK")
@@ -1630,11 +1631,87 @@ def test_mobile_rating_card_grid():
             "старая трёхколоночная сетка снова появилась")
         assert ".rating-card td.personal-cell { grid-column: 4;" in css, (
             "итоговый балл не в колонке 4 мобильной карточки")
-        assert ".rating-card td.num-cell:nth-child(7) { grid-column: 4; white-space: normal; overflow-wrap: anywhere; }" in css, (
+        assert ".rating-card td.num-cell:nth-child(8) { grid-column: 4; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }" in css, (
             "цена не размещена явно в мобильной сетке")
+        assert ".rating-card td.num-cell:nth-child(7) { grid-column: 1; grid-row: 3; }" in css, (
+            "Progress не размещён в мобильной сетке")
         assert ".rating-card td.model-cell .edit-link { overflow-wrap: anywhere; }" in css, (
             "название модели может выйти за блок на мобильной ширине")
     print("mobile rating card grid: OK")
+
+
+def test_progress_board_and_profile():
+    """Progress Index: Progress-only строки пула, медали только текущей
+    эры, сортировка по Progress, профиль без Personal, скрытие headline."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        saved_section = server._external_section
+
+        def _progress_section(index_data, ids, snapshot=None):
+            section = dict(saved_section(index_data, ids, snapshot=snapshot))
+            models = dict(section["models"])
+            alpha = dict(models["alpha"])
+            alpha.update({
+                "frozen": True,
+                "aa_index_version": "4.0.0",
+                "personal_fixed": False,
+                "display_fixed": True,
+                "progress_index": 320.4,
+                "progress_index_version": "1",
+                "effort_used": "headline",
+            })
+            models["alpha"] = alpha
+            models["gamma"] = {
+                "personal": None,
+                "categories": {"coding": None, "knowledge": None, "general": None},
+                "aa_index": None, "effort_used": None, "briefcase_norm": None,
+                "briefcase_out_of_range": False, "price": None,
+                "task_price": None, "task_input_tokens": None,
+                "task_output_tokens": None, "task_cost_effort": None,
+                "pricing": None, "frozen": False, "personal_fixed": False,
+                "display_fixed": False, "progress_index": 286.5,
+                "progress_index_version": "1", "last_seen_at": None,
+                "aa_index_version": "5.0.2",
+            }
+            section["models"] = models
+            section["aa_index_version"] = "5.0.2"
+            return section
+
+        try:
+            server._external_section = _progress_section
+            selection = server.rating_selection(server.ensure_index(), "")
+            pool_ids = [m["id"] for m in selection["models_pool"]]
+            assert pool_ids == ["alpha", "beta", "gamma"], pool_ids
+            gamma = selection["models_pool"][-1]
+            assert gamma["rank"] is None and gamma["ext_personal"] is None
+            assert gamma["ext_progress"] == 286.5
+            # Alpha — замороженная чужая эра с высшим баллом: без медали.
+            assert selection["medals"] == {"beta": 1}, selection["medals"]
+
+            home = client.get("/").get_data(as_text=True)
+            assert 'data-progress="320.4"' in home, "нет Progress-значения на доске"
+            assert "Ушла из AA · AA v4.0.0" in home, "нет подписи чужой эры"
+            assert home.index('data-model-id="alpha"') < home.index('data-model-id="gamma"')
+
+            sorted_home = client.get("/?sort=progress&dir=desc").get_data(as_text=True)
+            assert (
+                sorted_home.index('data-model-id="alpha"')
+                < sorted_home.index('data-model-id="gamma"')
+                < sorted_home.index('data-model-id="beta"')
+            ), "сортировка по Progress: alpha > gamma > beta(null)"
+
+            profile = client.get("/model/gamma").get_data(as_text=True)
+            assert "Progress Index" in profile, "нет Progress в профиле Progress-only"
+            assert "Итогового балла по текущей корзине у этой модели нет" in profile
+            assert "headline" not in profile, "headline не должен показываться пользователю"
+
+            alpha_profile = client.get("/model/alpha").get_data(as_text=True)
+            assert "headline" not in alpha_profile, "headline утёк в профиль alpha"
+            assert "Progress Index" in alpha_profile
+        finally:
+            server._external_section = saved_section
+    print("progress board/profile: OK")
 
 
 if __name__ == "__main__":
@@ -1646,6 +1723,7 @@ if __name__ == "__main__":
     test_requests_do_not_reread_journal()
     test_routes_smoke()
     test_snapshot_staleness()
+    test_progress_board_and_profile()
     test_version_badge()
     test_changelog_page()
     test_pair_hints_island()

@@ -301,3 +301,18 @@ models:
   - id: tencent-hy4-flash
     name: Tencent Hy4 Flash
     added: 2026-12-13
+  - id: gpt-5-2
+    name: GPT-5.2
+    added: 2026-12-18
+  - id: glm-5
+    name: GLM-5
+    added: 2026-12-18
+  - id: kimi-k2-7-code
+    name: Kimi K2.7 Code
+    added: 2026-12-18
+  - id: claude-sonnet-4-6
+    name: Claude Sonnet 4.6
+    added: 2026-12-18
+  - id: claude-4-5-sonnet
+    name: Claude 4.5 Sonnet
+    added: 2026-12-18

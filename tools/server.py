@@ -49,6 +49,7 @@ from elo import (
 from render_helpers import (
     format_external_score,
     format_price,
+    format_progress,
     format_score_pct,
     format_token_count,
     get_model_detail,
@@ -86,6 +87,7 @@ from external_rating import (  # noqa: E402
     personal_and_categories,
     price_example_rows,
     rated_model_ids,
+    board_model_ids,
     record_aa_version,
     section_meta,
     snapshot_entry_for,
@@ -444,12 +446,14 @@ def _rating_sort_value(m: dict, sort: str):
         return str(m.get("name", "")).casefold()
     if sort in EXTERNAL_SORT_KEYS:
         ext = m.get("external") or {}
-        if sort == "personal":
-            return ext.get("personal")
-        if sort == "price":
-            return ext.get("price")
-        if sort == "taskprice":
-            return ext.get("task_price")
+        field = {
+            "personal": "personal",
+            "price": "price",
+            "progress": "progress_index",
+            "taskprice": "task_price",
+        }.get(sort)
+        if field is not None:
+            return ext.get(field)
         return (ext.get("categories") or {}).get(sort)
     return None
 
@@ -508,12 +512,13 @@ def _external_section(index_data: dict, ids: list[str], snapshot=None) -> dict:
 
 
 def rating_selection(index_data: dict, query: str) -> dict:
-    """Оценённый пул рейтинга — общий конвейер страницы и экспорта.
+    """Пул рейтинга — общий конвейер страницы и экспорта.
 
-    Доска показывает только модели с Personal (не null): реестр уже
-    совпадает с моделями AA, но замороженные/неполные записи снапшота
-    могут давать null — они на доску не попадают. Места по «Итоговый
-    балл»; сортировка по клику — вызывающей стороной.
+    Доска показывает оценённые модели по Personal, а после них —
+    Progress-only модели (Personal null при числовом Progress);
+    остальные записи реестра на доску не попадают. Места — по
+    «Итоговый балл» среди оценённых; сортировка по клику — вызывающей
+    стороной.
     """
     models = index_data.get("models", {})
     rows = []
@@ -527,9 +532,11 @@ def rating_selection(index_data: dict, query: str) -> dict:
     # смене снапшота). Фолбэк — свежий билд (фикстуры без индекса).
     ext_section = _external_section(index_data, [r["id"] for r in rows])
     rated = []
+    progress_only = []
+    board_ids = board_model_ids(ext_section["models"])
     for r in rows:
         ext = ext_section["models"].get(r["id"]) or {}
-        if ext.get("personal") is None:
+        if r["id"] not in board_ids:
             continue
         r["external"] = ext
         ext_cats = ext.get("categories") or {}
@@ -541,32 +548,49 @@ def rating_selection(index_data: dict, query: str) -> dict:
         r["ext_task_cost_effort"] = ext.get("task_cost_effort")
         r["ext_effort_used"] = ext.get("effort_used")
         r["ext_frozen"] = bool(ext.get("frozen"))
-        r["ext_personal_fixed"] = bool(ext.get("personal_fixed"))
+        # Нормализованный флаг «≈»: единственная точка OR для строк пула.
+        r["ext_display_fixed"] = bool(
+            ext.get("display_fixed") or ext.get("personal_fixed")
+        )
+        r["ext_progress"] = ext.get("progress_index")
         r["ext_briefcase_out_of_range"] = bool(ext.get("briefcase_out_of_range"))
         r["is_new"] = _is_new_model(
             r.get("added", ""), ext_section.get("fetched_at")
         )
+        r["rank"] = None
         for key in CATEGORY_KEYS:
             r[f"ext_{key}"] = ext_cats.get(key)
-        rated.append(r)
+        if ext.get("personal") is None:
+            progress_only.append(r)
+        else:
+            rated.append(r)
 
     rated.sort(key=lambda m: (-m["ext_personal"], m.get("id", "")))
     for rank, m in enumerate(rated, start=1):
         m["rank"] = rank
-    medals = {m["id"]: place for place, m in enumerate(rated[:3], start=1)}
+    # Медали — только среди записей текущей эры AA (design D1/D6 change):
+    # замороженная чужая эра и Progress-only медалей не получают.
+    section_version = ext_section.get("aa_index_version")
+    eligible = [
+        m for m in rated
+        if (m.get("external") or {}).get("aa_index_version") == section_version
+    ]
+    medals = {m["id"]: place for place, m in enumerate(eligible[:3], start=1)}
+    progress_only.sort(key=lambda m: (-(m["ext_progress"] or 0), m.get("id", "")))
+    pool = rated + progress_only
 
-    # Живой поиск главной: сервер отдаёт весь оценённый пул, клиент
+    # Живой поиск главной: сервер отдаёт весь пул, клиент
     # переключает hidden по data-search и возвращает строки при очистке.
-    for m in rated:
+    for m in pool:
         m["search_text"] = (
             f"{m.get('name', '')} {m.get('id', '')}".casefold()
         )
         m["matches_query"] = model_matches_query(m, query)
 
-    models_visible = [m for m in rated if m["matches_query"]]
+    models_visible = [m for m in pool if m["matches_query"]]
 
     return {
-        "models_pool": rated,
+        "models_pool": pool,
         "models_visible": models_visible,
         "external_meta": section_meta(ext_section),
         "medals": medals,
@@ -722,11 +746,14 @@ def finish_context(pool: list[dict]) -> dict | None:
     """
     if not pool:
         return None
-    leader = pool[0]
+    rated_pool = [m for m in pool if m.get("ext_personal") is not None]
+    if not rated_pool:
+        return None
+    leader = rated_pool[0]
     # Ничья — равенство балла (места rating_selection уникальны всегда).
-    leaders = [m for m in pool if m["ext_personal"] == leader["ext_personal"]]
+    leaders = [m for m in rated_pool if m["ext_personal"] == leader["ext_personal"]]
     second = next(
-        (m for m in pool if m["ext_personal"] != leader["ext_personal"]),
+        (m for m in rated_pool if m["ext_personal"] != leader["ext_personal"]),
         None,
     )
     if len(leaders) > 1:
@@ -838,6 +865,9 @@ def charts_context(pool: list[dict]) -> dict | None:
                 100.0,
                 max(0.0, 100.0 * (value - scale_lo) / (scale_hi - scale_lo)),
             )
+            display_fixed = bool(
+                m.get("ext_display_fixed") or m.get("ext_personal_fixed")
+            )
             bars.append(
                 {
                     "id": m["id"],
@@ -847,11 +877,11 @@ def charts_context(pool: list[dict]) -> dict | None:
                     "height": round(height, 2),
                     "score_text": format_external_score(
                         value,
-                        fixed=(key == "personal" and bool(m.get("ext_personal_fixed"))),
+                        fixed=(key == "personal" and display_fixed),
                     ),
                     "lab": lab_key_for_name(m.get("name") or m["id"]),
                     "frozen": bool(m.get("ext_frozen")),
-                    "personal_fixed": bool(m.get("ext_personal_fixed")),
+                    "display_fixed": display_fixed,
                 }
             )
         metrics.append({"key": key, "label": label, "bars": bars})
@@ -870,6 +900,9 @@ def scatter_context(pool: list[dict]) -> dict | None:
         if price <= 0:
             continue
         task_price = m.get("ext_task_price")
+        display_fixed = bool(
+            m.get("ext_display_fixed") or m.get("ext_personal_fixed")
+        )
         points.append(
             {
                 "id": m["id"],
@@ -878,7 +911,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
                 "personal": float(personal),
                 "lab": lab_key_for_name(m.get("name") or m["id"]),
                 "frozen": bool(m.get("ext_frozen")),
-                "personal_fixed": bool(m.get("ext_personal_fixed")),
+                "display_fixed": display_fixed,
                 "task_price": (
                     float(task_price) if task_price is not None else None
                 ),
@@ -1032,7 +1065,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
     for p in points:
         cx, cy = x_of(p["price"]), y_of(p["personal"])
         caption = (
-            f"{p['name']} — балл {format_external_score(p['personal'], fixed=bool(p.get('personal_fixed')))}, "
+            f"{p['name']} — балл {format_external_score(p['personal'], fixed=bool(p.get('display_fixed')))}, "
             f"цена {format_price(p['price'])} за 1M токенов"
             + (" · Ушла из AA" if p["frozen"] else "")
         )
@@ -1062,7 +1095,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
             f'<a href="/model/{html.escape(p["id"], quote=True)}" '
             f'data-finish-id="{html.escape(p["id"], quote=True)}" '
             f'data-name="{html.escape(p["name"], quote=True)}" '
-            f'data-score="{format_external_score(p["personal"], fixed=bool(p.get("personal_fixed")))}" '
+            f'data-score="{format_external_score(p["personal"], fixed=bool(p.get("display_fixed")))}" '
             f'data-score-value="{p["personal"]!r}" '
             f'data-price="{format_price(p["price"])}" '
             f'data-price-value="{p["price"]!r}" '
@@ -1204,6 +1237,10 @@ def _about_block_html() -> str:
     <p>{PRICE_SHORT}
     Это list price за токены у провайдера по умолчанию со страницы AA;
     у open-weights моделей цена другого провайдера может отличаться.</p>
+    <p>Колонка Progress — Progress Index v1: сквозная шкала Artificial Analysis
+    для сравнения моделей разных лет, включая ушедшие и никогда не полные
+    в текущем наборе. Балл со знаком «≈» измерен в другой версии AA —
+    сравнивать его с текущими моделями можно лишь приблизительно.</p>
     <p><a href="/methodology">Подробная методика итогового балла</a> — категории простым языком и каждый бенчмарк подробно.</p>
   </div>
 </details>"""
@@ -1238,7 +1275,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
       </div>
       {% if finish.gap_text %}<div class="finish-hero-gap">{{ finish.gap_text }}</div>{% endif %}
       <div class="finish-score-wrap">
-        <span class="finish-score">{{ format_external_score(finish.leader.ext_personal, fixed=finish.leader.ext_personal_fixed) }}</span><span class="finish-score-den">/ 100</span>
+        <span class="finish-score">{{ format_external_score(finish.leader.ext_personal, fixed=finish.leader.ext_display_fixed) }}</span><span class="finish-score-den">/ 100</span>
         <div class="finish-score-label">Итоговый балл</div>
         {% if finish.leader.ext_briefcase_out_of_range %}<div class="hint">Briefcase вне шкалы, оценка ненадёжна</div>{% endif %}
       </div>
@@ -1361,6 +1398,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
               <option value="coding:desc"{% if sort == 'coding' %} selected{% endif %}>Программирование</option>
               <option value="knowledge:desc"{% if sort == 'knowledge' %} selected{% endif %}>Деловые задачи</option>
               <option value="general:desc"{% if sort == 'general' %} selected{% endif %}>Знания и точность</option>
+              <option value="progress:desc"{% if sort == 'progress' %} selected{% endif %}>Progress Index v1</option>
               <option value="price:asc"{% if sort == 'price' %} selected{% endif %}>$/1M</option>
               <option value="taskprice:asc"{% if sort == 'taskprice' %} selected{% endif %}>Цена за задачу AA</option>
             </select>
@@ -1377,6 +1415,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <th scope="col" data-sort-col="coding"{% if sort == 'coding' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('coding') }}" title="Сортировать по категории «Программирование»">Программирование{% if sort == 'coding' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="knowledge"{% if sort == 'knowledge' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('knowledge') }}" title="Сортировать по категории «Деловые задачи»">Деловые задачи{% if sort == 'knowledge' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="general"{% if sort == 'general' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('general') }}" title="Сортировать по категории «Знания и точность»">Знания и точность{% if sort == 'general' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+                <th scope="col" data-sort-col="progress"{% if sort == 'progress' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('progress') }}" title="Сортировать по Progress Index v1 — сквозной шкале AA для сравнения моделей разных лет">Progress{% if sort == 'progress' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="price"{% if sort == 'price' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %} data-col="price1m"><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('price') }}" title="Сортировать по blended-цене за 1M токенов (кэш/вход/выход 7:2:1)">$/1M{% if sort == 'price' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="taskprice"{% if sort == 'taskprice' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %} data-col="pricetask"><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('taskprice') }}" title="Сортировать по стоимости задачи Intelligence Index у AA">$/task AA{% if sort == 'taskprice' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" class="row-actions-col"><span class="visually-hidden">Действия строки</span></th>
@@ -1384,21 +1423,22 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
             </thead>
             <tbody>
               {% for m in models_pool %}
-              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals else '' }}{% if m.ext_frozen %} frozen-row{% endif %}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-price="{{ m.ext_price if m.ext_price is not none else '' }}" data-task-price="{{ m.ext_task_price if m.ext_task_price is not none else '' }}" data-frozen="{{ '1' if m.ext_frozen else '0' }}"{% if not read_only() %}{% if not m.matches_query or not m.in_page %} hidden{% endif %}{% endif %}>
+              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals else '' }}{% if m.ext_frozen %} frozen-row{% endif %}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-progress="{{ m.ext_progress if m.ext_progress is not none else '' }}" data-price="{{ m.ext_price if m.ext_price is not none else '' }}" data-task-price="{{ m.ext_task_price if m.ext_task_price is not none else '' }}" data-frozen="{{ '1' if m.ext_frozen else '0' }}"{% if not read_only() %}{% if not m.matches_query or not m.in_page %} hidden{% endif %}{% endif %}>
                 <td class="rank"><span class="rank-num">{{ ('%02d' % m.rank) if m.rank is not none else '—' }}</span></td>
                 <td class="model-cell">
                   <div class="model-head">
                     <div class="model-name">
                       <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
                       {% if m.is_new %}<span class="new-model-badge"><svg class="new-model-badge-icon" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>новое</span>{% endif %}
-                      {% if m.ext_personal_fixed %}<div class="hint">Ушла из AA · оценка зафиксирована (AA v{{ m.external.aa_index_version }})</div>{% elif m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
+                      {% if m.ext_display_fixed %}<div class="hint">Ушла из AA · AA v{{ m.external.aa_index_version }}</div>{% elif m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
                     </div>
                   </div>
                 </td>
-                <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal, fixed=m.ext_personal_fixed) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.prev_personal is not none %}<span class="visually-hidden prev-caption">На {{ prev_date_label }} — {{ format_external_score(m.prev_personal) }}</span>{% endif %}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
+                <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal, fixed=m.ext_display_fixed) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.prev_personal is not none %}<span class="visually-hidden prev-caption">На {{ prev_date_label }} — {{ format_external_score(m.prev_personal) }}</span>{% endif %}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Код</span>{{ format_external_score(m.ext_coding) }}<span class="compare-gap" data-gap="coding"></span>{{ score_bar(m.ext_coding, 'var(--coding)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Дела</span>{{ format_external_score(m.ext_knowledge) }}<span class="compare-gap" data-gap="knowledge"></span>{{ score_bar(m.ext_knowledge, 'var(--knowledge)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Знания</span>{{ format_external_score(m.ext_general) }}<span class="compare-gap" data-gap="general"></span>{{ score_bar(m.ext_general, 'var(--general)', none) }}</td>
+                <td class="num-cell"><span class="num-label" aria-hidden="true">Progress</span>{{ format_progress(m.ext_progress) }}</td>
                 <td class="num-cell" data-col="price1m"><span class="num-label" aria-hidden="true">$/1M</span>{{ format_price(m.ext_price) }}</td>
                 <td class="num-cell" data-col="pricetask"><span class="num-label" aria-hidden="true">$/task AA</span>{{ format_price(m.ext_task_price) }}</td>
                 <td class="row-actions">
@@ -1541,11 +1581,20 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   с зафиксированной оценкой своей версии. Дата снимка в шапке доски
   показывает свежесть данных; при остановленной синхронизации на доске
   появляется красное предупреждение.</p>
+  <h3>Progress Index: сравнение через годы</h3>
+  <p>Progress Index v1 — отдельная шкала Artificial Analysis (IRT-оценка
+  общей способности по текущим и retired бенчмаркам, якоря: o3-mini high = 220,
+  GPT-5.5 xhigh = 320). Она нужна ровно там, где итоговый балл бессилен:
+  сравнить модель прошлых лет с текущей, включая модели без полного набора
+  подоценок сегодняшней корзины — они показываются на доске строкой только
+  с Progress. На шкалу Progress наши веса не влияют: это официальный
+  сквозной индекс AA, а не AA Coding Index.</p>
   <h3>Почему в рейтинге не все модели AA</h3>
-  <p>В рейтинг попадают только модели с полным набором подоценок текущего
+  <p>В итоговый балл попадают только модели с полным набором подоценок текущего
   набора бенчмарков: без какой-либо оценки итоговый балл посчитать нельзя.
   Сейчас таких моделей {{ rated_count }}. Остальные подтянутся автоматически,
-  когда AA добавит недостающие оценки, — синхронизация идёт каждую неделю.</p>
+  когда AA добавит недостающие оценки, — синхронизация идёт каждую неделю;
+  до этого они могут показываться только с Progress Index.</p>
 
   <p class="hint">Снимок AA{% if snapshot_date_label %} от <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% endif %} · {{ index_name }} v{{ aa_index_version }}</p>
 </div>
@@ -1666,11 +1715,11 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
   <div class="card" id="external-rating">
     <h2>Внешний рейтинг AA</h2>
     {% if detail.external.frozen %}<div class="hint">Ушла из AA · последнее значение от {{ last_seen_label if last_seen_label else 'дата неизвестна' }} · AA Index v{{ detail.external.aa_index_version }}</div>{% endif %}
-    {% if detail.external.personal_fixed %}<div class="hint">Оценка зафиксирована по версии AA v{{ detail.external.aa_index_version }}: пересчёт по текущей формуле невозможен, сравнение с текущими моделями приблизительное.</div>{% endif %}
+    {% if detail.external.display_fixed %}<div class="hint">Балл измерен по корзине AA v{{ detail.external.aa_index_version }} своей эры: сравнение с текущими моделями приблизительное.</div>{% endif %}
     <div class="profile-hero">
       <div class="profile-hero-score">
         {% if personal_rank %}<div class="finish-hero-label">Место {{ '%02d' % personal_rank }} из {{ personal_pool_size }} оценённых</div>{% endif %}
-        <div><span class="finish-score">{{ format_external_score(detail.external.personal, fixed=detail.external.personal_fixed) }}</span><span class="finish-score-den">/ 100</span></div>
+        <div><span class="finish-score">{{ format_external_score(detail.external.personal, fixed=detail.external.display_fixed) }}</span><span class="finish-score-den">/ 100</span></div>
         <div class="finish-score-label">Итоговый балл</div>
         {% if prev_deltas.personal %}<div class="hint">{{ prev_deltas.personal }}</div>{% endif %}
         {% if detail.external.briefcase_out_of_range %}<div class="hint">Briefcase вне шкалы, оценка ненадёжна</div>{% endif %}
@@ -1689,8 +1738,9 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
         {% endfor %}
       </div>
     </div>
-    <div class="hint">Официальный AA Index: {{ detail.external.aa_index }} · effort: {{ detail.external.effort_used }} · {{ index_name }} v{{ detail.external.aa_index_version or external_meta.aa_index_version }} · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}</div>
-    {% if detail.external.task_price is not none %}<div class="hint">Цена за задачу AA: {{ format_price(detail.external.task_price) }} · токены на задачу: вход {{ format_token_count(detail.external.task_input_tokens) }} · выход {{ format_token_count(detail.external.task_output_tokens) }}{% if detail.external.task_cost_effort and detail.external.task_cost_effort != detail.external.effort_used %} · effort оценки задачи у AA: {{ detail.external.task_cost_effort }} (у балла: {{ detail.external.effort_used }}){% endif %}</div>{% endif %}
+    <div class="hint">Официальный AA Index: {{ detail.external.aa_index }}{% if detail.external.effort_used and detail.external.effort_used != 'headline' %} · effort: {{ detail.external.effort_used }}{% endif %} · {{ index_name }} v{{ detail.external.aa_index_version or external_meta.aa_index_version }} · снимок {{ external_meta.fetched_at[:10] if external_meta.fetched_at else '—' }}</div>
+    {% if detail.external.progress_index is not none %}<div class="hint">Progress Index v{{ detail.external.progress_index_version }} (сквозная шкала AA для сравнения моделей разных лет): {{ format_progress(detail.external.progress_index) }}</div>{% endif %}
+    {% if detail.external.task_price is not none %}<div class="hint">Цена за задачу AA: {{ format_price(detail.external.task_price) }} · токены на задачу: вход {{ format_token_count(detail.external.task_input_tokens) }} · выход {{ format_token_count(detail.external.task_output_tokens) }}{% if detail.external.task_cost_effort and detail.external.task_cost_effort != detail.external.effort_used and detail.external.effort_used != 'headline' %} · effort оценки задачи у AA: {{ detail.external.task_cost_effort }} (у балла: {{ detail.external.effort_used }}){% endif %}</div>{% endif %}
     <h3>Из чего сложился балл</h3>
     <div class="weights-caption">Вес тестов в итоговом балле</div>
     <p class="weights-hint">Шире фрагмент — больше вес. Полосы у названий ниже показывают оценки из 100.</p>
@@ -1715,6 +1765,13 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
     </ul>
     {% endfor %}
     <div class="hint">Подробнее: <a href="https://artificialanalysis.ai/methodology/intelligence-benchmarking" target="_blank" rel="noopener">методология AA</a></div>
+  </div>
+  {% elif detail.external and detail.external.progress_index is not none %}
+  <div class="card" id="external-rating">
+    <h2>Внешний рейтинг AA</h2>
+    <div><span class="finish-score">{{ format_progress(detail.external.progress_index) }}</span></div>
+    <div class="finish-score-label">Progress Index v{{ detail.external.progress_index_version }}</div>
+    <p class="hint">Итогового балла по текущей корзине у этой модели нет: AA не отдаёт полный набор подоценок. Progress Index v1 — сквозная шкала AA для сравнения моделей разных лет.</p>
   </div>
   {% elif external_missing_note %}
   <div class="card" id="external-missing">
@@ -1907,6 +1964,7 @@ def model_page(model_id: str):
         external_meta=external_meta,
         external_missing_note=external_missing_note,
         format_external_score=format_external_score,
+        format_progress=format_progress,
         format_price=format_price,
         format_token_count=format_token_count,
         score_pct=format_score_pct,
@@ -1984,6 +2042,7 @@ def leaderboard():
         board_page_url=board_page_url,
         export_rating_urls=rating_export_urls(),
         format_external_score=format_external_score,
+        format_progress=format_progress,
         format_price=format_price,
         score_pct=format_score_pct,
         external_meta=external_meta,

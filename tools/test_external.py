@@ -1166,7 +1166,7 @@ def test_external_digest_crlf_canonical():
 
 
 def test_blended_price():
-    assert EXTERNAL_SORT_KEYS == ("personal", "coding", "knowledge", "general", "price", "taskprice")
+    assert EXTERNAL_SORT_KEYS == ("personal", "coding", "knowledge", "general", "progress", "price", "taskprice")
     assert PRICE_BLEND_VERSION == "7:2:1"
     # Sonnet-фикстура: вход $2, выход $10, кэш −95% → кэш $0.10, blended 1.47
     sonnet = blended_price({"input": 2.0, "output": 10.0, "cache_discount": 95})
@@ -1516,6 +1516,215 @@ def test_sync_discovery_recheck_cap():
     print("sync discovery recheck cap: OK")
 
 
+def test_progress_index_sync():
+    """Progress Index v1: manifest/расшифровка fail-soft, карта сильнейшего
+    варианта, Progress-only запись известной модели, denylist slug."""
+    import contextlib
+    import gzip
+    import hashlib
+    import io
+    import json
+    import tempfile
+
+    import sync_aa
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    def encrypt(obj, key: bytes) -> bytes:
+        iv = hashlib.sha256(key).digest()[:12]
+        return AESGCM(key).encrypt(iv, gzip.compress(json.dumps(obj).encode()), None)
+
+    key = hashlib.sha256(b"progress-test-key").digest()
+    key_hex = key.hex()
+    dataset = {
+        "models": [
+            {"release": {"slug": "m-x"}, "name": "M (Low)", "progressIndex": 280.0},
+            {
+                "release": {"slug": "m-x"}, "name": "M (Max)", "progressIndex": 300.25,
+                "price1mInputTokens": 2, "price1mOutputTokens": 10,
+                "cacheHitDiscountPercent": 0.95,
+            },
+            {
+                "release": {"slug": "m-old"}, "name": "Old", "progressIndex": 286.5,
+                "price1mInputTokens": 0.95, "price1mOutputTokens": 4,
+                "cacheHitDiscountPercent": 0.8,
+            },
+            {"release": {"slug": "m-none"}, "name": "None", "progressIndex": None},
+        ]
+    }
+    blob = encrypt(dataset, key)
+    providers_blob = encrypt([{"slug": "prov", "price1mInputTokens": 1}], key)
+
+    manifest_html = (
+        f'{{\\"manifest\\":{{\\"path\\":\\"/data/aaaaaaaaaaaaaaaa.txt\\",'
+        f'\\"key\\":\\"{key_hex}\\"}}}}'
+        f'{{"manifest":{{"path":"/data/bbbbbbbbbbbbbbbb.txt","key":"{key_hex}"}}}}'
+    )
+    manifests = sync_aa._extract_manifests(manifest_html)
+    assert manifests == [
+        ("/data/aaaaaaaaaaaaaaaa.txt", key_hex),
+        ("/data/bbbbbbbbbbbbbbbb.txt", key_hex),
+    ], manifests
+
+    # Providers-образный JSON (список) отклоняется по форме.
+    assert sync_aa._progress_map_from_dataset([{"progressIndex": 1}]) is None
+    assert sync_aa._progress_map_from_dataset({"models": [{"x": 1}]}) is None
+
+    pmap = sync_aa._progress_map_from_dataset(dataset)
+    assert pmap["m-x"]["progress_index"] == 300.25, pmap
+    assert pmap["m-x"]["pricing"] == {
+        "input": 2.0, "output": 10.0, "cache_discount": 95.0}, pmap
+    assert "m-none" not in pmap, pmap
+
+    orig_fetch, orig_sitemap = sync_aa.fetch_page, sync_aa.fetch_sitemap
+    orig_bytes = sync_aa._fetch_bytes
+    try:
+        # Fail-soft: битый ключ/сеть в _fetch_bytes — пустая карта, без исключений.
+        def boom(url, timeout=30.0):
+            raise OSError("network down")
+
+        sync_aa._fetch_bytes = boom
+        assert sync_aa._load_progress_map(manifest_html, 5.0) == {}
+        # Успех со второго manifest: первый отдаёт providers-формат.
+        def fake_bytes(url, timeout=30.0):
+            if url.endswith("aaaaaaaaaaaaaaaa.txt"):
+                return providers_blob
+            return blob
+
+        sync_aa._fetch_bytes = fake_bytes
+        loaded = sync_aa._load_progress_map(manifest_html, 5.0)
+        assert loaded["m-old"]["progress_index"] == 286.5, loaded
+
+        # Denylist: служебные slug не попадают в sitemap-карту.
+        sitemap_xml = (
+            "<url><loc>https://artificialanalysis.ai/models/caching</loc></url>"
+            "<url><loc>https://artificialanalysis.ai/models/open-source</loc></url>"
+            "<url><loc>https://artificialanalysis.ai/models/m-x</loc></url>"
+        )
+        slugs = parse_sitemap_slugs(sitemap_xml)
+        assert set(slugs) == {"m-x"}, slugs
+
+        # Интеграция main(): live + Progress-only + кандидат без добавления.
+        page65 = _page_for_score(65)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "models.yaml").write_text(
+                "models:\n"
+                "  - id: m-x\n    name: Model X\n    added: 2026-01-01\n"
+                "  - id: m-old\n    name: Old Model\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            sync_aa.fetch_page = lambda slug, timeout=30.0: (
+                f"<title>Model X Models - AA</title>{page65}{manifest_html}"
+                if slug == "m-x" else "no metrics here"
+            )
+            sync_aa.fetch_sitemap = lambda timeout=30.0: (
+                "<url><loc>https://artificialanalysis.ai/models/m-x</loc></url>"
+                "<url><loc>https://artificialanalysis.ai/models/m-old</loc></url>"
+                "<url><loc>https://artificialanalysis.ai/models/caching</loc></url>"
+                "<url><loc>https://artificialanalysis.ai/models/cand-new</loc></url>"
+            )
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = sync_aa.main([
+                    "--models", str(tmp_path / "models.yaml"),
+                    "--snapshot", str(tmp_path / "aa_snapshot.json"),
+                    "--history", str(tmp_path / "aa_history.jsonl"),
+                    "--candidates", str(tmp_path / "aa_candidates.json"),
+                ])
+            assert code == 0, err.getvalue()
+            snap = json.loads((tmp_path / "aa_snapshot.json").read_text(encoding="utf-8"))
+            assert snap["models"]["m-x"]["progress_index"] == 300.25, snap["models"]
+            assert snap["models"]["m-x"]["progress_index_version"] == "1"
+            old = snap["models"]["m-old"]
+            assert old["evaluations"] == {} and old["aa_index"] is None, old
+            assert old["progress_index"] == 286.5, old
+            assert old["pricing"]["cache_discount"] == 80.0, old
+            assert "cand-new" not in snap["models"], snap["models"].keys()
+            registry = (tmp_path / "models.yaml").read_text(encoding="utf-8")
+            assert "cand-new" not in registry, registry
+            state = json.loads(
+                (tmp_path / "aa_candidates.json").read_text(encoding="utf-8"))
+            assert "caching" not in state, state
+            assert state["cand-new"]["verdict"] == "incomplete", state
+
+        # Заморозка переносит Progress из прошлого снапшота (candidate fields).
+        prev = {"models": {"m-x": {
+            "effort_used": "max", "aa_index": 65, "evaluations": FABLE_EVALS,
+            "progress_index": 250.5, "progress_index_version": "1",
+        }}}
+        frozen = sync_aa._frozen_entry("m-x", prev, {})
+        assert frozen is not None and frozen["progress_index"] == 250.5, frozen
+    finally:
+        sync_aa.fetch_page = orig_fetch
+        sync_aa.fetch_sitemap = orig_sitemap
+        sync_aa._fetch_bytes = orig_bytes
+    print("progress index sync: OK")
+
+
+def test_progress_section_and_history():
+    """Секция: проброс Progress, display_fixed по эре, Progress-only;
+    история: изменение только Progress дописывает строку."""
+    import tempfile
+
+    import external_rating as er
+
+    er.BASKETS["9.9.9-test"] = {
+        "keys": er.BASKETS[V]["keys"],
+        "official_weights": er.OFFICIAL_WEIGHTS_BY_AA_VERSION[V],
+    }
+    try:
+        snap = {
+            "fetched_at": "2026-12-18T00:00:00+00:00",
+            "aa_index_version": V,
+            "models": {
+                "live": {
+                    "effort_used": "max", "aa_index": 65,
+                    "evaluations": FABLE_EVALS,
+                    "progress_index": 300.25, "progress_index_version": "1",
+                },
+                "progonly": {
+                    "effort_used": None, "aa_index": None, "evaluations": {},
+                    "progress_index": 286.5, "progress_index_version": "1",
+                },
+                "frozen-old": {
+                    "effort_used": "max", "aa_index": 65,
+                    "evaluations": FABLE_EVALS, "frozen": True,
+                    "aa_index_version": "9.9.9-test",
+                    "last_seen_at": "2026-12-01T00:00:00+00:00",
+                },
+                "frozen-same": {
+                    "effort_used": "max", "aa_index": 65,
+                    "evaluations": FABLE_EVALS, "frozen": True,
+                    "aa_index_version": V,
+                    "last_seen_at": "2026-12-01T00:00:00+00:00",
+                },
+            },
+        }
+        section = build_external_section(list(snap["models"]), snap)
+        models = section["models"]
+        assert models["live"]["progress_index"] == 300.25, models["live"]
+        assert models["live"]["progress_index_version"] == "1"
+        assert models["live"]["display_fixed"] is False
+        assert models["progonly"]["personal"] is None, models["progonly"]
+        assert models["progonly"]["progress_index"] == 286.5
+        assert models["progonly"]["display_fixed"] is False
+        assert models["frozen-old"]["personal"] is not None, models["frozen-old"]
+        assert models["frozen-old"]["personal_fixed"] is False
+        assert models["frozen-old"]["display_fixed"] is True, models["frozen-old"]
+        assert models["frozen-same"]["display_fixed"] is False, models["frozen-same"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            hist = Path(tmp) / "aa_history.jsonl"
+            m1 = {"live": {"aa_index": 65, "progress_index": 300.25}}
+            assert append_history_if_changed(m1, V, "2026-12-18T00:00:00+00:00", hist) is True
+            assert append_history_if_changed(m1, V, "2026-12-19T00:00:00+00:00", hist) is False
+            m2 = {"live": {"aa_index": 65, "progress_index": 301.0}}
+            assert append_history_if_changed(m2, V, "2026-12-20T00:00:00+00:00", hist) is True
+    finally:
+        er.BASKETS.pop("9.9.9-test", None)
+    print("progress section/history: OK")
+
+
 if __name__ == "__main__":
     test_briefcase_norm()
     test_personal_and_categories()
@@ -1539,4 +1748,6 @@ if __name__ == "__main__":
     test_task_price_parse_and_projection()
     test_baskets_and_fingerprint_and_fixed()
     test_sync_baskets_deprecated_grandfather_stamp()
+    test_progress_index_sync()
+    test_progress_section_and_history()
     print("test_external: ALL OK")

@@ -19,6 +19,10 @@ from pathlib import Path
 # обновляет эту константу и добавляет корзину версии в реестр ниже.
 EXPECTED_AA_INDEX_VERSION = "5.0.2"
 
+# Версия шкалы Progress Index AA (отдельная от версии Intelligence Index:
+# шкала сквозная, якоря фиксированы внутри версии).
+PROGRESS_INDEX_VERSION = "1"
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 EXTERNAL_DIR = BASE_DIR / "data" / "external"
 SNAPSHOT_PATH = EXTERNAL_DIR / "aa_snapshot.json"
@@ -96,7 +100,7 @@ _FORMULA_KEYS = frozenset(k for k, w in PERSONAL_WEIGHTS.items() if w > 0)
 # реестр: server.py, export_web.py и mirror.js строят порядки от этих кортежей.
 # `price` — blended-цена $/1M (см. PRICE_BLEND_VERSION ниже), не категория 0–100.
 CATEGORY_KEYS = ("coding", "knowledge", "general")
-EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS + ("price", "taskprice")
+EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS + ("progress", "price", "taskprice")
 
 # Blended-цена за 1M токенов: закреплённая пропорция AA кэш : вход : выход.
 # Версия строки — та же пропорция человекочитаемо; смена пропорции — новая
@@ -241,11 +245,13 @@ INDEX_NAME_DESCRIPTION = (
 FIXED_SCORE_DESCRIPTION = (
     "Модели, ушедшие из AA, остаются в рейтинге с последним известным "
     "баллом. Если текущая формула может пересчитать старую модель по её "
-    "сохранённым оценкам, балл пересчитывается наравне со всеми. Если "
-    "нового бенчмарка у старой модели не было, пересчёт невозможен: балл "
-    "фиксируется таким, каким был на момент ухода, и на доске помечается "
-    "знаком «≈» — сравнение с текущими моделями для таких оценок "
-    "приблизительное."
+    "сохранённым оценкам, балл пересчитывается наравне со всеми. Но сама "
+    "оценка измерена на старых версиях заданий, поэтому любой балл не "
+    "текущей эры AA на доске помечается знаком «≈» и версией записи — "
+    "сравнение с текущими моделями для таких оценок приблизительное, "
+    "а медали они не получают. Если нового бенчмарка у старой модели "
+    "не было, пересчёт невозможен: балл фиксируется таким, каким был "
+    "на момент ухода."
 )
 # Стек владельца и выбор весов: официальный индекс AA даёт каждой из
 # четырёх категорий по 25%, AA Coding Index перевзвешивает те же оценки
@@ -381,6 +387,15 @@ def rated_model_ids(external_models: dict) -> list[str]:
     )
 
 
+def board_model_ids(external_models: dict) -> set[str]:
+    """Строки доски: оценённые по Personal плюс Progress-only модели."""
+    return {
+        mid
+        for mid, e in external_models.items()
+        if e.get("personal") is not None or e.get("progress_index") is not None
+    }
+
+
 def _clip(value: float, low: float = 0.0, high: float = 100.0) -> float:
     return max(low, min(high, value))
 
@@ -491,6 +506,17 @@ def _number_or_none(value) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return float(value)
+
+
+def progress_fields(entry: dict) -> dict:
+    """Поля Progress записи: пара (значение, версия) или оба None."""
+    value = _number_or_none((entry or {}).get("progress_index"))
+    return {
+        "progress_index": value,
+        "progress_index_version": (
+            entry.get("progress_index_version") if value is not None else None
+        ),
+    }
 
 
 def normalized_pricing(pricing) -> dict | None:
@@ -788,6 +814,9 @@ def load_history_last_seen(path: Path | None = None, only: set[str] | None = Non
             }
             if seen_record.get("pricing") is not None:
                 record["pricing"] = seen_record["pricing"]
+            _pf = progress_fields(seen_record)
+            if _pf["progress_index"] is not None:
+                record.update(_pf)
             result[slug] = record
     return result
 
@@ -878,6 +907,9 @@ def _null_entry() -> dict:
         "pricing": None,
         "frozen": False,
         "personal_fixed": False,
+        "display_fixed": False,
+        "progress_index": None,
+        "progress_index_version": None,
         "last_seen_at": None,
         "aa_index_version": None,
     }
@@ -916,6 +948,21 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
             if fixed_value is not None:
                 personal = fixed_value
                 personal_fixed = True
+        # «≈» пользователю — по эре: зафиксированная оценка ИЛИ чужая эра
+        # (пересчитанная текущими весами из старых цифр всё равно измерена
+        # на старых версиях заданий). См. design D5 change aa-progress-index.
+        section_version = section["aa_index_version"]
+        era_mismatch = bool(
+            is_frozen
+            and section_version is not None
+            and entry_version != section_version
+        )
+        display_fixed = bool(personal_fixed or era_mismatch)
+        _pf = progress_fields(entry)
+        progress_value = _pf["progress_index"]
+        progress_version = _pf["progress_index_version"] or (
+            PROGRESS_INDEX_VERSION if progress_value is not None else None
+        )
         norm_pricing = normalized_pricing(entry.get("pricing"))
         task_fields = norm_pricing or {}
         section["models"][mid] = {
@@ -933,6 +980,9 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
             "pricing": norm_pricing,
             "frozen": is_frozen,
             "personal_fixed": personal_fixed,
+            "display_fixed": display_fixed,
+            "progress_index": progress_value,
+            "progress_index_version": progress_version,
             "last_seen_at": entry.get("last_seen_at"),
             "aa_index_version": entry_version,
         }

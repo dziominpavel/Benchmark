@@ -734,6 +734,11 @@ def test_export_price_column_and_island():
         snap["models"]["alpha"]["pricing"] = {
             "input": 2.0, "output": 10.0, "cache_discount": 95,
             "cost_per_task": 12.25}
+        snap["models"]["alpha"]["progress_index"] = 320.4
+        snap["models"]["alpha"]["progress_index_version"] = "1"
+        snap["models"]["gamma"] = {
+            "effort_used": None, "aa_index": None, "evaluations": {},
+            "progress_index": 286.5, "progress_index_version": "1"}
         _write(paths["snapshot"], json.dumps(snap, ensure_ascii=False))
         data_cache.clear()
         with tempfile.TemporaryDirectory(prefix="bench_mirror_price_") as out:
@@ -742,6 +747,10 @@ def test_export_price_column_and_island():
             root = Path(out)
             index = (root / "index.html").read_text(encoding="utf-8")
             assert 'data-sort-col="price"' in index
+            assert 'data-sort-col="progress"' in index
+            assert 'data-progress="320.4"' in index
+            assert 'data-model-id="gamma"' in index, "Progress-only строка в зеркале"
+            assert index.index('data-model-id="alpha"') < index.index('data-model-id="gamma"')
             assert "$1.47" in index
             island = _island_of(index, "mirror-models")
             assert abs(island["alpha"]["x"]["pr"] - 1.47) < 1e-9
@@ -749,9 +758,15 @@ def test_export_price_column_and_island():
             assert island["gamma"]["x"]["pr"] is None
             assert island["alpha"]["x"]["tp"] == 12.25
             assert island["beta"]["x"]["tp"] is None
+            assert island["alpha"]["x"]["pg"] == 320.4
+            assert island["gamma"]["x"]["pg"] == 286.5
+            assert island["gamma"]["x"]["p"] is None
+            assert island["gamma"]["x"]["df"] == 0
             meta = _island_of(index, "mirror-meta")
             assert meta["ext_keys"]["price"] == "pr"
             assert meta["ext_keys"]["taskprice"] == "tp"
+            assert meta["ext_keys"]["progress"] == "pg"
+            assert meta["sort_defaults"]["progress"] == "desc"
             assert meta["ext_keys"]["personal"] == "p"
             assert meta["sort_defaults"]["price"] == "asc"
             assert meta["sort_defaults"]["taskprice"] == "asc"
@@ -771,6 +786,7 @@ def test_export_price_column_and_island():
                                     "price": None,
                                     "frozen": True,
                                     "personal_fixed": True,
+                                    "display_fixed": True,
                                     "briefcase_out_of_range": False,
                                     "last_seen_at": None,
                                     "aa_index_version": "5.0.2",
@@ -783,6 +799,7 @@ def test_export_price_column_and_island():
                 "mirror-models",
             )
             assert fixed_island["alpha"]["x"]["fx"] == 1
+            assert fixed_island["alpha"]["x"]["df"] == 1
             script = (root / "static" / "js" / "mirror.js").read_text(encoding="utf-8")
             assert 'price: "asc"' in script, "mirror.js: фолбэк сортировки по цене"
             assert 'price: "pr"' in script, "mirror.js: фолбэк ключа цены"
@@ -895,7 +912,7 @@ def test_export_mobile_rating_card_grid():
                 "старая трёхколоночная сетка снова появилась")
             assert ".rating-card td.personal-cell { grid-column: 4;" in css, (
                 "итоговый балл не в колонке 4 мобильной карточки")
-            assert ".rating-card td.num-cell:nth-child(7) { grid-column: 4; white-space: normal; overflow-wrap: anywhere; }" in css, (
+            assert ".rating-card td.num-cell:nth-child(8) { grid-column: 4; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }" in css, (
                 "цена не размещена явно в мобильной сетке")
             assert ".rating-card td.model-cell .edit-link { overflow-wrap: anywhere; }" in css, (
                 "название модели может выйти за блок на мобильной ширине")

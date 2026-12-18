@@ -1525,14 +1525,13 @@ tr.is-reference td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   .rating-card td.num-cell:nth-child(4) { grid-column: 1; }
   .rating-card td.num-cell:nth-child(5) { grid-column: 2; }
   .rating-card td.num-cell:nth-child(6) { grid-column: 3; }
-  .rating-card td.num-cell:nth-child(7) { grid-column: 4; white-space: normal; overflow-wrap: anywhere; }
-  .rating-card td.num-cell:nth-child(8) { grid-column: 4; grid-row: 3; white-space: normal; overflow-wrap: anywhere; }
+  .rating-card td.num-cell:nth-child(7) { grid-column: 1; grid-row: 3; }
+  .rating-card td.num-cell:nth-child(8) { grid-column: 4; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }
+  .rating-card td.num-cell:nth-child(9) { grid-column: 4; grid-row: 3; white-space: normal; overflow-wrap: anywhere; }
   /* действия строки — нижняя полоса карточки с текстовыми подписями;
-     строка 4 — пока в строке 3 живёт вторая цена; варианты ниже двигают её вверх */
+     строка 4 — пока в строке 3 живут Progress и вторая цена */
   .rating-card td.row-actions { grid-column: 1 / -1; grid-row: 4; display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding: 8px 0 0; }
-  .rating-card[data-show-price-task="0"] td.row-actions { grid-row: 3; }
-  .rating-card[data-show-price1m="0"][data-show-price-task="1"] td.num-cell:nth-child(8) { grid-row: 2; }
-  .rating-card[data-show-price1m="0"][data-show-price-task="1"] td.row-actions { grid-row: 3; }
+  .rating-card[data-show-price1m="0"][data-show-price-task="1"] td.num-cell:nth-child(9) { grid-row: 2; }
   .rating-card td.row-actions .row-action-btn { width: auto; flex: 0 0 auto; padding: 0 10px; }
   .rating-card td.row-actions .compare-btn { opacity: 1; }
   .rating-card .row-action-label { display: inline; font-size: 12px; }

@@ -198,12 +198,9 @@ class MirrorData:
             build_models_island(index_data, "mirror-models")
             + build_meta_island(index_data, "mirror-meta")
         )
-        self.rated = _rated_count(index_data)
-        self.rated_ids = set(
-            external_rating.rated_model_ids(
-                (index_data.get("external") or {}).get("models", {})
-            )
-        )
+        external = (index_data.get("external") or {}).get("models", {})
+        self.rated_ids = external_rating.board_model_ids(external)
+        self.rated = len(self.rated_ids)
 
     def validate_index_base(self, html: str) -> None:
         """Сверяет базовый рендер главной: строки ровно по оценённым id.
@@ -233,12 +230,6 @@ class MirrorData:
                 f"/: нет таблицы рейтинга при {self.rated} оценённых моделях"
             )
 
-def _rated_count(index_data: dict) -> int:
-    """Число оценённых моделей (Personal не null) в index.json."""
-    external = (index_data.get("external") or {}).get("models", {})
-    return len(external_rating.rated_model_ids(external))
-
-
 def _island_script(island_id: str, payload: dict) -> str:
     """JSON-остров как script-тег (`</` экранируется от обрыва блока)."""
     data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -253,8 +244,9 @@ def build_models_island(index_data: dict, island_id: str) -> str:
     """JSON-остров состава реестра для клиентского слоя зеркала.
 
     Компактные ключи: n — имя, x — внешний рейтинг
-    объектом {p: personal, c: coding, k: knowledge, g: general, pr: price,
-    f: frozen 1/0, fx: зафиксированная оценка 1/0,
+    объектом {p: personal, c: coding, k: knowledge, g: general, pg: progress,
+    pr: price, tp: task_price,
+    f: frozen 1/0, fx: зафиксированная оценка 1/0, df: показ «≈» по эре 1/0,
     b: briefcase вне шкалы 1/0, l: last_seen_at, v: версия записи AA} (null — нет данных AA,
     порядок ключей задаёт EXTERNAL_SORT_KEYS).
     `</` экранируется, чтобы JSON не оборвал script-блок.
@@ -271,10 +263,12 @@ def build_models_island(index_data: dict, island_id: str) -> str:
                 "c": ext_cats.get("coding"),
                 "k": ext_cats.get("knowledge"),
                 "g": ext_cats.get("general"),
+                "pg": ext.get("progress_index"),
                 "pr": ext.get("price"),
                 "tp": ext.get("task_price"),
                 "f": 1 if ext.get("frozen") else 0,
                 "fx": 1 if ext.get("personal_fixed") else 0,
+                "df": 1 if ext.get("display_fixed") else 0,
                 "b": 1 if ext.get("briefcase_out_of_range") else 0,
                 "l": ext.get("last_seen_at"),
                 "v": ext.get("aa_index_version"),
@@ -290,7 +284,7 @@ def build_meta_island(index_data: dict, island_id: str) -> str:
     payload = external_rating.section_meta(external)
     payload["sort_defaults"] = dict(server.RATING_SORT_DEFAULTS)
     payload["ext_keys"] = dict(
-        zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g", "pr", "tp"))
+        zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g", "pg", "pr", "tp"))
     )
     return _island_script(island_id, payload)
 

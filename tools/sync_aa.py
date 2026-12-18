@@ -24,6 +24,8 @@ AA slug напрямую. Новые модели обнаруживаются �
 from __future__ import annotations
 
 import argparse
+import gzip
+import hashlib
 import html
 import json
 import re
@@ -41,6 +43,7 @@ from external_rating import (  # noqa: E402
     EXPECTED_AA_INDEX_VERSION,
     HISTORY_PATH,
     PRICE_BLEND_VERSION,
+    PROGRESS_INDEX_VERSION,
     SNAPSHOT_PATH,
     _blended_from_normalized,
     _number_or_none,
@@ -52,6 +55,7 @@ from external_rating import (  # noqa: E402
     normalized_pricing,
     official_weights,
     personal_and_categories,
+    progress_fields,
     record_aa_version,
     validate_evaluations,
     write_json_atomic,
@@ -59,7 +63,12 @@ from external_rating import (  # noqa: E402
 import elo  # noqa: E402
 
 USER_AGENT = "Benchmark-sync/1.0 (personal benchmark; contact: repository owner)"
-SITEMAP_URL = "https://artificialanalysis.ai/sitemap.xml"
+AA_BASE_URL = "https://artificialanalysis.ai"
+SITEMAP_URL = f"{AA_BASE_URL}/sitemap.xml"
+# Служебные верхнеуровневые страницы в sitemap — не модели (task 1.5).
+NON_MODEL_SLUGS = frozenset(
+    {"caching", "comparisons", "multilingual", "open-source", "recommend", "releases"}
+)
 
 # Перепроверка неполных кандидатов discovery: срок — RECHECK_AFTER_DAYS
 # дней с даты последней проверки, не более RECHECK_PER_RUN за запуск
@@ -249,13 +258,11 @@ def _warn_pricing(slug: str, entry: dict, text: str) -> None:
 
 
 def _fetch_text(url: str, timeout: float) -> str:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return response.read().decode("utf-8", errors="ignore")
+    return _fetch_bytes(url, timeout).decode("utf-8", errors="ignore")
 
 
 def fetch_page(slug: str, timeout: float = 30.0) -> str:
-    return _fetch_text(f"https://artificialanalysis.ai/models/{slug}", timeout)
+    return _fetch_text(f"{AA_BASE_URL}/models/{slug}", timeout)
 
 
 def fetch_sitemap(timeout: float = 30.0) -> str:
@@ -272,9 +279,163 @@ def parse_sitemap_slugs(sitemap_text: str) -> dict[str, str | None]:
         slug = m_loc.group(1).strip().strip("/")
         if "/" in slug or not re.fullmatch(r"[a-z0-9][a-z0-9\-]*", slug):
             continue
+        if slug in NON_MODEL_SLUGS:
+            continue
         m_mod = re.search(r"<lastmod>([^<]+)</lastmod>", block)
         result[slug] = m_mod.group(1).strip() if m_mod else None
     return result
+
+
+def _fetch_bytes(url: str, timeout: float) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read()
+
+
+_MANIFEST_RE = re.compile(
+    r'"manifest"\s*:\s*\{"path"\s*:\s*"(/data/[^"]+\.txt)"\s*,\s*"key"\s*:\s*"([0-9a-f]{64})"\}'
+)
+
+
+def _extract_manifests(page_html: str) -> list[tuple[str, str]]:
+    """Manifest зашифрованных chart-датасетов из SSR-HTML (path, key).
+
+    RSC-payload экранирует кавычки (\\") — нормализуем перед поиском.
+    """
+    if "manifest" not in page_html:
+        return []
+    text = page_html.replace('\\"', '"')
+    seen: list[tuple[str, str]] = []
+    for path, key in _MANIFEST_RE.findall(text):
+        if (path, key) not in seen:
+            seen.append((path, key))
+    return seen
+
+
+def _decrypt_manifest_blob(key_hex: str, blob: bytes):
+    """Расшифровка файла манифеста ровно по клиентской схеме AA:
+    AES-256-GCM (ключ hex из манифеста, IV — SHA-256(ключ)[:12]) -> gzip -> JSON."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    key = bytes.fromhex(key_hex)
+    iv = hashlib.sha256(key).digest()[:12]
+    plain = AESGCM(key).decrypt(iv, blob, None)
+    return json.loads(gzip.decompress(plain).decode("utf-8"))
+
+
+def _dataset_pricing(entry: dict) -> dict | None:
+    """Цены варианта датасета -> нормализованный блок pricing или None.
+
+    cacheHitDiscountPercent у AA в датасете — доля (0.8 = 80%),
+    нормируем в проценты; битые значения отсекает normalized_pricing.
+    """
+    inp = _number_or_none(entry.get("price1mInputTokens"))
+    out = _number_or_none(entry.get("price1mOutputTokens"))
+    if inp is None or out is None:
+        return None
+    discount = _number_or_none(entry.get("cacheHitDiscountPercent"))
+    if discount is not None and discount <= 1:
+        discount = discount * 100
+    return normalized_pricing(
+        {"input": inp, "output": out, "cache_discount": discount}
+    )
+
+
+def _progress_map_from_dataset(obj) -> dict[str, dict] | None:
+    """Датасет -> {release slug: {progress_index, pricing}} сильнейшего варианта.
+
+    None — форма не похожа на датасет моделей (нет dict с models,
+    где записи несут ключ progressIndex): provider-offers отсекается здесь.
+    """
+    if not isinstance(obj, dict):
+        return None
+    models = obj.get("models")
+    if not isinstance(models, list) or not models:
+        return None
+    if not any(isinstance(m, dict) and "progressIndex" in m for m in models):
+        return None
+    best: dict[str, dict] = {}
+    for entry in models:
+        if not isinstance(entry, dict):
+            continue
+        slug = ((entry.get("release") or {}).get("slug") or "")
+        value = _number_or_none(entry.get("progressIndex"))
+        if not slug or value is None:
+            continue
+        current = best.get(slug)
+        if current is None or value > current["progress_index"]:
+            best[slug] = {
+                "progress_index": float(value),
+                "pricing": _dataset_pricing(entry),
+            }
+    return best
+
+
+def _load_progress_map_from_manifests(
+    manifests: list[tuple[str, str]] | None, timeout: float
+) -> dict[str, dict]:
+    """Карта Progress по известным manifest; fail-soft (WARNING и {})."""
+    if not manifests:
+        print("WARNING: Progress: manifest в странице не найден — progress=null", file=sys.stderr)
+        return {}
+    problems: list[str] = []
+    for path, key in manifests:
+        try:
+            blob = _fetch_bytes(AA_BASE_URL + path, timeout)
+            obj = _decrypt_manifest_blob(key, blob)
+        except Exception as exc:  # noqa: BLE001 - fail-soft по дизайну D1
+            problems.append(f"{path}: {exc}")
+            continue
+        pmap = _progress_map_from_dataset(obj)
+        if pmap is None:
+            problems.append(f"{path}: не датасет моделей")
+            continue
+        print(f"progress dataset: {path} ({len(pmap)} релизов с Progress)")
+        return pmap
+    print(
+        "WARNING: Progress недоступен, progress=null у свежих записей: "
+        + "; ".join(problems),
+        file=sys.stderr,
+    )
+    return {}
+
+
+def _load_progress_map(page_html: str | None, timeout: float) -> dict[str, dict]:
+    """Карта Progress по manifest из HTML страницы; fail-soft.
+
+    Любой сбой (нет manifest, сеть, крипто, форма) — WARNING и {}:
+    вспомогательное поле не останавливает основной sync.
+    """
+    if not page_html:
+        print("WARNING: Progress: нет страницы для manifest — progress=null", file=sys.stderr)
+        return {}
+    return _load_progress_map_from_manifests(_extract_manifests(page_html), timeout)
+
+
+def _apply_progress(entry: dict, slug: str, progress_map: dict) -> None:
+    """Проставить поля Progress записи из карты (null при отсутствии релиза)."""
+    info = progress_map.get(slug)
+    if info is None:
+        entry["progress_index"] = None
+        entry["progress_index_version"] = None
+    else:
+        entry["progress_index"] = info["progress_index"]
+        entry["progress_index_version"] = PROGRESS_INDEX_VERSION
+
+
+def _progress_only_entry(slug: str, pmap_entry: dict) -> dict:
+    """Запись известной модели без полного вектора, но с Progress."""
+    record = {
+        "effort_used": None,
+        "aa_index": None,
+        "evaluations": {},
+        "progress_index": pmap_entry["progress_index"],
+        "progress_index_version": PROGRESS_INDEX_VERSION,
+        "aa_index_version": EXPECTED_AA_INDEX_VERSION,
+    }
+    if pmap_entry.get("pricing") is not None:
+        record["pricing"] = pmap_entry["pricing"]
+    return record
 
 
 def strip_text(page_html: str) -> str:
@@ -520,6 +681,7 @@ def build_snapshot(entries: dict, fetched_at: str) -> dict:
             "effort_used": entry["effort_used"],
             "aa_index": entry["aa_index"],
             "evaluations": entry["evaluations"],
+            **progress_fields(entry),
         }
         pricing = normalized_pricing(entry.get("pricing"))
         if pricing is not None:
@@ -616,6 +778,9 @@ def _candidate_fields(entry: dict) -> dict:
         fields["pricing"] = entry["pricing"]
     if entry.get("frozen_personal") is not None:
         fields["frozen_personal"] = entry["frozen_personal"]
+    _pf = progress_fields(entry)
+    if _pf["progress_index"] is not None:
+        fields.update(_pf)
     return fields
 
 
@@ -675,7 +840,7 @@ def _frozen_entry(slug: str, prev_snapshot: dict | None, history_last_seen: dict
 
 
 def _resolve_gone(gone, prev_snapshot, history_path):
-    """(замороженные записи, неразрешённые slug) для slug с HTTP 404/410.
+    """(замороженные записи, [(slug, сообщение)] неразрешённых) для HTTP 404/410.
 
     История читается только ради slug, у которых нет валидной записи
     в прошлом снимке (`only=`).
@@ -692,14 +857,15 @@ def _resolve_gone(gone, prev_snapshot, history_path):
         load_history_last_seen(history_path, only=needed) if needed else {}
     )
     frozen_entries: dict[str, dict] = {}
-    unresolved: list[str] = []
+    unresolved: list[tuple[str, str]] = []
     for slug in gone:
         frozen = _frozen_entry(slug, prev_snapshot, history_last_seen)
         if frozen is None:
-            unresolved.append(
+            unresolved.append((
+                slug,
                 f"{slug}: нет последнего полного значения "
-                f"(страница недоступна, deprecated или неполна)"
-            )
+                f"(страница недоступна, deprecated или неполна)",
+            ))
         else:
             frozen_entries[slug] = frozen
     return frozen_entries, unresolved
@@ -857,13 +1023,26 @@ def main(argv: list[str] | None = None) -> int:
     grandfather_slugs: list[str] = []
     display_names: dict[str, str] = {}
     stats = {"requests": 0, "retries": 0}
+    first_manifests: list[tuple[str, str]] | None = None
+    deferred_parse: list[tuple[str, str]] = []
+    progress_only_slugs: list[str] = []
     pin_just_raised = (
         (prev_snapshot or {}).get("aa_index_version") is not None
         and (prev_snapshot or {}).get("aa_index_version") != EXPECTED_AA_INDEX_VERSION
     )
-    def _record_error(slug_: str, exc_: Exception) -> None:
+    def _record_error(slug_: str, exc_) -> None:
         errors.append(f"{slug_}: {exc_}")
         print(f"ERROR {slug_}: {exc_}", file=sys.stderr)
+
+    def _abort_if_errors() -> bool:
+        if not errors:
+            return False
+        print(
+            f"ERROR: снапшот не записан, ошибок: {len(errors)} "
+            "(существующий файл не тронут)",
+            file=sys.stderr,
+        )
+        return True
 
     for slug in slugs:
         try:
@@ -878,6 +1057,10 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # noqa: BLE001 - сетевая ошибка = невалиден источник
             _record_error(slug, exc)
             continue
+        if first_manifests is None:
+            _manifests = _extract_manifests(page_html)
+            if _manifests:
+                first_manifests = _manifests
         page_text = strip_text(page_html)
         try:
             entry = parse_model_page(page_text, slug)
@@ -903,7 +1086,9 @@ def main(argv: list[str] | None = None) -> int:
                     file=sys.stderr,
                 )
             else:
-                _record_error(slug, exc)
+                # Решение отложено до карты Progress: с Progress slug
+                # станет Progress-only записью, без — обычной ошибкой.
+                deferred_parse.append((slug, str(exc)))
             continue
         try:
             _warn_pricing(slug, entry, page_text)
@@ -935,12 +1120,21 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
     if errors:
-        print(
-            f"ERROR: снапшот не записан, ошибок: {len(errors)} (существующий файл не тронут)",
-            file=sys.stderr,
-        )
+        # Обречённый прогон: Progress не качаем, deferred — обычные ошибки.
+        for _slug, _exc_text in deferred_parse:
+            _record_error(_slug, _exc_text)
+        _abort_if_errors()
         return 1
-    if not entries:
+    progress_map = _load_progress_map_from_manifests(first_manifests, args.timeout)
+    for _slug, _exc_text in deferred_parse:
+        if _slug in progress_map:
+            progress_only_slugs.append(_slug)
+            print(f"progress-only {_slug}: нет полного вектора, Progress сохранён")
+        else:
+            _record_error(_slug, _exc_text)
+    if _abort_if_errors():
+        return 1
+    if not entries and not progress_only_slugs:
         print(
             "ERROR: снапшот не записан, ни одна модель не получена с источника "
             f"(ушедших: {len(gone)})",
@@ -1032,9 +1226,18 @@ def main(argv: list[str] | None = None) -> int:
 
     frozen_entries: dict[str, dict] = {}
     if gone:
-        frozen_entries, unresolved = _resolve_gone(gone, prev_snapshot, args.history)
-        if unresolved:
-            for problem in unresolved:
+        frozen_entries, unresolved = _resolve_gone(
+            gone, prev_snapshot, args.history
+        )
+        still_unresolved: list[str] = []
+        for slug, problem in unresolved:
+            if slug in progress_map:
+                progress_only_slugs.append(slug)
+                print(f"progress-only {slug}: нет последнего полного значения, Progress сохранён")
+            else:
+                still_unresolved.append(problem)
+        if still_unresolved:
+            for problem in still_unresolved:
                 print(f"ERROR {problem}", file=sys.stderr)
             print(
                 "ERROR: снапшот не записан, есть slug без последнего значения "
@@ -1042,6 +1245,18 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
+
+    # Единая точка применения Progress — после всех слияний, до сборки
+    # снапшота: live/candidate — из карты (null при отсутствии релиза),
+    # frozen — из карты при наличии, иначе прежнее значение сохраняется.
+    for _slug, _entry in entries.items():
+        _apply_progress(_entry, _slug, progress_map)
+    for _slug, _fentry in frozen_entries.items():
+        if _slug in progress_map:
+            _apply_progress(_fentry, _slug, progress_map)
+        else:
+            _fentry.setdefault("progress_index", None)
+            _fentry.setdefault("progress_index_version", None)
 
     fetched_at = datetime.now(timezone.utc).isoformat()
     try:
@@ -1053,6 +1268,9 @@ def main(argv: list[str] | None = None) -> int:
         slug: payload["models"][slug] for slug in entries
     }
     payload["models"].update(frozen_entries)
+    for slug in progress_only_slugs:
+        if slug not in payload["models"] and slug in progress_map:
+            payload["models"][slug] = _progress_only_entry(slug, progress_map[slug])
 
     # Целевой реестр считается независимо от снимка (D2): rename-only
     # изменение применяется, даже если оценки не изменились.
