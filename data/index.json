@@ -1,7 +1,7 @@
 {
   "version": 3,
   "updated": "2026-12-19",
-  "external_digest": "4e378b8963274c563e222f0283e1cb32f61362330efce9bf0c8d58c07a71a972",
+  "external_digest": "64dacae21b013f8a4ed73b74b61f37e308a01020ac32c43a471372c3dcb6fb12",
   "models": {
     "a-x-k2": {
       "name": "A.X-K2",
@@ -316,7 +316,7 @@
     "weights_fingerprint": "f56af18955719c83456bfd51ab26876bdd3259877f7502ab9e525bd73fd67fbb",
     "aa_index_version": "5.1",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-18T21:36:05.985752+00:00",
+    "fetched_at": "2026-12-19T02:42:01.019007+00:00",
     "models": {
       "a-x-k2": {
         "personal": 9.508833333333333,
@@ -1719,33 +1719,36 @@
         "aa_index_version": "5.0.2"
       },
       "ling-3-2-flash": {
-        "personal": 35.96,
+        "personal": 34.70333333333333,
         "categories": {
           "coding": 24.6,
-          "knowledge": 52.3,
+          "knowledge": 47.27333333333333,
           "general": 54.166666666666664
         },
-        "aa_index": 33,
+        "aa_index": 29,
         "effort_used": "headline",
-        "briefcase_norm": 53.94999999999999,
+        "briefcase_norm": 48.58333333333332,
         "briefcase_out_of_range": false,
         "price": 0.0475,
-        "task_price": null,
-        "task_input_tokens": null,
-        "task_output_tokens": null,
+        "task_price": 1.05,
+        "task_input_tokens": 56800000,
+        "task_output_tokens": 269000,
         "task_cost_effort": null,
         "pricing": {
           "input": 0.075,
           "output": 0.22,
-          "cache_discount": 80.0
+          "cache_discount": 80.0,
+          "cost_per_task": 1.05,
+          "input_tokens_per_task": 56800000,
+          "output_tokens_per_task": 269000
         },
-        "frozen": true,
+        "frozen": false,
         "personal_fixed": false,
-        "display_fixed": true,
+        "display_fixed": false,
         "progress_index": 320.420326566747,
         "progress_index_version": "1",
-        "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-        "aa_index_version": "5.0.2"
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
       },
       "mimo-v2-6-flash": {
         "personal": 31.567999999999998,

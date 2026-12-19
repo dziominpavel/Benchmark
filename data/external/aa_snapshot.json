@@ -1,6 +1,6 @@
 {
   "aa_index_version": "5.1",
-  "fetched_at": "2026-12-18T21:36:05.985752+00:00",
+  "fetched_at": "2026-12-19T02:42:01.019007+00:00",
   "models": {
     "a-x-k2": {
       "aa_index": 9,
@@ -28,7 +28,7 @@
       "aa_index": 35,
       "effort_used": "headline",
       "evaluations": {
-        "aa_briefcase": 1630.0,
+        "aa_briefcase": 1628.0,
         "automation_bench": 70.1,
         "frontier_code": 28.8,
         "frontier_physics": 1.4,
@@ -484,7 +484,7 @@
       "aa_index": 59,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1693.0,
+        "aa_briefcase": 1692.0,
         "automation_bench": 89.3,
         "frontier_code": 44.4,
         "frontier_physics": 24.6,
@@ -1214,28 +1214,27 @@
       "progress_index_version": "1"
     },
     "ling-3-2-flash": {
-      "aa_index": 33,
-      "aa_index_version": "5.0.2",
+      "aa_index": 29,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1533.0,
-        "automation_bench": 64.4,
-        "critpt_hard": 31.5,
+        "automation_bench": 54.5,
         "frontier_code": 17.4,
-        "gdp_pdf": 24.8,
+        "frontier_physics": 1.8,
+        "gdp_pdf": 30.2,
         "hle_diamond": 18.5,
         "omniscience_accuracy": 31.8,
         "omniscience_non_hallucination": 65.35,
         "terminal_bench": 35.4,
         "terminal_bench_science": 19.0
       },
-      "frozen": true,
-      "frozen_personal": 35.96,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "pricing": {
         "cache_discount": 80.0,
+        "cost_per_task": 1.05,
         "input": 0.075,
-        "output": 0.22
+        "input_tokens_per_task": 56800000,
+        "output": 0.22,
+        "output_tokens_per_task": 269000
       },
       "progress_index": 320.420326566747,
       "progress_index_version": "1"
