@@ -621,9 +621,9 @@ def test_sync_review_fixes():
                 (tmp_path / "aa_candidates.json").read_text(encoding="utf-8")
             )
             assert state["cand-bad"] == {
-                "verdict": "incomplete", "checked_at": today_s}, state
+                "verdict": "incomplete", "checked_at": today_s, "attempts": 1}, state
             assert state["cand-err"] == {
-                "verdict": "error", "checked_at": today_s}, state
+                "verdict": "error", "checked_at": today_s, "attempts": 0}, state
             # Тот же день: error ещё не перепроверяется (только следующим днём)
             attempts.clear()
             code, out, err = run(tmp_path, ["--skip-if-unchanged"])
@@ -1497,8 +1497,8 @@ def test_task_price_parse_and_projection():
 
 
 def test_sync_discovery_recheck_cap():
-    """Невиданные slug'и проверяются без лимита; перепроверка неполных —
-    не более 50 за запуск, от самых давно проверенных."""
+    """Суммарный лимит запуска: невиданные slug'и в первую очередь,
+    перепроверка неполных добирает остаток капа (50 суммарно)."""
     import contextlib
     import io
     import json
@@ -1560,9 +1560,9 @@ def test_sync_discovery_recheck_cap():
             code, out, err = run(tmp_path, ["--skip-if-unchanged"])
             assert code == 0, err
             assert attempts[:3] == unseen_ids, attempts[:5]
-            assert attempts[3:] == cand_ids[:50], attempts[3:8]
-            assert "кандидатов проверено: 53" in out, out
-            assert "ожидают: 10" in out, out
+            assert attempts[3:] == cand_ids[:47], attempts[3:8]
+            assert "кандидатов проверено: 50" in out, out
+            assert "ожидают: 13" in out, out
             registry = (tmp_path / "models.yaml").read_text(encoding="utf-8")
             for s in unseen_ids:
                 assert f"id: {s}" in registry, registry
@@ -1571,7 +1571,9 @@ def test_sync_discovery_recheck_cap():
             )
             today_s = today_date.isoformat()
             assert state["cand-00"]["checked_at"] == today_s, state.get("cand-00")
-            assert state["cand-49"]["checked_at"] == today_s, state.get("cand-49")
+            assert state["cand-46"]["checked_at"] == today_s, state.get("cand-46")
+            assert state["cand-47"]["checked_at"] == state0["cand-47"]["checked_at"], (
+                state.get("cand-47"))
             assert state["cand-50"]["checked_at"] == state0["cand-50"]["checked_at"], (
                 state.get("cand-50"))
             for s in unseen_ids:
@@ -1580,6 +1582,183 @@ def test_sync_discovery_recheck_cap():
         sync_aa.fetch_page = orig_fetch
         sync_aa.fetch_sitemap = orig_sitemap
     print("sync discovery recheck cap: OK")
+
+
+def test_sync_discovery_lifecycle():
+    """Жизненный цикл кандидатов: исключённые slug не проверяются,
+    deprecated по чужой версии, backoff по attempts, суммарный кап,
+    строка сводки discovery."""
+    import contextlib
+    import io
+    import json
+    import re
+    import tempfile
+    import urllib.error
+    from datetime import date, datetime, timedelta, timezone
+
+    import sync_aa
+
+    # --- unit: лестница интервалов _candidate_due ---
+    today_d = date(2026, 12, 19)
+
+    def due(verdict, attempts, days_ago, version=None):
+        rec = {
+            "verdict": verdict, "attempts": attempts,
+            "checked_at": (today_d - timedelta(days=days_ago)).isoformat(),
+        }
+        if version is not None:
+            rec["aa_index_version"] = version
+        return sync_aa._candidate_due(rec, today_d)
+
+    assert due("incomplete", 1, 7) is True
+    assert due("incomplete", 1, 6) is False
+    assert due("incomplete", 2, 10) is False
+    assert due("incomplete", 2, 30) is True
+    assert due("incomplete", 5, 89) is False
+    assert due("incomplete", 5, 90) is True
+    cur_v = sync_aa.EXPECTED_AA_INDEX_VERSION
+    assert due("deprecated", 1, 29, version=cur_v) is False
+    assert due("deprecated", 1, 30, version=cur_v) is True
+    assert due("deprecated", 2, 30, version=cur_v) is False
+    assert due("deprecated", 1, 1) is True  # нет версии в записи — считаем устаревшей
+    assert due("deprecated", 1, 1, version="0.0-test-old") is True  # версия не пина — сразу
+    assert due("deprecated", 1, 1, version=sync_aa.EXPECTED_AA_INDEX_VERSION) is False
+    assert due("error", 3, 0) is False
+    assert due("error", 3, 1) is True
+    legacy_rec = {
+        "verdict": "incomplete",
+        "checked_at": (today_d - timedelta(days=8)).isoformat(),
+    }
+    assert sync_aa._candidate_due(legacy_rec, today_d) is True  # attempts=0 → 7 дней
+    assert sync_aa._attempts_of({"attempts": "bad"}) == 0
+    assert sync_aa._attempts_of({"attempts": -2}) == 0
+
+    # --- unit: _load_ignored ---
+    with tempfile.TemporaryDirectory() as tmp:
+        tp = Path(tmp)
+        assert sync_aa._load_ignored(tp / "missing.json") == set()
+        (tp / "broken.json").write_text("{oops", encoding="utf-8")
+        assert sync_aa._load_ignored(tp / "broken.json") == set()
+        (tp / "notalist.json").write_text(json.dumps({"a": 1}), encoding="utf-8")
+        assert sync_aa._load_ignored(tp / "notalist.json") == set()
+        (tp / "ok.json").write_text(json.dumps(["a-x", 5, "", "b-y"]), encoding="utf-8")
+        assert sync_aa._load_ignored(tp / "ok.json") == {"a-x", "b-y"}
+
+    page65 = _page_for_score(65)
+    legacy_page = (
+        page65.replace("v5.1", "v5.0.2")
+        .replace("GDP.pdf v1.1", "GDP.pdf")
+        .replace("FrontierPhysics (", "CritPt v2 (Hard Subset) (")
+    )
+    assert sync_aa.parse_model_page(
+        sync_aa.strip_text(legacy_page), "legacy-one")["aa_index_version"] == "5.0.2"
+    today_date = datetime.now(timezone.utc).date()
+    days_ago = lambda n: (today_date - timedelta(days=n)).isoformat()  # noqa: E731
+
+    def run_scenario(candidates0, ignored, sitemap_slugs, fetch):
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            (tp / "models.yaml").write_text(
+                "models:\n  - id: m-x\n    name: Model X\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            (tp / "aa_candidates.json").write_text(json.dumps(candidates0), encoding="utf-8")
+            (tp / "aa_ignored.json").write_text(json.dumps(ignored), encoding="utf-8")
+            sitemap_xml = "".join(
+                f"<url><loc>https://artificialanalysis.ai/models/{s}</loc></url>"
+                for s in sitemap_slugs
+            )
+            orig_fetch, orig_sitemap = sync_aa.fetch_page, sync_aa.fetch_sitemap
+            sync_aa.fetch_sitemap = lambda timeout=30.0: sitemap_xml
+            sync_aa.fetch_page = fetch
+            try:
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = sync_aa.main([
+                        "--models", str(tp / "models.yaml"),
+                        "--snapshot", str(tp / "aa_snapshot.json"),
+                        "--history", str(tp / "aa_history.jsonl"),
+                        "--candidates", str(tp / "aa_candidates.json"),
+                        "--ignored", str(tp / "aa_ignored.json"),
+                        "--skip-if-unchanged",
+                    ])
+            finally:
+                sync_aa.fetch_page = orig_fetch
+                sync_aa.fetch_sitemap = orig_sitemap
+            state = json.loads((tp / "aa_candidates.json").read_text(encoding="utf-8"))
+            registry = (tp / "models.yaml").read_text(encoding="utf-8")
+            return code, out.getvalue(), err.getvalue(), state, registry
+
+    # --- scenario 1: ignored + deprecated + legacy attempts + сводка ---
+    attempts1: list[str] = []
+
+    def fetch1(slug, timeout=30.0):
+        if slug == "m-x":
+            return page65
+        attempts1.append(slug)
+        if slug == "legacy-one":
+            return legacy_page
+        return "no metrics here"
+
+    code, out, err, state, registry = run_scenario(
+        {
+            "ignored-one": {"verdict": "incomplete", "checked_at": days_ago(30), "attempts": 2},
+            "bad-one": {"verdict": "incomplete", "checked_at": days_ago(8)},  # legacy без attempts
+        },
+        ["ignored-one"],
+        ["m-x", "ignored-one", "legacy-one", "bad-one", "caching"],
+        fetch1,
+    )
+    assert code == 0, err
+    assert "ignored-one" not in attempts1, attempts1
+    assert "caching" not in attempts1, attempts1
+    assert "ignored-one" not in state, state
+    assert state["legacy-one"]["verdict"] == "deprecated", state
+    assert state["legacy-one"]["attempts"] == 1, state
+    assert state["legacy-one"]["aa_index_version"] == "5.0.2", state
+    assert "id: legacy-one" not in registry, registry
+    assert state["bad-one"]["verdict"] == "incomplete", state
+    assert state["bad-one"]["attempts"] == 1, state  # legacy 0 + 1, round-trip в файл
+    assert state["bad-one"]["checked_at"] == today_date.isoformat(), state
+    assert (
+        "discovery: checked=2 waiting=0 incomplete=1 deprecated=1 error=0 parse_failures=1"
+        in out
+    ), out
+
+    # --- scenario 2: сетевая ошибка не двигает attempts ---
+    def fetch2(slug, timeout=30.0):
+        if slug == "m-x":
+            return page65
+        raise urllib.error.URLError("down")
+
+    code, out, err, state, registry = run_scenario(
+        {"err-one": {"verdict": "incomplete", "checked_at": days_ago(8), "attempts": 1}},
+        [],
+        ["m-x", "err-one"],
+        fetch2,
+    )
+    assert code == 0, err
+    assert state["err-one"]["verdict"] == "error", state
+    assert state["err-one"]["attempts"] == 1, state
+    assert "error=1" in out and "parse_failures=0" in out, out
+
+    # --- scenario 3: суммарный кап на 60 невиданных ---
+    attempts3: list[str] = []
+
+    def fetch3(slug, timeout=30.0):
+        if slug == "m-x":
+            return page65
+        attempts3.append(slug)
+        return "no metrics here"
+
+    unseen60 = [f"unseen-{i:02d}" for i in range(60)]
+    code, out, err, state, registry = run_scenario({}, [], ["m-x"] + unseen60, fetch3)
+    assert code == 0, err
+    assert attempts3 == unseen60[:50], attempts3[:5]
+    assert "checked=50 waiting=10" in out, out
+    assert len(state) == 50, len(state)
+    assert all(rec["attempts"] == 1 for rec in state.values()), state
+    print("sync discovery lifecycle: OK")
 
 
 def test_progress_index_sync():
@@ -1808,6 +1987,7 @@ if __name__ == "__main__":
     test_history_and_freeze_sync()
     test_sync_discovery_new_model_and_rename()
     test_sync_discovery_recheck_cap()
+    test_sync_discovery_lifecycle()
     test_external_digest_crlf_canonical()
     test_blended_price()
     test_pricing_parse_canary_freeze()

@@ -9,9 +9,11 @@ name: sync-external
 # (change v2-mirror-freshness — свежесть зеркала без ручной перегенерации).
 # Изменилось только состояние кандидатов (aa_candidates.json) — оно
 # коммитится отдельно, без пересборки индекса и оповещения витрины.
-# Обнаружение новых моделей — на каждом прогоне инкрементное (change
-# daily-aa-sync-pagination): невиданные slug'и без лимита, неполные
-# кандидаты перепроверяются по датам не чаще раза в 7 дней (≤50 за прогон).
+# Обнаружение новых моделей — инкрементное: невиданные slug'и и должные
+# кандидаты делят суммарный лимит 50 проверок за запуск; интервалы
+# перепроверки растут по счётчику неудач (incomplete 7/30/90 дней,
+# deprecated 30/90 дней); исключённые slug из aa_ignored.json discovery
+# не проверяет никогда. Сводка discovery — в summary шага синхронизации.
 
 on:
   schedule:
@@ -39,7 +41,28 @@ jobs:
         with:
           enable-cache: true
       - name: Синхронизация снапшота AA
-        run: uv run python tools/sync_aa.py --skip-if-unchanged
+        run: |
+          set -o pipefail
+          status=0
+          uv run python tools/sync_aa.py --skip-if-unchanged 2>&1 | tee sync-aa.log || status=$?
+          # Строка discovery: — контракт с sync_aa.py (печать сводки);
+          # поля checked=/parse_failures= менять только вместе с ним.
+          disc="$(grep '^discovery:' sync-aa.log || true)"
+          if [ -n "$disc" ]; then
+            {
+              echo '### Discovery новых моделей AA'
+              echo ''
+              echo '```'
+              echo "$disc"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            checked="$(printf '%s' "$disc" | sed -n 's/.*checked=\([0-9][0-9]*\).*/\1/p')"
+            pf="$(printf '%s' "$disc" | sed -n 's/.*parse_failures=\([0-9][0-9]*\).*/\1/p')"
+            if [ -n "$checked" ] && [ "$checked" -gt 0 ] && [ "$pf" = "$checked" ]; then
+              echo "::warning title=Discovery AA: все кандидаты упали на парсинге::Проверено кандидатов: $checked; parse_failures: $pf. Возможна поломка парсера или вёрстки AA."
+            fi
+          fi
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
       - name: Генерация индекса и коммит при изменениях
         id: commit
         run: |

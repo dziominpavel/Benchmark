@@ -6,11 +6,14 @@ headline-effort присутствуют там в FAQ-списке машино
 
 Sync также ведёт реестр моделей (`data/models.yaml`): id записи —
 AA slug напрямую. Новые модели обнаруживаются по sitemap AA:
-невиданные slug'и проверяются в ближайшем запуске без лимита,
-неполные кандидаты перепроверяются по датам (через 7 дней, не более
-50 за запуск, сетевые ошибки — следующим запуском); в реестр и
-снапшот модель добавляется, только если страница отдала полный
-валидный набор подоценок закреплённой версии индекса.
+невиданные slug'и и должные кандидаты делят суммарный лимит
+DISCOVERY_PER_RUN проверок за запуск; интервалы перепроверки
+неполных кандидатов растут по счётчику неудач (7/30/90 дней),
+устаревших по версии — 30/90 дней, сетевые ошибки повторяются
+следующим запуском; slug из списка исключённых (`aa_ignored.json`)
+и служебные страницы не проверяются никогда. В реестр и снапшот
+модель добавляется, только если страница отдала полный валидный
+набор подоценок закреплённой версии индекса.
 Имена записей обновляются со страниц AA. Записи реестра не удаляются:
 ушедшая модель (HTTP 404/410) замораживается по последнему значению
 (история aa_history.jsonl).
@@ -70,12 +73,24 @@ NON_MODEL_SLUGS = frozenset(
     {"caching", "comparisons", "multilingual", "open-source", "recommend", "releases"}
 )
 
-# Перепроверка неполных кандидатов discovery: срок — RECHECK_AFTER_DAYS
-# дней с даты последней проверки, не более RECHECK_PER_RUN за запуск
-# (от самых давних). У модельных страниц AA в sitemap нет lastmod,
-# поэтому отбор кандидатов идёт только по датам.
-RECHECK_AFTER_DAYS = 7
-RECHECK_PER_RUN = 50
+# Лимит discovery за запуск: невиданные slug и должные кандидаты делят
+# суммарно не более DISCOVERY_PER_RUN проверок; сроки перепроверки — по
+# вердикту и счётчику неудач (см. _candidate_due). У модельных страниц
+# AA в sitemap нет lastmod, поэтому отбор идёт только по датам.
+DISCOVERY_PER_RUN = 50
+
+# Вердикты проверки кандидата discovery (персистентный контракт
+# aa_candidates.json — значения не переименовывать).
+VERDICT_INCOMPLETE = "incomplete"
+VERDICT_DEPRECATED = "deprecated"
+VERDICT_ERROR = "error"
+CANDIDATE_VERDICTS = (VERDICT_INCOMPLETE, VERDICT_DEPRECATED, VERDICT_ERROR)
+# Интервалы перепроверки по attempts: incomplete — 7/30/90 дней,
+# deprecated — 30/90 дней (последнее значение — потолок).
+_RECHECK_INTERVALS = {
+    VERDICT_INCOMPLETE: (7, 30, 90),
+    VERDICT_DEPRECATED: (30, 90),
+}
 
 MODELS_HEADER = """# Реестр моделей Benchmark V2: записи ведёт tools/sync_aa.py.
 # Одна запись на модель AA: id — slug страницы AA, name — имя со страницы,
@@ -279,8 +294,16 @@ def fetch_sitemap(timeout: float = 30.0) -> str:
     return _fetch_text(SITEMAP_URL, timeout)
 
 
-def parse_sitemap_slugs(sitemap_text: str) -> dict[str, str | None]:
-    """slug -> lastmod из sitemap AA ({} при пустом/битом входе)."""
+def parse_sitemap_slugs(
+    sitemap_text: str, excluded: frozenset | set | None = None
+) -> dict[str, str | None]:
+    """slug -> lastmod из sitemap AA ({} при пустом/битом входе).
+
+    Служебные страницы (NON_MODEL_SLUGS) и slug из `excluded`
+    (список исключённых discovery) отфильтровываются на этой границе —
+    потребители sitemap о них не знают.
+    """
+    skip = NON_MODEL_SLUGS | (excluded or frozenset())
     result: dict[str, str | None] = {}
     for block in re.findall(r"<url>(.*?)</url>", sitemap_text, re.S):
         m_loc = re.search(r"<loc>https://artificialanalysis\.ai/models/([^<]+)</loc>", block)
@@ -289,7 +312,7 @@ def parse_sitemap_slugs(sitemap_text: str) -> dict[str, str | None]:
         slug = m_loc.group(1).strip().strip("/")
         if "/" in slug or not re.fullmatch(r"[a-z0-9][a-z0-9\-]*", slug):
             continue
-        if slug in NON_MODEL_SLUGS:
+        if slug in skip:
             continue
         m_mod = re.search(r"<lastmod>([^<]+)</lastmod>", block)
         result[slug] = m_mod.group(1).strip() if m_mod else None
@@ -894,15 +917,19 @@ def _resolve_gone(gone, prev_snapshot, history_path):
     return frozen_entries, unresolved
 
 
-def _valid_candidate(entry: dict) -> bool:
-    """Полная валидная запись для авто-добавления новой модели."""
+def _entry_failure_verdict(entry: dict) -> str | None:
+    """Классификация распарсенной страницы кандидата: None — полная
+    валидная запись текущей версии (можно добавлять); deprecated —
+    версия не пину; incomplete — версия пина, но набор невалиден."""
     if entry.get("aa_index_version") != EXPECTED_AA_INDEX_VERSION:
-        return False
-    return not validate_evaluations(
+        return VERDICT_DEPRECATED
+    if validate_evaluations(
         entry.get("evaluations", {}),
         entry.get("aa_index"),
         entry.get("aa_index_version"),
-    )
+    ):
+        return VERDICT_INCOMPLETE
+    return None
 
 
 def _fetch_page_resilient(slug: str, timeout: float, stats: dict) -> str:
@@ -940,15 +967,28 @@ def _fetch_page_resilient(slug: str, timeout: float, stats: dict) -> str:
     raise AssertionError("unreachable")
 
 
+def _read_json_state(path: Path) -> tuple[str, object, str]:
+    """Толерантное чтение JSON-состояния: ("ok", data, "") |
+    ("missing", None, "") | ("invalid", None, текст_ошибки).
+    Политику молчания/предупреждений держит вызывающий загрузчик."""
+    try:
+        return "ok", json.loads(path.read_text(encoding="utf-8")), ""
+    except FileNotFoundError:
+        return "missing", None, ""
+    except (OSError, json.JSONDecodeError) as exc:
+        return "invalid", None, str(exc)
+
+
 def _load_candidates(path: Path) -> dict:
-    """Состояние кандидатов discovery: {slug: {checked_at, verdict}}.
+    """Состояние кандидатов discovery: {slug: {checked_at, verdict,
+    attempts, aa_index_version?}}.
 
     Legacy-записи терпимы: поле lastmod отбрасывается при чтении,
     отсутствующая/битая дата трактуется вызывающим как истёкший срок.
+    Отсутствующий/битый файл — пустой словарь молча; не-объект — WARNING.
     """
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    status, data, _err = _read_json_state(path)
+    if status != "ok":
         return {}
     if not isinstance(data, dict):
         print(f"WARNING: {path} не объект — состояние кандидатов сброшено", file=sys.stderr)
@@ -958,6 +998,51 @@ def _load_candidates(path: Path) -> dict:
         for k, v in data.items()
         if isinstance(v, dict)
     }
+
+
+def _attempts_of(rec: dict) -> int:
+    """Счётчик подряд идущих неудачных проверок; legacy без поля — 0."""
+    try:
+        return max(0, int(rec.get("attempts") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _failure_record(verdict: str, today: str, prev_rec: dict) -> dict:
+    """Запись неудачной проверки кандидата: attempts растёт при
+    incomplete/deprecated и сохраняется при error."""
+    inc = 0 if verdict == VERDICT_ERROR else 1
+    return {
+        "verdict": verdict,
+        "checked_at": today,
+        "attempts": _attempts_of(prev_rec) + inc,
+    }
+
+
+def _recheck_interval_days(verdict: str, attempts: int) -> int:
+    """Интервал до следующей проверки по лестнице вердикта:
+    incomplete 7/30/90 дней, deprecated 30/90; неизвестный вердикт
+    трактуется как incomplete."""
+    ladder = _RECHECK_INTERVALS.get(verdict, _RECHECK_INTERVALS[VERDICT_INCOMPLETE])
+    return ladder[min(max(attempts, 1), len(ladder)) - 1]
+
+
+def _load_ignored(path: Path) -> set[str]:
+    """Исключённые slug из aa_ignored.json (JSON-массив строк): синк файл
+    только читает, ведёт его владелец. Отсутствующий или битый файл —
+    пустой набор + WARNING: молчаливая потеря списка возвращает
+    исключённые модели в discovery."""
+    status, data, err = _read_json_state(path)
+    if status == "missing":
+        print(f"WARNING: {path} отсутствует — список исключённых пуст", file=sys.stderr)
+        return set()
+    if status == "invalid":
+        print(f"WARNING: {path} нечитаем ({err}) — список исключённых пуст", file=sys.stderr)
+        return set()
+    if not isinstance(data, list):
+        print(f"WARNING: {path} не массив — список исключённых пуст", file=sys.stderr)
+        return set()
+    return {s for s in data if isinstance(s, str) and s}
 
 
 def _candidate_checked_date(rec: dict) -> date | None:
@@ -970,23 +1055,32 @@ def _candidate_checked_date(rec: dict) -> date | None:
 
 def _candidate_due(rec: dict, today_date: date) -> bool:
     """Срок перепроверки кандидата наступил: сетевые ошибки — на
-    следующий день после проверки, неполные — через RECHECK_AFTER_DAYS."""
+    следующий день после проверки, остальные — по интервалу вердикта
+    и счётчику неудач; deprecated с версией не текущего пина должный
+    сразу (версия хранится в записи, пробуждение не зависит от того,
+    в каком запуске пин сменился)."""
     checked = _candidate_checked_date(rec)
     if checked is None:
         return True
-    if rec.get("verdict") == "error":
+    verdict = str(rec.get("verdict") or "")
+    if verdict == VERDICT_ERROR:
         return checked < today_date
-    return checked <= today_date - timedelta(days=RECHECK_AFTER_DAYS)
+    if verdict == VERDICT_DEPRECATED and (
+        rec.get("aa_index_version") != EXPECTED_AA_INDEX_VERSION
+    ):
+        return True
+    interval = _recheck_interval_days(verdict, _attempts_of(rec))
+    return checked <= today_date - timedelta(days=interval)
 
 
 def _candidate_verdict(exc: Exception) -> str:
     """Сетевая ошибка кандидата — 'error' (повтор в следующий запуск),
     всё остальное (парсинг/неполнота) — 'incomplete'."""
     if isinstance(exc, urllib.error.HTTPError):
-        return "error" if _is_retryable_code(exc.code) else "incomplete"
+        return VERDICT_ERROR if _is_retryable_code(exc.code) else VERDICT_INCOMPLETE
     if isinstance(exc, (urllib.error.URLError, TimeoutError, OSError)):
-        return "error"
-    return "incomplete"
+        return VERDICT_ERROR
+    return VERDICT_INCOMPLETE
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -997,6 +1091,11 @@ def main(argv: list[str] | None = None) -> int:
         "--candidates", type=Path,
         default=SNAPSHOT_PATH.parent / "aa_candidates.json",
         help="файл состояния кандидатов discovery",
+    )
+    parser.add_argument(
+        "--ignored", type=Path, default=None,
+        help="файл исключённых slug discovery (по умолчанию aa_ignored.json "
+             "рядом со снимком)",
     )
     parser.add_argument("--models", type=Path, default=None,
                         help="путь к реестру (по умолчанию elo.MODELS_PATH)")
@@ -1197,18 +1296,22 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     # Обнаружение новых моделей AA (best-effort: ошибки кандидатов не фатальны).
-    # Состояние кандидатов — только дата и вердикт: у модельных страниц AA
-    # в sitemap нет lastmod, поэтому отбор идёт по датам проверки.
-    # Невиданные slug'и проверяются все; неполные — по истечении
-    # RECHECK_AFTER_DAYS, не более RECHECK_PER_RUN за запуск (D1/D3 дизайна).
+    # Состояние кандидатов — вердикт, дата проверки и счётчик неудач:
+    # отбор и интервалы перепроверки идут по датам и attempts (у модельных
+    # страниц AA в sitemap нет lastmod). Невиданные slug и должные
+    # кандидаты делят суммарный лимит DISCOVERY_PER_RUN за запуск.
+    ignored_path = args.ignored or (args.snapshot.parent / "aa_ignored.json")
+    ignored_slugs = _load_ignored(ignored_path)
     new_reg_entries: list[dict] = []
     candidates_state = _load_candidates(args.candidates)
     candidates_before = dict(candidates_state)
     candidates_checked = 0
     candidates_waiting = 0
+    disc_counts = {v: 0 for v in CANDIDATE_VERDICTS}
+    disc_parse_failures = 0
     if not args.no_discover:
         try:
-            sitemap = parse_sitemap_slugs(fetch_sitemap(args.timeout))
+            sitemap = parse_sitemap_slugs(fetch_sitemap(args.timeout), excluded=ignored_slugs)
             stats["requests"] += 1
         except Exception as exc:  # noqa: BLE001
             print(f"WARNING: sitemap недоступен, обнаружение пропущено: {exc}", file=sys.stderr)
@@ -1217,17 +1320,18 @@ def main(argv: list[str] | None = None) -> int:
             print("WARNING: sitemap пуст — обнаружение пропущено", file=sys.stderr)
         else:
             candidates_state = {
-                slug: rec for slug, rec in candidates_state.items() if slug in sitemap
+                slug: rec for slug, rec in candidates_state.items()
+                if slug in sitemap
             }
         today_date = date.fromisoformat(today)
 
         def _is_unknown(slug: str) -> bool:
             return slug not in known_ids and slug not in prev_models
 
-        unseen = [
+        unseen = sorted(
             slug for slug in sitemap
             if _is_unknown(slug) and slug not in candidates_state
-        ]
+        )
         due = sorted(
             (
                 slug for slug in sitemap
@@ -1240,29 +1344,39 @@ def main(argv: list[str] | None = None) -> int:
                 s,
             ),
         )
-        candidates_waiting = max(0, len(due) - RECHECK_PER_RUN)
-        queued = unseen + due[:RECHECK_PER_RUN]
+        queued = (unseen + due)[:DISCOVERY_PER_RUN]
+        candidates_waiting = len(unseen) + len(due) - len(queued)
         skipped: list[str] = []
         for slug in queued:
             candidates_checked += 1
+            prev_rec = candidates_state.get(slug) or {}
             try:
                 stats["requests"] += 1
                 page_html = fetch_page(slug, args.timeout)
+            except Exception as exc:  # noqa: BLE001 - fetch недоступен: пропуск
+                verdict = _candidate_verdict(exc)
+                disc_counts[verdict] += 1
+                candidates_state[slug] = _failure_record(verdict, today, prev_rec)
+                skipped.append(f"{slug}: {exc}")
+                continue
+            try:
                 page_text = strip_text(page_html)
                 entry = parse_model_page(page_text, slug)
                 _warn_pricing(slug, entry, page_text)
-            except Exception as exc:  # noqa: BLE001 - кандидат неполон/недоступен: пропуск
-                candidates_state[slug] = {
-                    "verdict": _candidate_verdict(exc),
-                    "checked_at": today,
-                }
+            except Exception as exc:  # noqa: BLE001 - страница не распарсилась: пропуск
+                disc_parse_failures += 1
+                verdict = _candidate_verdict(exc)
+                disc_counts[verdict] += 1
+                candidates_state[slug] = _failure_record(verdict, today, prev_rec)
                 skipped.append(f"{slug}: {exc}")
                 continue
-            if not _valid_candidate(entry):
-                candidates_state[slug] = {
-                    "verdict": "incomplete",
-                    "checked_at": today,
-                }
+            failure = _entry_failure_verdict(entry)
+            if failure is not None:
+                disc_counts[failure] += 1
+                rec = _failure_record(failure, today, prev_rec)
+                if failure == VERDICT_DEPRECATED:
+                    rec["aa_index_version"] = entry.get("aa_index_version")
+                candidates_state[slug] = rec
                 skipped.append(slug)
                 continue
             candidates_state.pop(slug, None)
@@ -1277,7 +1391,14 @@ def main(argv: list[str] | None = None) -> int:
                 f"({len(skipped)}): {' '.join(skipped)}",
                 file=sys.stderr,
             )
-
+    # Формат строки — контракт с sync-external.yml (grep/sed по checked=
+    # и parse_failures=); менять только вместе с workflow.
+    print(
+        f"discovery: checked={candidates_checked} waiting={candidates_waiting} "
+        f"incomplete={disc_counts[VERDICT_INCOMPLETE]} "
+        f"deprecated={disc_counts[VERDICT_DEPRECATED]} "
+        f"error={disc_counts[VERDICT_ERROR]} parse_failures={disc_parse_failures}"
+    )
     frozen_entries: dict[str, dict] = {}
     if gone:
         frozen_entries, unresolved = _resolve_gone(
