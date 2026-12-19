@@ -302,7 +302,7 @@
         el(
           "p",
           "hint compare-price-line",
-          "Цена задачи AA: " +
+          "Цена задачи: " +
             A.n +
             " " +
             fmtPrice(A.tp) +

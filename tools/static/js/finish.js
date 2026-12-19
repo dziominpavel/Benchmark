@@ -96,7 +96,7 @@
       tip.appendChild(tipRow("Итоговый балл", link.dataset.score || ""));
       tip.appendChild(tipRow("Цена за 1M токенов", link.dataset.price || ""));
       if (link.dataset.taskCost) {
-        tip.appendChild(tipRow("Цена за задачу AA", link.dataset.taskCost));
+        tip.appendChild(tipRow("Цена за задачу", link.dataset.taskCost));
         if (link.dataset.taskTokens) {
           tip.appendChild(tipNote("aa-tip-task",
             "Токены на задачу: " + link.dataset.taskTokens));

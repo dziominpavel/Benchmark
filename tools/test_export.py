@@ -701,7 +701,7 @@ def test_export_compare_icon():
                 assert "</td>" not in window[actions_pos:], (
                     "слепок: кнопка не внутри ячейки действий"
                 )
-                price_pos = window.rfind(">$" + "/task AA</span>")
+                price_pos = window.rfind(">$" + "/task</span>")
                 assert price_pos != -1 and price_pos < actions_pos, (
                     "слепок: ячейка действий не идёт после ячейки цены"
                 )
@@ -724,6 +724,13 @@ def test_export_compare_icon():
             assert "compare-hint" not in html, "слепок: подсказка над таблицей осталась"
             assert "compare-ref-label" not in html, "слепок: подпись «Эталон» осталась"
             assert "compare-check" not in html, "слепок: галочка compare-check осталась"
+            assert ("$/task" + " AA") not in html, "слепок: на доске остался «$/task AA»"
+            assert ("Цена за задачу" + " AA") not in html, "слепок: в настройках осталась подпись AA"
+            assert html.count("num-col") == 6, "слепок: num-col у шести заголовков"
+            exported_css = (Path(out) / "static" / "css" / "console.css").read_text(encoding="utf-8")
+            assert ".num-cell, .personal-cell, .num-col { text-align: right; }" in exported_css, (
+                "слепок: заголовки числовых колонок не выровнены вправо"
+            )
     print("export compare icon: OK")
 
 

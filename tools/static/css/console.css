@@ -672,7 +672,7 @@ tbody tr:hover { background: var(--surface-2); }
 .rating-card[data-show-price1m="0"] [data-col="price1m"],
 .rating-card[data-show-price-task="0"] [data-col="pricetask"] { display: none !important; }
 .personal-cell { font-variant-numeric: tabular-nums; }
-.num-cell, .personal-cell { text-align: right; }
+.num-cell, .personal-cell, .num-col { text-align: right; }
 .rating-card th { white-space: normal; }
 .about-body { overflow-x: auto; }
 .stat-card.hero .stat-value { font-size: calc(var(--fs-lg) * 1.7); }

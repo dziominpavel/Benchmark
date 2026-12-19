@@ -1268,7 +1268,7 @@ def test_compare_icon_button():
             assert "</td>" not in window[actions_pos:], (
                 "кнопка сравнения не внутри ячейки действий"
             )
-            price_pos = window.rfind(">$" + "/task AA</span>")
+            price_pos = window.rfind(">$" + "/task</span>")
             assert price_pos != -1 and price_pos < actions_pos, (
                 "ячейка действий не идёт после ячейки цены"
             )
@@ -1437,6 +1437,25 @@ def test_rating_price_column_and_sort():
         rows = _rating_rows(html)
         assert "model/alpha" in rows[0], "desc по цене за задачу: alpha первой"
         assert "model/beta" in rows[-1], "desc: null цены за задачу последней"
+
+        # Короткие подписи цены за задачу — без «AA» (заголовок колонки,
+        # мобильная метка, compact-опция, тултип графика, строка сравнения);
+        # полная атрибуция источнику остаётся в методике. Заголовки числовых
+        # колонок выровнены по правому краю — под значения и правый край шкал.
+        html = client.get("/").get_data(as_text=True)
+        assert ("$/task" + " AA") not in html, "на доске остался «$/task AA»"
+        assert ("Цена за задачу" + " AA") not in html, "на доске осталась подпись AA"
+        assert html.count("num-col") == 6, "num-col должен быть у шести заголовков"
+        css = client.get("/static/css/console.css").get_data(as_text=True)
+        assert ".num-cell, .personal-cell, .num-col { text-align: right; }" in css, (
+            "заголовки числовых колонок не выровнены вправо под значения"
+        )
+        assert ("Цена за задачу" + " AA") not in client.get(
+            "/static/js/finish.js"
+        ).get_data(as_text=True), "в тултипе графика осталась подпись AA"
+        assert ("Цена задачи" + " AA") not in client.get(
+            "/static/js/compare.js"
+        ).get_data(as_text=True), "на странице сравнения осталась подпись AA"
     print("rating price column and sort: OK")
 
 
