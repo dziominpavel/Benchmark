@@ -1710,7 +1710,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   <p>В итоговый балл попадают только модели с полным набором подоценок текущего
   набора бенчмарков: без какой-либо оценки итоговый балл посчитать нельзя.
   Сейчас таких моделей {{ rated_count }}. Остальные подтянутся автоматически,
-  когда AA добавит недостающие оценки.
+  когда AA добавит недостающие оценки.</p>
 
   <p class="hint">Снимок AA{% if snapshot_date_label %} от <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% endif %} · {{ index_name }} v{{ aa_index_version }}</p>
 </div>
