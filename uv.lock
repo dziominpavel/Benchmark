@@ -10,7 +10,7 @@ resolution-markers = [
 
 [[package]]
 name = "benchmark-elo"
-version = "1.1.1"
+version = "1.1.2"
 source = { virtual = "." }
 dependencies = [
     { name = "cryptography" },
