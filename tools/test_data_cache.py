@@ -1332,6 +1332,10 @@ def test_compare_page_and_island():
                 assert value is None or value <= 100, (
                     f"{mid}: подоценка вне шкалы 0–100 (сырой Elo?): {value}"
                 )
+        compare_js = client.get("/static/js/compare.js").get_data(as_text=True)
+        assert "colspan" not in compare_js, (
+            "colspan в compare.js сдвигает категории и итог на столбец вправо"
+        )
         first_id = island["order"][0]
 
         model_html = client.get(f"/model/{first_id}").get_data(as_text=True)

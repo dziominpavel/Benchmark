@@ -746,6 +746,12 @@ def test_export_compare_page():
                 "compare.js не скопирован в слепок"
             )
             assert "static/js/compare.js" in html or "compare.js" in html
+            mirror_js = (root / "static" / "js" / "compare.js").read_text(
+                encoding="utf-8"
+            )
+            assert "colspan" not in mirror_js, (
+                "colspan в compare.js слепка сдвигает категории и итог вправо"
+            )
 
             island = json.loads(
                 re.search(r'id="compare-models">(.*?)</script>', html, re.S).group(1)

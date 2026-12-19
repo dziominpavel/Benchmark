@@ -467,7 +467,6 @@
     tr.className = "compare-cat-row cat-" + cat.k;
     var th = el("th", "compare-cat-cell");
     th.setAttribute("scope", "rowgroup");
-    th.setAttribute("colspan", "2");
     var title = el("span", "compare-cat-label", cat.label);
     th.appendChild(title);
     th.appendChild(
@@ -561,7 +560,6 @@
     footRow.className = "compare-total-row";
     var footTh = el("th", null, "Итого");
     footTh.setAttribute("scope", "row");
-    footTh.setAttribute("colspan", "2");
     footRow.appendChild(footTh);
     [pair.A, pair.B].forEach(function (model) {
       var td = document.createElement("td");
