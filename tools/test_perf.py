@@ -120,34 +120,19 @@ def _perf_storage():
             "models": tmp / "models.yaml",
             "snapshot": tmp / "aa_snapshot.json",
             "index": tmp / "index.json",
-            "history": tmp / "aa_history.jsonl",
         }
         _write(paths["models"], _models_yaml(ids))
         _write(paths["snapshot"], _snapshot_text(ids))
-        # История из двух снимков: previous_scores на горячем пути
-        # рендера обязан укладываться в бюджеты (стрим + мемо).
-        _hist_entry = json.loads(_snapshot_text(ids))
-        _hist_entry["fetched_at"] = "2026-12-10T00:00:00+00:00"
-        _write(
-            paths["history"],
-            json.dumps(_hist_entry, ensure_ascii=False)
-            + "\n"
-            + _snapshot_text(ids)
-            + "\n",
-        )
 
         saved = {
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
             "external_rating.SNAPSHOT_PATH": external_rating.SNAPSHOT_PATH,
-            "server.HISTORY_PATH": server.HISTORY_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
         }
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
         external_rating.SNAPSHOT_PATH = paths["snapshot"]
-        server.HISTORY_PATH = paths["history"]
-        server._PREV_CACHE.clear()
         server.INDEX_PATH = paths["index"]
         data_cache.clear()
         try:
@@ -157,8 +142,6 @@ def _perf_storage():
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
             external_rating.SNAPSHOT_PATH = saved["external_rating.SNAPSHOT_PATH"]
-            server.HISTORY_PATH = saved["server.HISTORY_PATH"]
-            server._PREV_CACHE.clear()
             server.INDEX_PATH = saved["server.INDEX_PATH"]
 
 

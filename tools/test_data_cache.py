@@ -1154,6 +1154,8 @@ def test_wave4_profile():
         assert "Последний матч" not in html
         assert "Покрытие задач" not in html
         assert "trend-arrow" not in html
+        assert "prev-tick" not in html and "prev-legend" not in html
+        assert "Без изменений с" not in html, "текстовых дельт в профиле нет"
 
         # Подоценки ведут на разделы методики по якорям, прямые ссылки
         # на страницы бенчмарков AA со страницы модели убраны; внешняя
@@ -1605,6 +1607,8 @@ def test_aa_style_home_page():
         html = client.get("/").get_data(as_text=True)
         assert "data-strip-figure" not in html, "ленты фотофиниша нет"
         assert "finish-strip" not in html
+        assert "prev-tick" not in html, "черты прошлого снимка на доске нет"
+        assert "prev-legend" not in html and "prev-caption" not in html
         assert 'data-chart-set="personal"' in html
         assert 'data-chart-metric="coding"' in html
         assert 'data-chart-metric="general"' in html

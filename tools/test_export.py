@@ -398,7 +398,9 @@ def test_export_links_and_markers():
             html = (Path(out) / "index.html").read_text(encoding="utf-8")
             assert "../../../" in html, "ссылка в каталог не учла --catalog-depth"
             assert "__root__" not in html and "__catalog__" not in html
+            assert "prev-tick" not in html and "prev-legend" not in html and "prev-caption" not in html
             model = (Path(out) / "model" / "alpha" / "index.html").read_text(encoding="utf-8")
+            assert "prev-tick" not in model and "prev-legend" not in model
             assert 'src="../../static/js/theme.js"' in model
             assert 'data-mirror-root="../../"' in model, \
                 "страница модели без корня слепка для клиентских ссылок"

@@ -82,8 +82,6 @@ from external_rating import (  # noqa: E402
     STACK_DIRECTIONS,
     STACK_SHORT,
     build_external_section,
-    HISTORY_PATH,
-    iter_history_records,
     load_snapshot,
     official_weights,
     personal_and_categories,
@@ -797,70 +795,6 @@ def _is_new_model(added: str | None, fetched_at: str | None) -> bool:
     return 0 <= delta < NEW_MODEL_DAYS
 
 
-_PREV_CACHE: dict = {}
-_PREV_CACHE_LOCK = threading.Lock()
-
-
-def previous_scores(index_data: dict) -> tuple[str | None, dict]:
-    """Предыдущий снимок для следа «Фотофиниша»: (дата ISO, {id: значения}).
-
-    Ближайший строго более ранний отличный снимок той же версии AA из
-    истории (стриминг единственным кандидатом, результат — в мемо по
-    ключу снимка и stat истории). Значения пересчитываются текущей
-    формулой из сохранённых векторов; форма — как запись секции
-    внешнего рейтинга. Пара действительна при том же effort и
-    незамороженности в обе даты; иначе модель пропускается.
-    """
-    ext = index_data.get("external") or {}
-    cur_fetched = ext.get("fetched_at") or ""
-    cur_version = ext.get("aa_index_version")
-    if not cur_fetched:
-        return None, {}
-    try:
-        st = HISTORY_PATH.stat()
-        cache_key = (cur_fetched, cur_version, st.st_size, st.st_mtime_ns)
-    except OSError:
-        return None, {}
-    with _PREV_CACHE_LOCK:
-        if _PREV_CACHE.get("key") == cache_key:
-            return _PREV_CACHE["value"]
-
-    best_fetched = ""
-    best_models: dict = {}
-    for rec in iter_history_records(HISTORY_PATH):
-        fa = rec.get("fetched_at") or ""
-        if fa < cur_fetched and rec.get("aa_index_version") == cur_version:
-            if fa > best_fetched:
-                best_fetched = fa
-                best_models = rec.get("models") or {}
-
-    result: tuple[str | None, dict] = (None, {})
-    if best_fetched:
-        cur_models = ext.get("models") or {}
-        if not cur_models:
-            cur_models = (load_snapshot() or {}).get("models", {})
-        out: dict[str, dict] = {}
-        for mid, entry in best_models.items():
-            cur = cur_models.get(mid)
-            if not cur or cur.get("frozen") or entry.get("frozen"):
-                continue
-            if cur.get("effort_used") != entry.get("effort_used"):
-                continue
-            personal, cats, _ = personal_and_categories(
-                entry.get("evaluations") or {}, entry.get("aa_index"), cur_version
-            )
-            if personal is None:
-                continue
-            out[mid] = {"personal": personal, "categories": cats}
-        if out:
-            result = (best_fetched[:10], out)
-
-    with _PREV_CACHE_LOCK:
-        _PREV_CACHE.clear()
-        _PREV_CACHE.update(key=cache_key, value=result)
-    return result
-
-
 def finish_context(pool: list[dict]) -> dict | None:
     """Герой лидера и диаграммы из полного пула (до сортировки).
 
@@ -1377,8 +1311,8 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}Benchmark{% endblock %}
 {% block body_attrs %}{% if not read_only() %} data-live-search="local" data-live-param="q"{% endif %}{% endblock %}
 {% block content %}
-{% macro score_bar(value, color, prev) %}
-<span class="score-bar" style="--bar-color: {{ color }}" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(value) }}%"></span>{% if prev is not none %}<i class="prev-tick" style="left: {{ score_pct(prev) }}%"></i>{% endif %}</span>
+{% macro score_bar(value, color) %}
+<span class="score-bar" style="--bar-color: {{ color }}" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(value) }}%"></span></span>
 {% endmacro %}
   {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
   {% if success %}
@@ -1516,7 +1450,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
           <button type="button" class="btn btn-secondary" data-compare-clear>Убрать сравнение</button>
         </div>
         <span class="visually-hidden" role="status" aria-live="polite" data-compare-status></span>
-        <div class="scale-legend">Каждая шкала — от 0 до 100{% if prev_date_label %} · <span class="prev-legend"><i aria-hidden="true"></i>Черта — балл на {{ prev_date_label }}</span>{% endif %}</div>
+        <div class="scale-legend">Каждая шкала — от 0 до 100</div>
         <div class="sort-compact">
           <label>Сортировать по
             <select data-sort-select aria-label="Сортировать по">
@@ -1560,10 +1494,10 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                     </div>
                   </div>
                 </td>
-                <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal, fixed=m.ext_display_fixed) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)', m.prev_personal) }}{% if m.prev_personal is not none %}<span class="visually-hidden prev-caption">На {{ prev_date_label }} — {{ format_external_score(m.prev_personal) }}</span>{% endif %}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
-                <td class="num-cell"><span class="num-label" aria-hidden="true">Код</span>{{ format_external_score(m.ext_coding) }}<span class="compare-gap" data-gap="coding"></span>{{ score_bar(m.ext_coding, 'var(--coding)', none) }}</td>
-                <td class="num-cell"><span class="num-label" aria-hidden="true">Дела</span>{{ format_external_score(m.ext_knowledge) }}<span class="compare-gap" data-gap="knowledge"></span>{{ score_bar(m.ext_knowledge, 'var(--knowledge)', none) }}</td>
-                <td class="num-cell"><span class="num-label" aria-hidden="true">Знания</span>{{ format_external_score(m.ext_general) }}<span class="compare-gap" data-gap="general"></span>{{ score_bar(m.ext_general, 'var(--general)', none) }}</td>
+                <td class="personal-cell"><span data-score-text>{{ format_external_score(m.ext_personal, fixed=m.ext_display_fixed) }}</span><span class="compare-gap" data-gap="personal"></span>{{ score_bar(m.ext_personal, 'var(--accent)') }}{% if m.ext_briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы</span>{% endif %}</td>
+                <td class="num-cell"><span class="num-label" aria-hidden="true">Код</span>{{ format_external_score(m.ext_coding) }}<span class="compare-gap" data-gap="coding"></span>{{ score_bar(m.ext_coding, 'var(--coding)') }}</td>
+                <td class="num-cell"><span class="num-label" aria-hidden="true">Дела</span>{{ format_external_score(m.ext_knowledge) }}<span class="compare-gap" data-gap="knowledge"></span>{{ score_bar(m.ext_knowledge, 'var(--knowledge)') }}</td>
+                <td class="num-cell"><span class="num-label" aria-hidden="true">Знания</span>{{ format_external_score(m.ext_general) }}<span class="compare-gap" data-gap="general"></span>{{ score_bar(m.ext_general, 'var(--general)') }}</td>
                 <td class="num-cell" data-col="price1m"><span class="num-label" aria-hidden="true">$/1M</span>{{ format_price(m.ext_price) }}</td>
                 <td class="num-cell" data-col="pricetask"><span class="num-label" aria-hidden="true">$/task</span>{{ format_price(m.ext_task_price) }}</td>
                 <td class="row-actions">
@@ -1883,18 +1817,15 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
         {% if personal_rank %}<div class="finish-hero-label">Место {{ '%02d' % personal_rank }} из {{ personal_pool_size }} оценённых</div>{% endif %}
         <div><span class="finish-score">{{ format_external_score(detail.external.personal, fixed=detail.external.display_fixed) }}</span><span class="finish-score-den">/ 100</span></div>
         <div class="finish-score-label">Итоговый балл</div>
-        {% if prev_deltas.personal %}<div class="hint">{{ prev_deltas.personal }}</div>{% endif %}
         {% if detail.external.briefcase_out_of_range %}<div class="hint">Briefcase вне шкалы, оценка ненадёжна</div>{% endif %}
-        <span class="score-bar tall" style="--bar-color: var(--accent)" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(detail.external.personal) }}%"></span>{% if prev_model %}<i class="prev-tick" style="left: {{ score_pct(prev_model.personal) }}%"></i>{% endif %}</span>
-        {% if prev_date_label and prev_model %}<div><span class="prev-legend"><i aria-hidden="true"></i>Черта — балл на {{ prev_date_label }}</span></div>{% endif %}
+        <span class="score-bar tall" style="--bar-color: var(--accent)" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(detail.external.personal) }}%"></span></span>
       </div>
       <div class="profile-hero-cats">
         {% for cat in category_rows %}
         <div class="profile-cat-row">
           <span class="profile-cat-name">{{ cat.label }}</span>
           <span class="profile-cat-value">{{ format_external_score(detail.external.categories[cat.key]) }}</span>
-          <span class="score-bar tall" style="--bar-color: {{ cat.var }}" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(detail.external.categories[cat.key]) }}%"></span>{% if prev_model and prev_model.categories[cat.key] is not none %}<i class="prev-tick" style="left: {{ score_pct(prev_model.categories[cat.key]) }}%"></i>{% endif %}</span>
-          {% if prev_deltas[cat.key] %}<span class="hint">{{ prev_deltas[cat.key] }}</span>{% endif %}
+          <span class="score-bar tall" style="--bar-color: {{ cat.var }}" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(detail.external.categories[cat.key]) }}%"></span></span>
           {% if cat.key == 'knowledge' and detail.external.briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы, оценка ненадёжна</span>{% endif %}
         </div>
         {% endfor %}
@@ -2049,39 +1980,6 @@ def model_page(model_id: str):
         {"key": cat, "label": CATEGORY_LABELS[cat], "var": f"var(--{cat})"}
         for cat in CATEGORY_KEYS
     ]
-    # След прошлого снимка для профиля («Фотофиниш»): дельты и черты.
-    # Считаем только когда карточка балла вообще рендерится.
-    prev_model = None
-    prev_date_label = ""
-    _prev_date_iso = None
-    if detail["external"] and detail["external"].get("personal") is not None:
-        _prev_date_iso, _prev_map = previous_scores(index_data)
-        prev_model = _prev_map.get(model_id)
-        prev_date_label = _snapshot_date_label(_prev_date_iso)
-
-    def _delta_text(cur, prev):
-        if cur is None or prev is None:
-            return ""
-        d = cur - prev
-        if abs(d) < 0.05:
-            return f"Без изменений с {prev_date_label}"
-        sign = "+" if d > 0 else "−"
-        return f"{sign}{abs(d):.1f} балла к {prev_date_label}"
-
-    prev_deltas = {}
-    if prev_model and detail["external"]:
-        prev_deltas = {
-            "personal": _delta_text(
-                detail["external"].get("personal"), prev_model.get("personal")
-            ),
-            **{
-                cat: _delta_text(
-                    (detail["external"].get("categories") or {}).get(cat),
-                    (prev_model.get("categories") or {}).get(cat),
-                )
-                for cat in CATEGORY_KEYS
-            },
-        }
     last_seen_label = ""
     if detail["external"]:
         last_seen_label = _snapshot_date_label(
@@ -2135,9 +2033,6 @@ def model_page(model_id: str):
         benchmarks=benchmarks,
         benchmark_groups=benchmark_groups,
         category_rows=category_rows,
-        prev_model=prev_model,
-        prev_date_label=prev_date_label,
-        prev_deltas=prev_deltas,
         last_seen_label=last_seen_label,
         personal_rank=personal_rank,
         personal_pool_size=len(rated_ids),
@@ -2170,12 +2065,6 @@ def leaderboard():
     # вывод, места и медали не пересчитываются.
     selection = rating_selection(index_data, query)
     finish = finish_context(selection["models_pool"])
-    if selection["models_pool"]:
-        prev_date_iso, prev_map = previous_scores(index_data)
-    else:
-        prev_date_iso, prev_map = None, {}
-    for _m in selection["models_pool"]:
-        _m["prev_personal"] = prev_map.get(_m["id"], {}).get("personal")
     models_pool = sort_rating_rows(
         selection["models_pool"], state["sort"], state["direction"],
     )
@@ -2214,7 +2103,6 @@ def leaderboard():
         aa_index_version=(
             external_meta.get("aa_index_version") or EXPECTED_AA_INDEX_VERSION
         ),
-        prev_date_label=_snapshot_date_label(prev_date_iso),
         **rating_sort_context(state),
         board_page=board_page,
         board_pages=board_pages,
