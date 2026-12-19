@@ -17,7 +17,7 @@
   /* Те же правила, что format_price в render_helpers.py. */
   function fmtPrice(value) {
     if (value === null || value === undefined || !Number.isFinite(Number(value))) {
-      return "нет данных AA";
+      return "N/A";
     }
     return "$" + Math.max(Number(value), 0.01).toFixed(2);
   }

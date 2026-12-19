@@ -28,18 +28,18 @@ def island_script(island_id: str, payload: dict, sort_keys: bool = False) -> str
 
 
 def format_external_score(value, fixed: bool = False) -> str:
-    """Personal/категория внешнего рейтинга: 1 знак, null — «нет данных AA».
+    """Personal/категория внешнего рейтинга: 1 знак, null — «N/A».
     fixed — зафиксированная оценка старой-эры модели: префикс «≈»."""
     if value is None:
-        return "нет данных AA"
+        return "N/A"
     text = f"{float(value):.1f}"
     return f"≈{text}" if fixed else text
 
 
 def format_progress(value) -> str:
-    """Progress Index v1: целое как на графиках AA, null — «нет данных AA»."""
+    """Progress Index v1: целое как на графиках AA, null — «N/A»."""
     if value is None:
-        return "нет данных AA"
+        return "N/A"
     number = float(value)
     import math
 
@@ -47,17 +47,17 @@ def format_progress(value) -> str:
 
 
 def format_price(value) -> str:
-    """Blended-цена $/1M: всегда 2 знака, минимум $0.01, null — «нет данных AA»."""
+    """Blended-цена $/1M: всегда 2 знака, минимум $0.01, null — «N/A»."""
     if value is None:
-        return "нет данных AA"
+        return "N/A"
     price = max(float(value), 0.01)
     return f"${price:.2f}"
 
 
 def format_token_count(value) -> str:
-    """Токены на задачу в масштабе AA («60.9M», «347k»); null — «нет данных AA»."""
+    """Токены на задачу в масштабе AA («60.9M», «347k»); null — «N/A»."""
     if value is None:
-        return "нет данных AA"
+        return "N/A"
     tokens = float(value)
     if tokens >= 1_000_000:
         return f"{tokens / 1_000_000:g}M"

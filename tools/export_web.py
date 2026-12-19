@@ -246,7 +246,7 @@ def build_models_island(index_data: dict, island_id: str) -> str:
     объектом {p: personal, c: coding, k: knowledge, g: general,
     pr: price, tp: task_price,
     f: frozen 1/0, fx: зафиксированная оценка 1/0, df: показ «≈» по эре 1/0,
-    b: briefcase вне шкалы 1/0, l: last_seen_at, v: версия записи AA} (null — нет данных AA,
+    b: briefcase вне шкалы 1/0, l: last_seen_at, v: версия записи AA} (null — N/A,
     порядок ключей задаёт EXTERNAL_SORT_KEYS).
     `</` экранируется, чтобы JSON не оборвал script-блок.
     """

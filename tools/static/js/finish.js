@@ -111,7 +111,7 @@
         tip.appendChild(tipNote("aa-tip-frontier", "Pareto-фронт"));
       }
       if (link.dataset.frozen === "1") {
-        tip.appendChild(tipNote("aa-tip-frozen", "Ушла из AA"));
+        tip.appendChild(tipNote("aa-tip-frozen", "Больше не оценивается"));
       }
       if (link.classList.contains("is-favorite-point")) {
         tip.appendChild(tipNote("aa-tip-favorite", "В избранном"));
@@ -996,7 +996,7 @@
           var link = refRow.querySelector(".edit-link");
           refName = link ? link.textContent.trim() : id;
           if (barName) {
-            barName.textContent = refName + (refRow.dataset.frozen === "1" ? " · ушла из AA" : "");
+            barName.textContent = refName + (refRow.dataset.frozen === "1" ? " · больше не оценивается" : "");
           }
         } else {
           bar.hidden = true;

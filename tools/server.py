@@ -1189,7 +1189,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
         caption = (
             f"{p['name']} — балл {format_external_score(p['personal'], fixed=bool(p.get('display_fixed')))}, "
             f"цена {format_price(p['price'])} за 1M токенов"
-            + (" · Ушла из AA" if p["frozen"] else "")
+            + (" · больше не оценивается" if p["frozen"] else "")
         )
         frozen_attr = ' data-frozen="1"' if p["frozen"] else ""
         frontier_attr = ' data-frontier="1"' if p["id"] in frontier_ids else ""
@@ -1395,7 +1395,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
     <div class="finish-hero-top">
       <div class="finish-hero-id">
         <div class="finish-hero-label">{{ finish.label }}</div>
-        <div class="finish-hero-name">{% for ld in finish.leaders %}<a href="/model/{{ ld.id }}">{{ ld.name }}</a>{% if ld.ext_frozen %} <span class="hint">Ушла из AA{% if ld.external and ld.external.last_seen_at %} · последнее значение от {{ ld.external.last_seen_at[:10] }}{% endif %}</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+        <div class="finish-hero-name">{% for ld in finish.leaders %}<a href="/model/{{ ld.id }}">{{ ld.name }}</a>{% if ld.ext_frozen %} <span class="hint">Больше не оценивается{% if ld.external and ld.external.last_seen_at %} · последнее значение от {{ ld.external.last_seen_at[:10] }}{% endif %}</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</div>
       </div>
       {% if finish.gap_text %}<div class="finish-hero-gap">{{ finish.gap_text }}</div>{% endif %}
       <div class="finish-score-wrap">
@@ -1415,7 +1415,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
     </div>
     {% for metric in finish.charts.metrics %}
     <div class="aa-bars" data-chart-set="{{ metric.key }}"{% if not loop.first %} hidden{% endif %}>
-      {% for b in metric.bars %}<div class="aa-col"><div class="aa-barwrap"><a class="aa-bar{% if b.frozen %} is-frozen{% endif %}" href="/model/{{ b.id }}" data-finish-id="{{ b.id }}" data-name="{{ b.name }}" data-score="{{ b.score_text }}" data-frozen="{{ '1' if b.frozen else '0' }}" style="--h: {{ b.height }}%; --lab: var(--lab-{{ b.lab }}); --lab-ink: var(--lab-{{ b.lab }}-ink)" aria-label="{{ b.name }} — {{ metric.label | lower }}: {{ b.score_text }} из 100{% if b.frozen %} · Ушла из AA{% endif %}" title="{{ b.name }} — {{ b.score_text }} из 100{% if b.frozen %} · Ушла из AA{% endif %}"><span class="aa-bar-value">{{ b.value_int }}</span></a></div><span class="aa-bar-name"><span>{{ b.name }}</span></span></div>{% endfor %}
+      {% for b in metric.bars %}<div class="aa-col"><div class="aa-barwrap"><a class="aa-bar{% if b.frozen %} is-frozen{% endif %}" href="/model/{{ b.id }}" data-finish-id="{{ b.id }}" data-name="{{ b.name }}" data-score="{{ b.score_text }}" data-frozen="{{ '1' if b.frozen else '0' }}" style="--h: {{ b.height }}%; --lab: var(--lab-{{ b.lab }}); --lab-ink: var(--lab-{{ b.lab }}-ink)" aria-label="{{ b.name }} — {{ metric.label | lower }}: {{ b.score_text }} из 100{% if b.frozen %} · больше не оценивается{% endif %}" title="{{ b.name }} — {{ b.score_text }} из 100{% if b.frozen %} · больше не оценивается{% endif %}"><span class="aa-bar-value">{{ b.value_int }}</span></a></div><span class="aa-bar-name"><span>{{ b.name }}</span></span></div>{% endfor %}
     </div>
     {% endfor %}
     <p class="aa-chart-caption">Столбец — модель: число внутри — балл выбранной метрики, цвет — лаборатория. Нажмите, чтобы открыть страницу модели.</p>
@@ -1473,7 +1473,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
         <div class="client-settings-label">Ось X графика</div>
         {% set _task_axis_ok = finish and finish.charts and finish.charts.scatter and finish.charts.scatter.task_count >= 2 %}
         <label class="client-settings-check"><input type="radio" name="scatter-axis" value="per1m" checked> Цена за 1M токенов — все модели</label>
-        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="task"{% if not _task_axis_ok %} disabled{% endif %}> Цена за задачу AA — модели с данными{% if not _task_axis_ok %} (пока нет данных AA){% endif %}</label>
+        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="task"{% if not _task_axis_ok %} disabled{% endif %}> Цена за задачу AA — модели с данными{% if not _task_axis_ok %} (пока N/A){% endif %}</label>
         <div class="client-settings-actions">
           <button type="button" class="btn btn-secondary btn-sm" data-show-all-hidden>Показать все скрытые</button>
           <button type="button" class="btn btn-secondary btn-sm" data-reset-prefs>Сбросить настройки</button>
@@ -1556,7 +1556,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                     <div class="model-name">
                       <a href="/model/{{ m.id }}" class="edit-link">{{ m.name }}</a>
                       {% if m.is_new %}<span class="new-model-badge"><svg class="new-model-badge-icon" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>новое</span>{% endif %}
-                      {% if m.ext_display_fixed %}<div class="hint">Ушла из AA · AA v{{ m.external.aa_index_version }}</div>{% elif m.ext_frozen %}<div class="hint">Ушла из AA</div>{% endif %}
+                      {% if m.ext_display_fixed %}<div class="hint">Больше не оценивается · версия {{ m.external.aa_index_version }}</div>{% elif m.ext_frozen %}<div class="hint">Больше не оценивается</div>{% endif %}
                     </div>
                   </div>
                 </td>
@@ -1876,8 +1876,8 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
   {% if detail.external and detail.external.personal is not none %}
   <div class="card" id="external-rating">
     <h2>Внешний рейтинг AA</h2>
-    {% if detail.external.frozen %}<div class="hint">Ушла из AA · последнее значение от {{ last_seen_label if last_seen_label else 'дата неизвестна' }} · AA Index v{{ detail.external.aa_index_version }}</div>{% endif %}
-    {% if detail.external.display_fixed %}<div class="hint">Балл измерен по корзине AA v{{ detail.external.aa_index_version }} своей эры: сравнение с текущими моделями приблизительное.</div>{% endif %}
+    {% if detail.external.frozen %}<div class="hint">Больше не оценивается · последнее значение от {{ last_seen_label if last_seen_label else 'дата неизвестна' }} · версия индекса {{ detail.external.aa_index_version }}</div>{% endif %}
+    {% if detail.external.display_fixed %}<div class="hint">Балл измерен по версии {{ detail.external.aa_index_version }}: сравнение с текущими моделями приблизительное.</div>{% endif %}
     <div class="profile-hero">
       <div class="profile-hero-score">
         {% if personal_rank %}<div class="finish-hero-label">Место {{ '%02d' % personal_rank }} из {{ personal_pool_size }} оценённых</div>{% endif %}
@@ -1948,7 +1948,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
   </div>
   {% elif external_missing_note %}
   <div class="card" id="external-missing">
-    <h2>Нет данных AA</h2>
+    <h2>Нет данных</h2>
     <p class="hint">{{ external_missing_note }}</p>
   </div>
   {% endif %}

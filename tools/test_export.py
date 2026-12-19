@@ -649,7 +649,7 @@ def test_export_frozen_fresh_snapshot():
             island = _island_of(index, "mirror-models")
             assert island["alpha"]["x"]["f"] == 0, island["alpha"]["x"]
             assert island["alpha"]["x"]["p"] is not None
-            assert "ушла из AA" not in index
+            assert "больше не оценивается" not in index
             assert "frozen-row" not in index
         assert not paths["index"].exists(), "экспорт не должен писать index.json"
 
@@ -662,11 +662,11 @@ def test_export_frozen_fresh_snapshot():
             index = (root / "index.html").read_text(encoding="utf-8")
             island = _island_of(index, "mirror-models")
             assert island["alpha"]["x"]["f"] == 1, island["alpha"]["x"]
-            assert "Ушла из AA" in index
+            assert "Больше не оценивается" in index
             assert "frozen-row" in index
             assert 'data-rank="1"' in index, "место замороженной модели остаётся числовым"
             profile = (root / "model" / "alpha" / "index.html").read_text(encoding="utf-8")
-            assert "Ушла из AA" in profile
+            assert "Больше не оценивается" in profile
             assert "последнее значение от 1 янв 2026" in profile
         assert not paths["index"].exists(), "экспорт не должен писать index.json"
     print("export frozen/fresh snapshot: OK")

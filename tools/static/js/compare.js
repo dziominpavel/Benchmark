@@ -232,7 +232,7 @@
       link(modelHref(id), model.n, "compare-card-name")
     );
     if (model.f) {
-      head.appendChild(el("span", "compare-chip", "ушла из AA"));
+      head.appendChild(el("span", "compare-chip", "больше не оценивается"));
     }
     card.appendChild(head);
     card.appendChild(
@@ -361,7 +361,7 @@
             model.n
         );
       }
-      if (model.f) badges.push("ушла из AA: " + model.n);
+      if (model.f) badges.push("больше не оценивается: " + model.n);
       if (model.b) badges.push("† Briefcase вне шкалы: " + model.n);
     });
     if (pair.A.ef && pair.B.ef && pair.A.ef !== pair.B.ef) {

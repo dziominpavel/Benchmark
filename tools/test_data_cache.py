@@ -443,9 +443,9 @@ def test_snapshot_staleness():
             server._external_section = _fixed_section
             home = client.get("/").get_data(as_text=True)
             assert "≈" in home, "нет ≈ у зафиксированной оценки на доске"
-            assert "Ушла из AA · AA v" in home, "нет подписи зафиксированной оценки"
+            assert "Больше не оценивается · версия " in home, "нет подписи зафиксированной оценки"
             profile = client.get("/model/alpha").get_data(as_text=True)
-            assert "своей эры" in profile, "нет пояснения в профиле"
+            assert "Балл измерен по версии" in profile, "нет пояснения в профиле"
             assert "приблизительное" in profile
         finally:
             server._external_section = saved_section
@@ -1361,7 +1361,7 @@ def test_rating_price_column_and_sort():
     assert render_helpers.format_price(0.1842) == "$0.18", "цена < $1 — два знака"
     assert render_helpers.format_price(0.004) == "$0.01", "минимум $0.01"
     assert render_helpers.format_price(0) == "$0.01", "минимум $0.01"
-    assert render_helpers.format_price(None) == "нет данных AA"
+    assert render_helpers.format_price(None) == "N/A"
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
@@ -1385,7 +1385,7 @@ def test_rating_price_column_and_sort():
         assert "не измеренная стоимость задачи" in html
         rows = _rating_rows(html)
         assert "model/alpha" in rows[0] and "$1.47" in rows[0]
-        assert "нет данных AA" in rows[1], "beta без цены — «нет данных AA»"
+        assert ">N/A<" in rows[1] or "N/A" in rows[1], "beta без цены — «N/A»"
 
         for direction, aria in (("asc", "ascending"), ("desc", "descending")):
             html = client.get(f"/?sort=price&dir={direction}").get_data(as_text=True)
@@ -1544,7 +1544,7 @@ def test_aa_style_charts_context():
     assert 'class="scatter-pareto"' in scatter["svg"]
     assert 'data-finish-id="b"' in scatter["svg"]
     assert 'data-frozen="1"' in scatter["svg"], "замороженная точка помечена"
-    assert "Ушла из AA" in scatter["svg"]
+    assert "больше не оценивается" in scatter["svg"]
     assert 'data-price-value="1.0"' in scatter["svg"], "сырая цена точки для JS-проекции"
     assert 'data-score-value="50.0"' in scatter["svg"], "сырой балл точки для JS-проекции"
     assert scatter["svg"].count('data-frontier="1"') == scatter["frontier_count"] == 3
@@ -1756,7 +1756,7 @@ def test_progress_board_and_profile():
             assert 'data-sort-col="progress"' not in home, "колонка Progress осталась на доске"
             assert 'data-progress=' not in home, "значение Progress осталось на доске"
             assert 'value="progress:desc"' not in home, "опция сортировки Progress осталась"
-            assert "Ушла из AA · AA v4.0.0" in home, "нет подписи чужой эры"
+            assert "Больше не оценивается · версия 4.0.0" in home, "нет подписи чужой эры"
             assert home.index('data-model-id="alpha"') < home.index('data-model-id="gamma"')
 
             sorted_home = client.get("/?sort=progress&dir=desc").get_data(as_text=True)

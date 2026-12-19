@@ -1310,7 +1310,7 @@ def test_pricing_parse_canary_freeze():
 
     # Перегенерированные страницы AA: effort-аннотация после каждой цены
     # (живой случай DeepSeek V4.1 Flash 1214 от 2026-12-18 — pricing пропал
-    # целиком, доска показала «нет данных AA» при живой цене на странице).
+    # целиком, доска показала «N/A» при живой цене на странице).
     effort_text = (
         "DeepSeek V4.1 Flash 1214 costs $0.30 (max) per 1M input tokens and "
         "$1.20 (max) per 1M output tokens, based on DeepSeek's API. "

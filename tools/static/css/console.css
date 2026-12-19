@@ -707,7 +707,7 @@ tr.top-1:hover td,
 tr.top-2:hover td,
 tr.top-3:hover td { background: var(--surface-2); }
 
-/* замороженная строка: модель ушла из AA — приглушение имени, подложки
+/* замороженная строка: модель больше не оценивается — приглушение имени, подложки
    и заливки шкал; числа, треки и место не приглушаются */
 tr.frozen-row .edit-link { color: var(--muted); }
 tr.frozen-row .edit-link:hover { color: var(--accent); }
