@@ -134,7 +134,7 @@ _FORMULA_KEYS = frozenset(k for k, w in PERSONAL_WEIGHTS.items() if w > 0)
 # реестр: server.py, export_web.py и mirror.js строят порядки от этих кортежей.
 # `price` — blended-цена $/1M (см. PRICE_BLEND_VERSION ниже), не категория 0–100.
 CATEGORY_KEYS = ("coding", "knowledge", "general")
-EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS + ("progress", "price", "taskprice")
+EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS + ("price", "taskprice")
 
 # Blended-цена за 1M токенов: закреплённая пропорция AA кэш : вход : выход.
 # Версия строки — та же пропорция человекочитаемо; смена пропорции — новая

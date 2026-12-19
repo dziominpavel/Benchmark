@@ -1693,18 +1693,19 @@ def test_mobile_rating_card_grid():
             "старая трёхколоночная сетка снова появилась")
         assert ".rating-card td.personal-cell { grid-column: 4;" in css, (
             "итоговый балл не в колонке 4 мобильной карточки")
-        assert ".rating-card td.num-cell:nth-child(8) { grid-column: 4; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }" in css, (
+        assert ".rating-card td.num-cell:nth-child(7) { grid-column: 4; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }" in css, (
             "цена не размещена явно в мобильной сетке")
-        assert ".rating-card td.num-cell:nth-child(7) { grid-column: 1; grid-row: 3; }" in css, (
-            "Progress не размещён в мобильной сетке")
+        assert ".rating-card td.num-cell:nth-child(8) { grid-column: 4; grid-row: 3; white-space: normal; overflow-wrap: anywhere; }" in css, (
+            "цена за задачу не размещена явно в мобильной сетке")
         assert ".rating-card td.model-cell .edit-link { overflow-wrap: anywhere; }" in css, (
             "название модели может выйти за блок на мобильной ширине")
     print("mobile rating card grid: OK")
 
 
 def test_progress_board_and_profile():
-    """Progress Index: Progress-only строки пула, медали только текущей
-    эры, сортировка по Progress, профиль без Personal, скрытие headline."""
+    """Progress Index: на доске колонки и сортировки нет (старый ключ
+    деградирует в порядок по умолчанию), медали только текущей эры,
+    Progress остался в профиле модели; скрытие headline."""
     with _temp_storage():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
@@ -1747,21 +1748,28 @@ def test_progress_board_and_profile():
             assert pool_ids == ["alpha", "beta", "gamma"], pool_ids
             gamma = selection["models_pool"][-1]
             assert gamma["rank"] is None and gamma["ext_personal"] is None
-            assert gamma["ext_progress"] == 286.5
+            assert "ext_progress" not in gamma
             # Alpha — замороженная чужая эра с высшим баллом: без медали.
             assert selection["medals"] == {"beta": 1}, selection["medals"]
 
             home = client.get("/").get_data(as_text=True)
-            assert 'data-progress="320.4"' in home, "нет Progress-значения на доске"
+            assert 'data-sort-col="progress"' not in home, "колонка Progress осталась на доске"
+            assert 'data-progress=' not in home, "значение Progress осталось на доске"
+            assert 'value="progress:desc"' not in home, "опция сортировки Progress осталась"
             assert "Ушла из AA · AA v4.0.0" in home, "нет подписи чужой эры"
             assert home.index('data-model-id="alpha"') < home.index('data-model-id="gamma"')
 
             sorted_home = client.get("/?sort=progress&dir=desc").get_data(as_text=True)
+            assert "sort=progress" not in sorted_home, "старый ключ сортировки не деградировал"
             assert (
                 sorted_home.index('data-model-id="alpha"')
-                < sorted_home.index('data-model-id="gamma"')
                 < sorted_home.index('data-model-id="beta"')
-            ), "сортировка по Progress: alpha > gamma > beta(null)"
+                < sorted_home.index('data-model-id="gamma"')
+            ), "sort=progress должен показать порядок по умолчанию (Personal desc)"
+
+            methodology = client.get("/methodology").get_data(as_text=True)
+            assert "Progress Index: сравнение через годы" not in methodology, \
+                "раздел Progress остался в методике"
 
             profile = client.get("/model/gamma").get_data(as_text=True)
             assert "Progress Index" in profile, "нет Progress в профиле Progress-only"

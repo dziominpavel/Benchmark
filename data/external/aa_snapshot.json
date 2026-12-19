@@ -24,33 +24,6 @@
       "progress_index": 260.810861715705,
       "progress_index_version": "1"
     },
-    "agnes-2-5-pro-theta": {
-      "aa_index": 24,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1496.0,
-        "automation_bench": 48.8,
-        "critpt_hard": 26.0,
-        "frontier_code": 16.6,
-        "gdp_pdf": 14.2,
-        "hle_diamond": 16.8,
-        "omniscience_accuracy": 21.33,
-        "omniscience_non_hallucination": 58.6,
-        "terminal_bench": 10.6,
-        "terminal_bench_science": 3.8
-      },
-      "frozen": true,
-      "frozen_personal": 25.961166666666667,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 90.0,
-        "input": 0.1,
-        "output": 0.3
-      },
-      "progress_index": 301.257014448486,
-      "progress_index_version": "1"
-    },
     "amazon-ergo": {
       "aa_index": 35,
       "effort_used": "headline",
@@ -75,33 +48,6 @@
         "output_tokens_per_task": 186000
       },
       "progress_index": 326.328182587094,
-      "progress_index_version": "1"
-    },
-    "apodex-1-1": {
-      "aa_index": 14,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1014.0,
-        "automation_bench": 28.2,
-        "critpt_hard": 17.0,
-        "frontier_code": 6.9,
-        "gdp_pdf": 11.2,
-        "hle_diamond": 11.6,
-        "omniscience_accuracy": 28.17,
-        "omniscience_non_hallucination": 22.0,
-        "terminal_bench": 0.5,
-        "terminal_bench_science": 0.5
-      },
-      "frozen": true,
-      "frozen_personal": 12.321166666666668,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 90.0,
-        "input": 0.3,
-        "output": 3.0
-      },
-      "progress_index": 290.245541785423,
       "progress_index_version": "1"
     },
     "claude-4-5-haiku": {
@@ -129,19 +75,6 @@
         "output": 5.0
       },
       "progress_index": 245.510189790658,
-      "progress_index_version": "1"
-    },
-    "claude-4-5-sonnet": {
-      "aa_index": null,
-      "aa_index_version": "5.1",
-      "effort_used": null,
-      "evaluations": {},
-      "pricing": {
-        "cache_discount": 90.0,
-        "input": 3.0,
-        "output": 15.0
-      },
-      "progress_index": 261.689474464235,
       "progress_index_version": "1"
     },
     "claude-fable-5-1": {
@@ -277,19 +210,6 @@
         "task_cost_effort": "max"
       },
       "progress_index": 353.596580873398,
-      "progress_index_version": "1"
-    },
-    "claude-sonnet-4-6": {
-      "aa_index": null,
-      "aa_index_version": "5.1",
-      "effort_used": null,
-      "evaluations": {},
-      "pricing": {
-        "cache_discount": 90.0,
-        "input": 3.0,
-        "output": 15.0
-      },
-      "progress_index": 291.799558834934,
       "progress_index_version": "1"
     },
     "claude-sonnet-5-5": {
@@ -479,60 +399,6 @@
       "progress_index": 245.637312804248,
       "progress_index_version": "1"
     },
-    "gemini-3-5-flash-lite": {
-      "aa_index": 12,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 659.0,
-        "automation_bench": 25.0,
-        "critpt_hard": 3.5,
-        "frontier_code": 6.0,
-        "gdp_pdf": 13.6,
-        "hle_diamond": 9.9,
-        "omniscience_accuracy": 26.5,
-        "omniscience_non_hallucination": 73.29,
-        "terminal_bench": 1.0,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 15.177666666666667,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 90.0,
-        "input": 0.3,
-        "output": 2.5
-      },
-      "progress_index": 272.890383168613,
-      "progress_index_version": "1"
-    },
-    "gemini-3-8-flash": {
-      "aa_index": 31,
-      "aa_index_version": "5.0.2",
-      "effort_used": "high",
-      "evaluations": {
-        "aa_briefcase": 1205.0,
-        "automation_bench": 59.9,
-        "critpt_hard": 46.5,
-        "frontier_code": 18.7,
-        "gdp_pdf": 21.0,
-        "hle_diamond": 33.1,
-        "omniscience_accuracy": 50.53,
-        "omniscience_non_hallucination": 44.88,
-        "terminal_bench": 18.2,
-        "terminal_bench_science": 10.0
-      },
-      "frozen": true,
-      "frozen_personal": 28.869833333333332,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 90.0,
-        "input": 0.75,
-        "output": 3.75
-      },
-      "progress_index": 321.373146891785,
-      "progress_index_version": "1"
-    },
     "gemini-4-argon": {
       "aa_index": 51,
       "aa_index_version": "5.0.2",
@@ -712,19 +578,6 @@
       "progress_index": 252.85621628903,
       "progress_index_version": "1"
     },
-    "glm-5": {
-      "aa_index": null,
-      "aa_index_version": "5.1",
-      "effort_used": null,
-      "evaluations": {},
-      "pricing": {
-        "cache_discount": 80.0,
-        "input": 1.0,
-        "output": 3.2
-      },
-      "progress_index": 280.015550911397,
-      "progress_index_version": "1"
-    },
     "glm-5-3": {
       "aa_index": 32,
       "aa_index_version": "5.0.2",
@@ -804,19 +657,6 @@
         "task_cost_effort": "max"
       },
       "progress_index": 329.138001140547,
-      "progress_index_version": "1"
-    },
-    "gpt-5-2": {
-      "aa_index": null,
-      "aa_index_version": "5.1",
-      "effort_used": null,
-      "evaluations": {},
-      "pricing": {
-        "cache_discount": 90.0,
-        "input": 1.75,
-        "output": 14.0
-      },
-      "progress_index": 294.454280393469,
       "progress_index_version": "1"
     },
     "gpt-5-6-luna": {
@@ -1249,50 +1089,6 @@
       "progress_index": 282.183022871337,
       "progress_index_version": "1"
     },
-    "joyai-vl": {
-      "aa_index": 28,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1460.0,
-        "automation_bench": 61.7,
-        "critpt_hard": 32.0,
-        "frontier_code": 18.6,
-        "gdp_pdf": 20.6,
-        "hle_diamond": 26.7,
-        "omniscience_accuracy": 33.53,
-        "omniscience_non_hallucination": 34.6,
-        "terminal_bench": 22.7,
-        "terminal_bench_science": 3.8
-      },
-      "frozen": true,
-      "frozen_personal": 29.348499999999998,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 314.287937894757,
-      "progress_index_version": "1"
-    },
-    "jt-4-1-flash-236b-a21b": {
-      "aa_index": 19,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1131.0,
-        "automation_bench": 36.7,
-        "critpt_hard": 19.0,
-        "frontier_code": 7.0,
-        "gdp_pdf": 6.6,
-        "hle_diamond": 16.4,
-        "omniscience_accuracy": 37.9,
-        "omniscience_non_hallucination": 42.14,
-        "terminal_bench": 15.7,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 19.58233333333333,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 295.516847242307,
-      "progress_index_version": "1"
-    },
     "k-exaone-2-0": {
       "aa_index": 8,
       "aa_index_version": "5.0.2",
@@ -1335,112 +1131,6 @@
       "frozen_personal": 10.029833333333334,
       "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
       "progress_index": 238.876649152745,
-      "progress_index_version": "1"
-    },
-    "k2-horizon-32b": {
-      "aa_index": 14,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1174.0,
-        "automation_bench": 29.4,
-        "critpt_hard": 10.0,
-        "frontier_code": 2.3,
-        "gdp_pdf": 3.8,
-        "hle_diamond": 8.0,
-        "omniscience_accuracy": 16.47,
-        "omniscience_non_hallucination": 66.48,
-        "terminal_bench": 0.5,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 14.998833333333334,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 273.283412265065,
-      "progress_index_version": "1"
-    },
-    "k2-horizon-375b-a23b": {
-      "aa_index": 18,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1289.0,
-        "automation_bench": 37.2,
-        "critpt_hard": 12.0,
-        "frontier_code": 11.6,
-        "gdp_pdf": 7.4,
-        "hle_diamond": 10.2,
-        "omniscience_accuracy": 18.63,
-        "omniscience_non_hallucination": 70.95,
-        "terminal_bench": 1.5,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 20.81883333333333,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": null,
-        "input": 0.0,
-        "output": 0.0
-      },
-      "progress_index": 291.191248949143,
-      "progress_index_version": "1"
-    },
-    "k2-horizon-7b": {
-      "aa_index": 11,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1013.0,
-        "automation_bench": 20.9,
-        "critpt_hard": 1.5,
-        "frontier_code": 1.2,
-        "gdp_pdf": 3.2,
-        "hle_diamond": 5.6,
-        "omniscience_accuracy": 12.53,
-        "omniscience_non_hallucination": 64.56,
-        "terminal_bench": 1.0,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 12.887166666666667,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 255.920981610336,
-      "progress_index_version": "1"
-    },
-    "k2-horizon-mova-36b-a4b": {
-      "aa_index": 14,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1162.0,
-        "automation_bench": 26.1,
-        "critpt_hard": 8.0,
-        "frontier_code": 4.5,
-        "gdp_pdf": 4.2,
-        "hle_diamond": 8.5,
-        "omniscience_accuracy": 15.37,
-        "omniscience_non_hallucination": 68.61,
-        "terminal_bench": 0.0,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 15.531166666666666,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 275.288063963225,
-      "progress_index_version": "1"
-    },
-    "kimi-k2-7-code": {
-      "aa_index": null,
-      "aa_index_version": "5.1",
-      "effort_used": null,
-      "evaluations": {},
-      "pricing": {
-        "cache_discount": 80.0,
-        "input": 0.95,
-        "output": 4.0
-      },
-      "progress_index": 286.454629017773,
       "progress_index_version": "1"
     },
     "kimi-k3": {
@@ -1496,33 +1186,6 @@
       "progress_index": 337.1501582873,
       "progress_index_version": "1"
     },
-    "lfm3-1-7b": {
-      "aa_index": 6,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 232.0,
-        "automation_bench": 7.0,
-        "critpt_hard": 0.0,
-        "frontier_code": 0.0,
-        "gdp_pdf": 0.4,
-        "hle_diamond": 3.8,
-        "omniscience_accuracy": 6.63,
-        "omniscience_non_hallucination": 91.57,
-        "terminal_bench": 0.0,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 10.214166666666666,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 75.0,
-        "input": 0.08,
-        "output": 0.2
-      },
-      "progress_index": 228.937621597428,
-      "progress_index_version": "1"
-    },
     "ling-3-1-flash": {
       "aa_index": 30,
       "aa_index_version": "5.0.2",
@@ -1550,28 +1213,6 @@
       "progress_index": 315.796871938646,
       "progress_index_version": "1"
     },
-    "ling-3-2-air": {
-      "aa_index": 23,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1337.0,
-        "automation_bench": 60.8,
-        "critpt_hard": 28.0,
-        "frontier_code": 8.1,
-        "gdp_pdf": 15.8,
-        "hle_diamond": 10.6,
-        "omniscience_accuracy": 24.03,
-        "omniscience_non_hallucination": 50.72,
-        "terminal_bench": 27.3,
-        "terminal_bench_science": 3.8
-      },
-      "frozen": true,
-      "frozen_personal": 26.515499999999996,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 307.635063744885,
-      "progress_index_version": "1"
-    },
     "ling-3-2-flash": {
       "aa_index": 33,
       "aa_index_version": "5.0.2",
@@ -1597,28 +1238,6 @@
         "output": 0.22
       },
       "progress_index": 320.420326566747,
-      "progress_index_version": "1"
-    },
-    "midm-k-3-0-pro": {
-      "aa_index": 11,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 774.0,
-        "automation_bench": 20.3,
-        "critpt_hard": 3.5,
-        "frontier_code": 2.2,
-        "gdp_pdf": 6.2,
-        "hle_diamond": 10.6,
-        "omniscience_accuracy": 18.13,
-        "omniscience_non_hallucination": 69.54,
-        "terminal_bench": 2.0,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 13.102500000000003,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 261.767873305418,
       "progress_index_version": "1"
     },
     "mimo-v2-6-flash": {
@@ -1672,33 +1291,6 @@
         "output_tokens_per_task": 146000
       },
       "progress_index": 318.483205661904,
-      "progress_index_version": "1"
-    },
-    "minicpm5-15b-a2-5b": {
-      "aa_index": 11,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 792.0,
-        "automation_bench": 28.1,
-        "critpt_hard": 1.5,
-        "frontier_code": 2.8,
-        "gdp_pdf": 4.4,
-        "hle_diamond": 8.2,
-        "omniscience_accuracy": 22.87,
-        "omniscience_non_hallucination": 67.42,
-        "terminal_bench": 0.0,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 13.474833333333333,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": null,
-        "input": 0.0,
-        "output": 0.0
-      },
-      "progress_index": 264.424429522279,
       "progress_index_version": "1"
     },
     "minimax-m3": {
@@ -1861,33 +1453,6 @@
         "task_cost_effort": "high"
       },
       "progress_index": 311.102288704697,
-      "progress_index_version": "1"
-    },
-    "mistral-large-4-preview": {
-      "aa_index": 25,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1392.0,
-        "automation_bench": 59.9,
-        "critpt_hard": 24.5,
-        "frontier_code": 13.6,
-        "gdp_pdf": 18.6,
-        "hle_diamond": 15.1,
-        "omniscience_accuracy": 23.93,
-        "omniscience_non_hallucination": 58.68,
-        "terminal_bench": 25.8,
-        "terminal_bench_science": 4.8
-      },
-      "frozen": true,
-      "frozen_personal": 29.371166666666667,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 90.0,
-        "input": 0.7,
-        "output": 2.1
-      },
-      "progress_index": 308.370089893637,
       "progress_index_version": "1"
     },
     "mistral-medium-3-5": {
@@ -2070,33 +1635,6 @@
       "progress_index": 324.275194118962,
       "progress_index_version": "1"
     },
-    "muse-spark-open": {
-      "aa_index": 25,
-      "aa_index_version": "5.0.2",
-      "effort_used": "xhigh",
-      "evaluations": {
-        "aa_briefcase": 1281.0,
-        "automation_bench": 49.7,
-        "critpt_hard": 29.5,
-        "frontier_code": 7.6,
-        "gdp_pdf": 18.6,
-        "hle_diamond": 26.3,
-        "omniscience_accuracy": 42.03,
-        "omniscience_non_hallucination": 72.0,
-        "terminal_bench": 8.1,
-        "terminal_bench_science": 1.9
-      },
-      "frozen": true,
-      "frozen_personal": 23.859499999999997,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 88.0,
-        "input": 1.25,
-        "output": 4.25
-      },
-      "progress_index": 308.053376437438,
-      "progress_index_version": "1"
-    },
     "muse-wonder": {
       "aa_index": 40,
       "effort_used": "max",
@@ -2140,50 +1678,6 @@
         "terminal_bench_science": 37.1
       },
       "progress_index": 341.727253129829,
-      "progress_index_version": "1"
-    },
-    "nanbeige4-3-33b": {
-      "aa_index": 20,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1162.0,
-        "automation_bench": 53.1,
-        "critpt_hard": 15.5,
-        "frontier_code": 10.7,
-        "gdp_pdf": 11.2,
-        "hle_diamond": 6.9,
-        "omniscience_accuracy": 11.67,
-        "omniscience_non_hallucination": 81.81,
-        "terminal_bench": 29.3,
-        "terminal_bench_science": 1.0
-      },
-      "frozen": true,
-      "frozen_personal": 28.586833333333335,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 299.164380592339,
-      "progress_index_version": "1"
-    },
-    "nanbeige4-3-3b": {
-      "aa_index": 15,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 893.0,
-        "automation_bench": 58.2,
-        "critpt_hard": 2.5,
-        "frontier_code": 3.9,
-        "gdp_pdf": 9.2,
-        "hle_diamond": 11.5,
-        "omniscience_accuracy": 19.1,
-        "omniscience_non_hallucination": 72.89,
-        "terminal_bench": 9.6,
-        "terminal_bench_science": 0.5
-      },
-      "frozen": true,
-      "frozen_personal": 20.269,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 281.059400994344,
       "progress_index_version": "1"
     },
     "nemotron-3-5-lightning": {
@@ -2239,55 +1733,6 @@
       "progress_index": 282.548750076565,
       "progress_index_version": "1"
     },
-    "nemotron-3-ultra-550b-a55b": {
-      "aa_index": 12,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 881.0,
-        "automation_bench": 3.0,
-        "critpt_hard": 15.0,
-        "frontier_code": 1.1,
-        "gdp_pdf": 5.0,
-        "hle_diamond": 8.5,
-        "omniscience_accuracy": 21.23,
-        "omniscience_non_hallucination": 77.4,
-        "terminal_bench": 0.5,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 11.8955,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 80.0,
-        "input": 0.55,
-        "output": 2.3
-      },
-      "progress_index": 270.652909152512,
-      "progress_index_version": "1"
-    },
-    "nex-n3-flash-preview": {
-      "aa_index": 30,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1437.0,
-        "automation_bench": 64.8,
-        "critpt_hard": 23.5,
-        "frontier_code": 22.5,
-        "gdp_pdf": 14.2,
-        "hle_diamond": 19.2,
-        "omniscience_accuracy": 52.4,
-        "omniscience_non_hallucination": 51.89,
-        "terminal_bench": 29.3,
-        "terminal_bench_science": 6.2
-      },
-      "frozen": true,
-      "frozen_personal": 34.60466666666667,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 315.348392801434,
-      "progress_index_version": "1"
-    },
     "north-mini-code": {
       "aa_index": 3,
       "effort_used": "headline",
@@ -2312,60 +1757,6 @@
         "output_tokens_per_task": 31200
       },
       "progress_index": 226.352754296294,
-      "progress_index_version": "1"
-    },
-    "quasar-1-2-358b": {
-      "aa_index": 23,
-      "aa_index_version": "5.0.2",
-      "effort_used": "max",
-      "evaluations": {
-        "aa_briefcase": 1313.0,
-        "automation_bench": 54.0,
-        "critpt_hard": 26.5,
-        "frontier_code": 14.0,
-        "gdp_pdf": 10.4,
-        "hle_diamond": 13.1,
-        "omniscience_accuracy": 23.7,
-        "omniscience_non_hallucination": 30.97,
-        "terminal_bench": 28.3,
-        "terminal_bench_science": 6.2
-      },
-      "frozen": true,
-      "frozen_personal": 26.061666666666664,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 95.0,
-        "input": 0.11,
-        "output": 0.33
-      },
-      "progress_index": 310.274521208991,
-      "progress_index_version": "1"
-    },
-    "qwen3-8-27b": {
-      "aa_index": 20,
-      "aa_index_version": "5.0.2",
-      "effort_used": "xhigh",
-      "evaluations": {
-        "aa_briefcase": 1391.0,
-        "automation_bench": 48.2,
-        "critpt_hard": 4.0,
-        "frontier_code": 14.9,
-        "gdp_pdf": 16.4,
-        "hle_diamond": 15.3,
-        "omniscience_accuracy": 17.3,
-        "omniscience_non_hallucination": 71.38,
-        "terminal_bench": 5.6,
-        "terminal_bench_science": 0.5
-      },
-      "frozen": true,
-      "frozen_personal": 24.798333333333332,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 80.0,
-        "input": 0.5,
-        "output": 3.0
-      },
-      "progress_index": 298.388776320454,
       "progress_index_version": "1"
     },
     "qwen3-8-flash-next": {
@@ -2501,28 +1892,6 @@
       "progress_index": 295.773338058177,
       "progress_index_version": "1"
     },
-    "reflection-beam-2-0-pre-rl-checkpoint": {
-      "aa_index": 31,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1594.0,
-        "automation_bench": 59.1,
-        "critpt_hard": 32.0,
-        "frontier_code": 19.2,
-        "gdp_pdf": 15.6,
-        "hle_diamond": 15.6,
-        "omniscience_accuracy": 34.07,
-        "omniscience_non_hallucination": 25.78,
-        "terminal_bench": 36.4,
-        "terminal_bench_science": 23.3
-      },
-      "frozen": true,
-      "frozen_personal": 31.8155,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "progress_index": 320.805587438392,
-      "progress_index_version": "1"
-    },
     "solar-mini-4-5": {
       "aa_index": 23,
       "effort_used": "headline",
@@ -2547,33 +1916,6 @@
         "output_tokens_per_task": 226000
       },
       "progress_index": 305.359117837296,
-      "progress_index_version": "1"
-    },
-    "solar-pro-4": {
-      "aa_index": 14,
-      "aa_index_version": "5.0.2",
-      "effort_used": "headline",
-      "evaluations": {
-        "aa_briefcase": 1093.0,
-        "automation_bench": 13.6,
-        "critpt_hard": 18.0,
-        "frontier_code": 4.1,
-        "gdp_pdf": 7.0,
-        "hle_diamond": 4.7,
-        "omniscience_accuracy": 18.43,
-        "omniscience_non_hallucination": 79.08,
-        "terminal_bench": 0.0,
-        "terminal_bench_science": 0.0
-      },
-      "frozen": true,
-      "frozen_personal": 14.874166666666666,
-      "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
-      "pricing": {
-        "cache_discount": 80.0,
-        "input": 0.3,
-        "output": 1.2
-      },
-      "progress_index": 277.746771940185,
       "progress_index_version": "1"
     },
     "step-5": {

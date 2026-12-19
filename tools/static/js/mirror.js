@@ -51,9 +51,9 @@
   // на случай старого слепка.
   const SORT_DEFAULTS = META.sort_defaults || {
     rank: "asc", name: "asc",
-    personal: "desc", coding: "desc", knowledge: "desc", general: "desc", progress: "desc", price: "asc", taskprice: "asc",
+    personal: "desc", coding: "desc", knowledge: "desc", general: "desc", price: "asc", taskprice: "asc",
   };
-  const EXT_KEYS = META.ext_keys || { personal: "p", coding: "c", knowledge: "k", general: "g", progress: "pg", price: "pr", taskprice: "tp" };
+  const EXT_KEYS = META.ext_keys || { personal: "p", coding: "c", knowledge: "k", general: "g", price: "pr", taskprice: "tp" };
 
   function pad2(value) {
     return String(value).padStart(2, "0");
@@ -497,13 +497,6 @@
           const rb = ranks.get(b);
           if (ra === undefined || rb === undefined) {
             if (ra !== rb) return ra === undefined ? 1 : -1;
-            const pa = sortValue(a, "progress");
-            const pb = sortValue(b, "progress");
-            if (pa !== pb) {
-              if (pa === null || pa === undefined) return 1;
-              if (pb === null || pb === undefined) return -1;
-              return pb - pa;
-            }
             const na = modelName(a).toLowerCase();
             const nb = modelName(b).toLowerCase();
             return na < nb ? -1 : na > nb ? 1 : 0;

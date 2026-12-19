@@ -243,7 +243,7 @@ def build_models_island(index_data: dict, island_id: str) -> str:
     """JSON-остров состава реестра для клиентского слоя зеркала.
 
     Компактные ключи: n — имя, x — внешний рейтинг
-    объектом {p: personal, c: coding, k: knowledge, g: general, pg: progress,
+    объектом {p: personal, c: coding, k: knowledge, g: general,
     pr: price, tp: task_price,
     f: frozen 1/0, fx: зафиксированная оценка 1/0, df: показ «≈» по эре 1/0,
     b: briefcase вне шкалы 1/0, l: last_seen_at, v: версия записи AA} (null — нет данных AA,
@@ -262,7 +262,6 @@ def build_models_island(index_data: dict, island_id: str) -> str:
                 "c": ext_cats.get("coding"),
                 "k": ext_cats.get("knowledge"),
                 "g": ext_cats.get("general"),
-                "pg": ext.get("progress_index"),
                 "pr": ext.get("price"),
                 "tp": ext.get("task_price"),
                 "f": 1 if ext.get("frozen") else 0,
@@ -283,7 +282,7 @@ def build_meta_island(index_data: dict, island_id: str) -> str:
     payload = external_rating.section_meta(external)
     payload["sort_defaults"] = dict(server.RATING_SORT_DEFAULTS)
     payload["ext_keys"] = dict(
-        zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g", "pg", "pr", "tp"))
+        zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g", "pr", "tp"), strict=True)
     )
     return _island_script(island_id, payload)
 

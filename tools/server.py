@@ -394,18 +394,30 @@ def board_page_items(current: int, total: int) -> list:
 def board_page_url(page: int) -> str:
     """Ссылка страницы доски с сохранением остальных параметров;
     страница 1 параметр не несёт."""
+    sort_invalid = _raw_sort_invalid()
     base = {
         key: value for key, value in request.args.items()
         if key != "page" and value
+        and not (key in ("sort", "dir") and sort_invalid)
     }
     if page > 1:
         base["page"] = page
     return url_for("leaderboard", **base)
 
 
+def _normalized_sort_key(args) -> str:
+    """Нормализованный сырой ключ сортировки из аргументов запроса."""
+    return (args.get("sort") or "").strip().lower()
+
+
+def _raw_sort_invalid() -> bool:
+    """Сырой ?sort= из адреса не входит в RATING_SORT_KEYS (в т.ч. снят)."""
+    return _normalized_sort_key(request.args) not in RATING_SORT_KEYS
+
+
 def parse_rating_sort(args) -> tuple[str, str]:
     """Разбирает `sort`/`dir` рейтинга; невалидные — как без сортировки."""
-    sort = (args.get("sort") or "").strip().lower()
+    sort = _normalized_sort_key(args)
     if sort not in RATING_SORT_KEYS:
         # По умолчанию активна сортировка по итоговому баллу (U9 ревью).
         return "personal", RATING_SORT_DEFAULTS["personal"]
@@ -451,7 +463,6 @@ def _rating_sort_value(m: dict, sort: str):
         field = {
             "personal": "personal",
             "price": "price",
-            "progress": "progress_index",
             "taskprice": "task_price",
         }.get(sort)
         if field is not None:
@@ -554,7 +565,6 @@ def rating_selection(index_data: dict, query: str) -> dict:
         r["ext_display_fixed"] = bool(
             ext.get("display_fixed") or ext.get("personal_fixed")
         )
-        r["ext_progress"] = ext.get("progress_index")
         r["ext_briefcase_out_of_range"] = bool(ext.get("briefcase_out_of_range"))
         r["is_new"] = _is_new_model(
             r.get("added", ""), ext_section.get("fetched_at")
@@ -578,7 +588,7 @@ def rating_selection(index_data: dict, query: str) -> dict:
         if (m.get("external") or {}).get("aa_index_version") == section_version
     ]
     medals = {m["id"]: place for place, m in enumerate(eligible[:3], start=1)}
-    progress_only.sort(key=lambda m: (-(m["ext_progress"] or 0), m.get("id", "")))
+    progress_only.sort(key=lambda m: (_rating_sort_value(m, "name"), m.get("id", "")))
     pool = rated + progress_only
 
     # Живой поиск главной: сервер отдаёт весь пул, клиент
@@ -1279,7 +1289,11 @@ def rating_sort_context(state: dict | None = None) -> dict:
 
 def rating_export_urls() -> dict:
     """Ссылки экспорта рейтинга с текущими параметрами страницы."""
-    base = {key: value for key, value in request.args.items() if value}
+    sort_invalid = _raw_sort_invalid()
+    base = {
+        key: value for key, value in request.args.items()
+        if value and not (key in ("sort", "dir") and sort_invalid)
+    }
     return {
         "csv": url_for("export_rating_csv", **base),
         "json": url_for("export_rating_json", **base),
@@ -1349,9 +1363,7 @@ def _about_block_html() -> str:
     <p>{PRICE_SHORT}
     Это list price за токены у провайдера по умолчанию со страницы AA;
     у open-weights моделей цена другого провайдера может отличаться.</p>
-    <p>Колонка Progress — Progress Index v1: сквозная шкала Artificial Analysis
-    для сравнения моделей разных лет, включая ушедшие и никогда не полные
-    в текущем наборе. Балл со знаком «≈» измерен в другой версии AA —
+    <p>Балл со знаком «≈» измерен в другой версии AA —
     сравнивать его с текущими моделями можно лишь приблизительно.</p>
     <p><a href="/methodology">Подробная методика итогового балла</a> — категории простым языком и каждый бенчмарк подробно.</p>
   </div>
@@ -1514,7 +1526,6 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
               <option value="coding:desc"{% if sort == 'coding' %} selected{% endif %}>Программирование</option>
               <option value="knowledge:desc"{% if sort == 'knowledge' %} selected{% endif %}>Деловые задачи</option>
               <option value="general:desc"{% if sort == 'general' %} selected{% endif %}>Знания и точность</option>
-              <option value="progress:desc"{% if sort == 'progress' %} selected{% endif %}>Progress Index v1</option>
               <option value="price:asc"{% if sort == 'price' %} selected{% endif %}>$/1M</option>
               <option value="taskprice:asc"{% if sort == 'taskprice' %} selected{% endif %}>Цена за задачу AA</option>
             </select>
@@ -1531,7 +1542,6 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <th scope="col" data-sort-col="coding"{% if sort == 'coding' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('coding') }}" title="Сортировать по категории «Программирование»">Программирование{% if sort == 'coding' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="knowledge"{% if sort == 'knowledge' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('knowledge') }}" title="Сортировать по категории «Деловые задачи»">Деловые задачи{% if sort == 'knowledge' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="general"{% if sort == 'general' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('general') }}" title="Сортировать по категории «Знания и точность»">Знания и точность{% if sort == 'general' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
-                <th scope="col" data-sort-col="progress"{% if sort == 'progress' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('progress') }}" title="Сортировать по Progress Index v1 — сквозной шкале AA для сравнения моделей разных лет">Progress{% if sort == 'progress' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="price"{% if sort == 'price' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %} data-col="price1m"><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('price') }}" title="Сортировать по blended-цене за 1M токенов (кэш/вход/выход 7:2:1)">$/1M{% if sort == 'price' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" data-sort-col="taskprice"{% if sort == 'taskprice' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %} data-col="pricetask"><a class="sort-link"{% if not read_only() %} data-live-link{% endif %} href="{{ sort_url('taskprice') }}" title="Сортировать по стоимости задачи Intelligence Index у AA">$/task AA{% if sort == 'taskprice' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
                 <th scope="col" class="row-actions-col"><span class="visually-hidden">Действия строки</span></th>
@@ -1539,7 +1549,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
             </thead>
             <tbody>
               {% for m in models_pool %}
-              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals else '' }}{% if m.ext_frozen %} frozen-row{% endif %}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-progress="{{ m.ext_progress if m.ext_progress is not none else '' }}" data-price="{{ m.ext_price if m.ext_price is not none else '' }}" data-task-price="{{ m.ext_task_price if m.ext_task_price is not none else '' }}" data-frozen="{{ '1' if m.ext_frozen else '0' }}"{% if not read_only() %}{% if not m.matches_query or not m.in_page %} hidden{% endif %}{% endif %}>
+              <tr class="{{ ('top-%d' % medals[m.id]) if m.id in medals else '' }}{% if m.ext_frozen %} frozen-row{% endif %}" data-model-id="{{ m.id }}" data-search="{{ m.search_text }}" data-rank="{{ m.rank if m.rank is not none else '' }}" data-personal="{{ m.ext_personal if m.ext_personal is not none else '' }}" data-coding="{{ m.ext_coding if m.ext_coding is not none else '' }}" data-knowledge="{{ m.ext_knowledge if m.ext_knowledge is not none else '' }}" data-general="{{ m.ext_general if m.ext_general is not none else '' }}" data-price="{{ m.ext_price if m.ext_price is not none else '' }}" data-task-price="{{ m.ext_task_price if m.ext_task_price is not none else '' }}" data-frozen="{{ '1' if m.ext_frozen else '0' }}"{% if not read_only() %}{% if not m.matches_query or not m.in_page %} hidden{% endif %}{% endif %}>
                 <td class="rank"><span class="rank-num">{{ ('%02d' % m.rank) if m.rank is not none else '—' }}</span></td>
                 <td class="model-cell">
                   <div class="model-head">
@@ -1554,7 +1564,6 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Код</span>{{ format_external_score(m.ext_coding) }}<span class="compare-gap" data-gap="coding"></span>{{ score_bar(m.ext_coding, 'var(--coding)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Дела</span>{{ format_external_score(m.ext_knowledge) }}<span class="compare-gap" data-gap="knowledge"></span>{{ score_bar(m.ext_knowledge, 'var(--knowledge)', none) }}</td>
                 <td class="num-cell"><span class="num-label" aria-hidden="true">Знания</span>{{ format_external_score(m.ext_general) }}<span class="compare-gap" data-gap="general"></span>{{ score_bar(m.ext_general, 'var(--general)', none) }}</td>
-                <td class="num-cell"><span class="num-label" aria-hidden="true">Progress</span>{{ format_progress(m.ext_progress) }}</td>
                 <td class="num-cell" data-col="price1m"><span class="num-label" aria-hidden="true">$/1M</span>{{ format_price(m.ext_price) }}</td>
                 <td class="num-cell" data-col="pricetask"><span class="num-label" aria-hidden="true">$/task AA</span>{{ format_price(m.ext_task_price) }}</td>
                 <td class="row-actions">
@@ -1697,20 +1706,11 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   с зафиксированной оценкой своей версии. Дата снимка в шапке доски
   показывает свежесть данных; при остановленной синхронизации на доске
   появляется красное предупреждение.</p>
-  <h3>Progress Index: сравнение через годы</h3>
-  <p>Progress Index v1 — отдельная шкала Artificial Analysis (IRT-оценка
-  общей способности по текущим и retired бенчмаркам, якоря: o3-mini high = 220,
-  GPT-5.5 xhigh = 320). Она нужна ровно там, где итоговый балл бессилен:
-  сравнить модель прошлых лет с текущей, включая модели без полного набора
-  подоценок сегодняшней корзины — они показываются на доске строкой только
-  с Progress. На шкалу Progress наши веса не влияют: это официальный
-  сквозной индекс AA, а не AA Coding Index.</p>
   <h3>Почему в рейтинге не все модели AA</h3>
   <p>В итоговый балл попадают только модели с полным набором подоценок текущего
   набора бенчмарков: без какой-либо оценки итоговый балл посчитать нельзя.
   Сейчас таких моделей {{ rated_count }}. Остальные подтянутся автоматически,
-  когда AA добавит недостающие оценки, — синхронизация идёт каждую неделю;
-  до этого они могут показываться только с Progress Index.</p>
+  когда AA добавит недостающие оценки.
 
   <p class="hint">Снимок AA{% if snapshot_date_label %} от <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% endif %} · {{ index_name }} v{{ aa_index_version }}</p>
 </div>

@@ -1232,7 +1232,7 @@ def test_external_digest_crlf_canonical():
 
 
 def test_blended_price():
-    assert EXTERNAL_SORT_KEYS == ("personal", "coding", "knowledge", "general", "progress", "price", "taskprice")
+    assert EXTERNAL_SORT_KEYS == ("personal", "coding", "knowledge", "general", "price", "taskprice")
     assert PRICE_BLEND_VERSION == "7:2:1"
     # Sonnet-фикстура: вход $2, выход $10, кэш −95% → кэш $0.10, blended 1.47
     sonnet = blended_price({"input": 2.0, "output": 10.0, "cache_discount": 95})
