@@ -4,9 +4,6 @@
 # обновить name со страницы AA и добавить новые модели.
 
 models:
-  - id: a-x-k2
-    name: A.X-K2
-    added: 2026-12-13
   - id: amazon-ergo
     name: Amazon Ergo
     added: 2026-12-13
@@ -46,9 +43,6 @@ models:
   - id: ernie-5-5-flash
     name: ERNIE 5.5 Flash Preview
     added: 2026-12-13
-  - id: gemini-3-1-flash-lite
-    name: Gemini 3.1 Flash-Lite
-    added: 2026-12-13
   - id: gemini-4-argon
     name: Gemini 4 Argon
     added: 2026-10-15
@@ -64,12 +58,6 @@ models:
   - id: gemini-helium
     name: Gemini Helium
     added: 2026-12-18
-  - id: gemma-4-26b-a4b
-    name: Gemma 4 26B A4B
-    added: 2026-12-13
-  - id: gemma-4-31b
-    name: Gemma 4 31B
-    added: 2026-12-13
   - id: glm-5-3
     name: GLM-5.3
     added: 2026-12-13
@@ -115,23 +103,11 @@ models:
   - id: grok-4-7
     name: Grok 4.7
     added: 2026-09-22
-  - id: inkling
-    name: Inkling
-    added: 2026-12-13
   - id: inkling-2-mini
     name: Inkling 2 Mini
     added: 2026-12-13
   - id: inkling-2-small
     name: Inkling 2 Small
-    added: 2026-12-13
-  - id: inkling-small
-    name: Inkling Small
-    added: 2026-12-13
-  - id: k-exaone-2-0
-    name: K-EXAONE 2.0
-    added: 2026-12-13
-  - id: k2-horizon-3-7b
-    name: K2 Horizon 3.7B
     added: 2026-12-13
   - id: kimi-k3
     name: Kimi K3
@@ -169,12 +145,6 @@ models:
   - id: mistral-large-4
     name: Mistral Large 4
     added: 2026-12-13
-  - id: mistral-medium-3-5
-    name: Mistral Medium 3.5
-    added: 2026-12-13
-  - id: mistral-small-4
-    name: Mistral Small 4
-    added: 2026-12-13
   - id: muse-ember
     name: Muse Ember
     added: 2026-12-13
@@ -195,9 +165,6 @@ models:
     added: 2026-12-13
   - id: muse-wonder-full
     name: Muse Wonder Full
-    added: 2026-12-13
-  - id: nemotron-3-5-lightning
-    name: Nemotron 3.5 Lightning
     added: 2026-12-13
   - id: nemotron-3-5-super-vl
     name: Nemotron 3.5 Super VL
