@@ -1,6 +1,6 @@
 {
   "aa_index_version": "5.1",
-  "fetched_at": "2026-12-19T02:42:01.019007+00:00",
+  "fetched_at": "2026-12-19T11:00:43.503664+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -1359,8 +1359,8 @@
         "terminal_bench": 34.8,
         "terminal_bench_science": 18.1
       },
-      "progress_index": null,
-      "progress_index_version": null
+      "progress_index": 323.557461502374,
+      "progress_index_version": "1"
     },
     "muse-spark-1-3": {
       "aa_index": 37,

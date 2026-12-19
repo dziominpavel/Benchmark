@@ -1,6 +1,14 @@
 {
+  "a-x-k2": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "agnes-2-5-pro-beta": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "agnes-2-5-pro-theta": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "apertus-70b-instruct": {
@@ -9,6 +17,10 @@
   },
   "apertus-8b-instruct": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "apodex-1-1": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "apriel-v1-5-15b-thinker": {
@@ -395,6 +407,10 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "gemini-3-1-flash-lite": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "gemini-3-1-pro-preview": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
@@ -403,12 +419,20 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "gemini-3-5-flash-lite": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "gemini-3-6-flash": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
   "gemini-3-7-flash": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemini-3-8-flash": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "gemini-3-deep-think": {
@@ -457,6 +481,14 @@
   },
   "gemma-4-12b": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "gemma-4-26b-a4b": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
+  "gemma-4-31b": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "gemma-4-e2b": {
@@ -811,8 +843,16 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "inkling": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "inkling-interaction": {
     "checked_at": "2026-12-18",
+    "verdict": "incomplete"
+  },
+  "inkling-small": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "intellect-3": {
@@ -847,8 +887,16 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "joyai-vl": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "jt-35b-flash": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "jt-4-1-flash-236b-a21b": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "jt-4-1-flash-236b-a21b-0709": {
@@ -863,8 +911,32 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "k-exaone-2-0": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "k2-horizon-0-9b": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "k2-horizon-3-7b": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
+  "k2-horizon-32b": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
+  "k2-horizon-375b-a23b": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
+  "k2-horizon-7b": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
+  "k2-horizon-mova-36b-a4b": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "k2-think-v2": {
@@ -951,6 +1023,10 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "lfm3-1-7b": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "lfm3-vl-2b": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
@@ -985,6 +1061,10 @@
   },
   "ling-3-1-flash-1001": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "ling-3-2-air": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "ling-flash-2-0": {
@@ -1131,6 +1211,10 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "midm-k-3-0-pro": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "mimo-v2-0206": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
@@ -1161,6 +1245,10 @@
   },
   "minicpm-v-4-6-1-3b": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "minicpm5-15b-a2-5b": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "minicpm5-1b": {
@@ -1231,6 +1319,10 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "mistral-large-4-preview": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "mistral-medium": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
@@ -1241,6 +1333,10 @@
   },
   "mistral-medium-3-1": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mistral-medium-3-5": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "mistral-saba": {
@@ -1265,6 +1361,10 @@
   },
   "mistral-small-3-2": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "mistral-small-4": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "mixtral-8x7b-instruct": {
@@ -1303,8 +1403,20 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "muse-spark-open": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "nanbeige4-1-3b": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nanbeige4-3-33b": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
+  "nanbeige4-3-3b": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "nemotron-3-5-bolt-74b-a9b": {
@@ -1319,8 +1431,16 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "nemotron-3-5-lightning": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "nemotron-3-nano-omni-30b-a3b": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nemotron-3-ultra-550b-a55b": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "nemotron-cascade-2-30b-a3b": {
@@ -1329,6 +1449,10 @@
   },
   "nex-n2-pro": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "nex-n3-flash-preview": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "nova-2-0-lite": {
@@ -1465,6 +1589,10 @@
   },
   "pixtral-large-2411": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "quasar-1-2-358b": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "quasar-438b": {
@@ -1615,6 +1743,10 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "qwen3-8-27b": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "qwen3-8-max-0803": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
@@ -1715,6 +1847,10 @@
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
   },
+  "reflection-beam-2-0-pre-rl-checkpoint": {
+    "checked_at": "2026-12-19",
+    "verdict": "incomplete"
+  },
   "reka-flash": {
     "checked_at": "2026-12-13",
     "verdict": "incomplete"
@@ -1777,6 +1913,10 @@
   },
   "solar-pro-3": {
     "checked_at": "2026-12-13",
+    "verdict": "incomplete"
+  },
+  "solar-pro-4": {
+    "checked_at": "2026-12-19",
     "verdict": "incomplete"
   },
   "sonar": {
