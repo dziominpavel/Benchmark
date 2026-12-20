@@ -1,6 +1,6 @@
 {
   "aa_index_version": "5.1",
-  "fetched_at": "2026-12-20T15:55:15.373313+00:00",
+  "fetched_at": "2026-12-20T20:46:21.041403+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -1159,7 +1159,7 @@
       "aa_index": 43,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1625.0,
+        "aa_briefcase": 1623.0,
         "automation_bench": 71.4,
         "frontier_code": 32.9,
         "frontier_physics": 4.6,

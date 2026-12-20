@@ -754,195 +754,243 @@
     "verdict": "incomplete"
   },
   "gpt-5-4-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-5-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-5-5-instant-05-26": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-5-5-instant-06-26": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-5-5-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-5-6-sol": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-5-chatgpt": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-5-codex": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-5-mini": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-5-nano": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-6-sol-daybreak-blue": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-oss-120b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "gpt-oss-20b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-3-3-8b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-0-350m": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-0-h-350m": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-0-h-nano-1b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-0-h-small": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-0-micro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-0-nano-1b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-1-30b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-1-3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-1-8b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-2-30b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-2-3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "granite-4-2-8b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-2-1212": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-3-mini-reasoning": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-3-reasoning": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-4": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-4-1-fast": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-4-20": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-4-20-0309": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-4-3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-4-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-4-fast": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-beta": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-build-0-1-0616": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "grok-code-fast-1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "hermes-3-llama-3-1-70b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "hermes-4-llama-3-1-405b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "hermes-4-llama-3-1-70b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "hy3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "hy3-preview": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "hyperclova-x-seed-think-32b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "hypernova-60b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "inkling-interaction": {
@@ -950,11 +998,13 @@
     "verdict": "incomplete"
   },
   "intellect-3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "jamba-1-5-large": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "jamba-1-5-mini": {
