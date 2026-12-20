@@ -324,7 +324,7 @@ def test_parse_model_page_and_snapshot_validation():
         "Claude Fable 5.2 scores 65 (max), 62 (xhigh). "
         "Artificial Analysis has evaluated Claude Fable 5.2 (Max, Default Fallback) "
         "on the following benchmarks. "
-        "AA-Briefcase v1.1 (1779) AutomationBench-AA (76.4%) GDP.pdf v1.1 (43.6%) "
+        "AA-Briefcase v1.1 (1779) AutomationBench-AA v1.5 (76.4%) GDP.pdf v1.1 (43.6%) "
         "FrontierCode-AA 2.0 (48.8%) Terminal-Bench 4.1 (61.6%) "
         "Terminal-Bench-Science 0.1 (73.3%) FrontierPhysics (32.9%) "
         "AA-Omniscience v1.1 Accuracy (79.13%) "
@@ -351,6 +351,7 @@ def test_parse_model_page_and_snapshot_validation():
     # Прежняя корзина 5.0.2 по-прежнему разбирается своим форматом.
     legacy_text = (
         text.replace("v5.1", "v5.0.2")
+        .replace("AutomationBench-AA v1.5 (76.4%)", "AutomationBench-AA (76.4%)")
         .replace("GDP.pdf v1.1 (43.6%)", "GDP.pdf (24.2%)")
         .replace("FrontierPhysics (32.9%)", "CritPt v2 (Hard Subset) (76.5%)")
     )
@@ -428,7 +429,7 @@ def test_clipping_warning_sync():
         "Artificial Analysis Intelligence Index v5.1 includes 9 evaluations. "
         "Model X scores 100 (max). Artificial Analysis has evaluated Model X "
         "(Max, Default Fallback) on the following benchmarks. "
-        "AA-Briefcase v1.1 (1500) AutomationBench-AA (0%) GDP.pdf v1.1 (0%) "
+        "AA-Briefcase v1.1 (1500) AutomationBench-AA v1.5 (0%) GDP.pdf v1.1 (0%) "
         "FrontierCode-AA 2.0 (0%) Terminal-Bench 4.1 (0%) "
         "Terminal-Bench-Science 0.1 (0%) FrontierPhysics (0%) "
         "AA-Omniscience v1.1 Accuracy (0%) "
@@ -470,7 +471,7 @@ def _page_for_score(score: int) -> str:
         f"Model scores {score} (max). Artificial Analysis has evaluated Model "
         "(Max, Default Fallback) on the following benchmarks. "
         f"AA-Briefcase v1.1 ({int(e['aa_briefcase'])}) "
-        f"AutomationBench-AA ({e['automation_bench']}%) GDP.pdf v1.1 ({e['gdp_pdf']}%) "
+        f"AutomationBench-AA v1.5 ({e['automation_bench']}%) GDP.pdf v1.1 ({e['gdp_pdf']}%) "
         f"FrontierCode-AA 2.0 ({e['frontier_code']}%) "
         f"Terminal-Bench 4.1 ({e['terminal_bench']}%) "
         f"Terminal-Bench-Science 0.1 ({e['terminal_bench_science']}%) "
@@ -1333,7 +1334,7 @@ def test_pricing_parse_canary_freeze():
         "Claude Fable 5.2 scores 65 (max), 62 (xhigh). "
         "Artificial Analysis has evaluated Claude Fable 5.2 (Max, Default Fallback) "
         "on the following benchmarks. "
-        "AA-Briefcase v1.1 (1779) AutomationBench-AA (76.4%) GDP.pdf v1.1 (43.6%) "
+        "AA-Briefcase v1.1 (1779) AutomationBench-AA v1.5 (76.4%) GDP.pdf v1.1 (43.6%) "
         "FrontierCode-AA 2.0 (48.8%) Terminal-Bench 4.1 (61.6%) "
         "Terminal-Bench-Science 0.1 (73.3%) FrontierPhysics (32.9%) "
         "AA-Omniscience v1.1 Accuracy (79.13%) "
@@ -1647,6 +1648,7 @@ def test_sync_discovery_lifecycle():
     page65 = _page_for_score(65)
     legacy_page = (
         page65.replace("v5.1", "v5.0.2")
+        .replace("AutomationBench-AA v1.5", "AutomationBench-AA")
         .replace("GDP.pdf v1.1", "GDP.pdf")
         .replace("FrontierPhysics (", "CritPt v2 (Hard Subset) (")
     )

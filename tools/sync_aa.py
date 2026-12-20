@@ -121,12 +121,16 @@ assert set(PATTERNS) == set(EVALUATION_KEYS), (
 # свой набор паттернов ровно по ключам корзины (реестр external_rating).
 PATTERNS_BY_VERSION = {EXPECTED_AA_INDEX_VERSION: PATTERNS}
 
-# Паттерны корзины 5.1: те же якоря, что у 5.0.2, кроме GDP.pdf (v1.1 в имени)
-# и FrontierPhysics вместо CritPt v2. AutomationBench-AA живые страницы
-# отдают без номера версии — якорь остаётся прежним.
+# Паттерны корзины 5.1: те же якоря, что у 5.0.2, кроме GDP.pdf (v1.1 в имени),
+# AutomationBench-AA (v1.5 в имени) и FrontierPhysics вместо CritPt v2.
+# 2026-12-20 живые страницы начали отдавать AutomationBench-AA v1.5 (...):
+# без якоря версии падал разбор всех моделей.
 PATTERNS_V5_1 = {
     key: pattern for key, pattern in PATTERNS.items() if key != "critpt_hard"
 }
+PATTERNS_V5_1["automation_bench"] = (
+    r"AutomationBench-AA v1\.5 \(([\d.]+)%(?:,[^)]*)?\)"
+)
 PATTERNS_V5_1["gdp_pdf"] = r"GDP\.pdf v1\.1 \(([\d.]+)%(?:,[^)]*)?\)"
 PATTERNS_V5_1["frontier_physics"] = r"FrontierPhysics \(([\d.]+)%(?:,[^)]*)?\)"
 PATTERNS_BY_VERSION = {"5.0.2": PATTERNS, "5.1": PATTERNS_V5_1}
