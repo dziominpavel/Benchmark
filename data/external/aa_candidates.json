@@ -1,202 +1,252 @@
 {
   "agnes-2-5-pro-beta": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "apertus-70b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "apertus-8b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "apriel-v1-5-15b-thinker": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "apriel-v1-6-15b-thinker": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "arctic-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "astra-for-law-6-2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "celeris-1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-21": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-3-5-haiku": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-3-7-sonnet": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-3-haiku": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-3-opus": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-3-sonnet": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-35-sonnet": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-35-sonnet-june-24": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-4-1-opus": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-4-opus": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-4-sonnet": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-fable-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-instant": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-opus-4-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-opus-4-6": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-opus-4-7": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-opus-4-8": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "claude-sonnet-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "cogito-v2-1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "command-a": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "command-r-03-2024": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "command-r-plus-04-2024": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "dbrx": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deephermes-3-llama-3-1-8b-preview": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deephermes-3-mistral-24b-preview": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-coder-v2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-coder-v2-lite": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-llm-67b-chat": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-r1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-r1-0120": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-r1-distill-llama-70b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-r1-distill-llama-8b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-r1-distill-qwen-1-5b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-r1-distill-qwen-14b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-r1-distill-qwen-32b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-r1-qwen3-8b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-v2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-v2-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-v2-5-sep-2024": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-v3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-v3-0324": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
   "deepseek-v3-1": {
