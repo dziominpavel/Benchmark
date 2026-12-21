@@ -803,6 +803,11 @@
     "checked_at": "2026-12-20",
     "verdict": "incomplete"
   },
+  "gpt-6-3-astra-default-system-prompt": {
+    "attempts": 1,
+    "checked_at": "2026-12-21",
+    "verdict": "incomplete"
+  },
   "gpt-6-sol-daybreak-blue": {
     "attempts": 1,
     "checked_at": "2026-12-20",
@@ -1508,187 +1513,233 @@
     "verdict": "incomplete"
   },
   "mistral-large-3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-medium": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-medium-3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-medium-3-1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-saba": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-small": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-small-2402": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-small-3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-small-3-1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-small-3-2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mixtral-8x7b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "molmo-7b-d": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "molmo2-8b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "motif-0714": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "motif-2-12-7b-reasoning": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "motif-3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "muse-spark": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "muse-spark-1-1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "muse-spark-1-2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nanbeige4-1-3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nemotron-3-5-bolt-74b-a9b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nemotron-3-5-bolt-e4b-4gb": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nemotron-3-5-bolt-e4b-q4km": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nemotron-3-nano-omni-30b-a3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nemotron-cascade-2-30b-a3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nex-n2-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nova-2-0-lite": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nova-2-0-omni": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nova-2-0-pro-preview": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nova-lite": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nova-micro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nova-premier": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nova-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nvidia-nemotron-3-nano-30b-a3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nvidia-nemotron-3-nano-4b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nvidia-nemotron-3-super-120b-a12b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nvidia-nemotron-nano-12b-v2-vl": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "nvidia-nemotron-nano-9b-v2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "o1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "o1-mini": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "o1-preview": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "o1-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "o3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "o3-mini": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "o3-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "o4-mini": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "olmo-2-32b": {

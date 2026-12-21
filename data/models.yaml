@@ -25,9 +25,15 @@ models:
   - id: claude-opus-5-5
     name: Claude Opus 5.5
     added: 2026-12-13
+  - id: claude-opus-5-6
+    name: Claude Opus 5.6
+    added: 2026-12-21
   - id: claude-sonnet-5-5
     name: Claude Sonnet 5.5
     added: 2026-10-06
+  - id: claude-sonnet-5-6
+    name: Claude Sonnet 5.6
+    added: 2026-12-21
   - id: command-a-plus
     name: Command A+
     added: 2026-12-13
@@ -196,6 +202,9 @@ models:
   - id: step-5-preview
     name: Step 5 Preview
     added: 2026-12-13
+  - id: subq-savant-1-5
+    name: SubQ Savant 1.5
+    added: 2026-12-21
   - id: tencent-hy4
     name: Tencent Hy4
     added: 2026-12-13

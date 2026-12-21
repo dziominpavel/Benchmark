@@ -1,7 +1,7 @@
 {
   "version": 3,
   "updated": "2026-12-21",
-  "external_digest": "931f6b046d51b40c2bd2e59352c6d35373a03d4457ee2a8464c0a144f61912db",
+  "external_digest": "8d382d9d7d434d811abde51c84e564410a23034f032b21afcfff1b514f0bd003",
   "models": {
     "amazon-ergo": {
       "name": "Amazon Ergo",
@@ -31,9 +31,17 @@
       "name": "Claude Opus 5.5",
       "added": "2026-12-13"
     },
+    "claude-opus-5-6": {
+      "name": "Claude Opus 5.6",
+      "added": "2026-12-21"
+    },
     "claude-sonnet-5-5": {
       "name": "Claude Sonnet 5.5",
       "added": "2026-10-06"
+    },
+    "claude-sonnet-5-6": {
+      "name": "Claude Sonnet 5.6",
+      "added": "2026-12-21"
     },
     "command-a-plus": {
       "name": "Command A+",
@@ -259,6 +267,10 @@
       "name": "Step 5 Preview",
       "added": "2026-12-13"
     },
+    "subq-savant-1-5": {
+      "name": "SubQ Savant 1.5",
+      "added": "2026-12-21"
+    },
     "tencent-hy4": {
       "name": "Tencent Hy4",
       "added": "2026-12-13"
@@ -272,7 +284,7 @@
     "weights_fingerprint": "f56af18955719c83456bfd51ab26876bdd3259877f7502ab9e525bd73fd67fbb",
     "aa_index_version": "5.1",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-21T13:34:03.572621+00:00",
+    "fetched_at": "2026-12-21T23:50:23.403337+00:00",
     "models": {
       "amazon-ergo": {
         "personal": 45.57933333333333,
@@ -492,6 +504,39 @@
         "last_seen_at": null,
         "aa_index_version": "5.1"
       },
+      "claude-opus-5-6": {
+        "personal": 64.29533333333333,
+        "categories": {
+          "coding": 59.82,
+          "knowledge": 70.75333333333332,
+          "general": 71.43333333333334
+        },
+        "aa_index": 65,
+        "effort_used": "max",
+        "briefcase_norm": 64.08333333333331,
+        "briefcase_out_of_range": false,
+        "price": 2.9400000000000004,
+        "task_price": 11.56,
+        "task_input_tokens": 24100000,
+        "task_output_tokens": 199000,
+        "task_cost_effort": "max",
+        "pricing": {
+          "input": 4.0,
+          "output": 20.0,
+          "cache_discount": 95.0,
+          "cost_per_task": 11.56,
+          "input_tokens_per_task": 24100000,
+          "output_tokens_per_task": 199000,
+          "task_cost_effort": "max"
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": null,
+        "progress_index_version": null,
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
+      },
       "claude-sonnet-5-5": {
         "personal": 54.69616666666667,
         "categories": {
@@ -522,6 +567,39 @@
         "display_fixed": false,
         "progress_index": 351.050356371262,
         "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
+      },
+      "claude-sonnet-5-6": {
+        "personal": 59.11333333333333,
+        "categories": {
+          "coding": 54.38,
+          "knowledge": 65.46933333333334,
+          "general": 67.45333333333333
+        },
+        "aa_index": 59,
+        "effort_used": "max",
+        "briefcase_norm": 60.67333333333333,
+        "briefcase_out_of_range": false,
+        "price": 1.4700000000000002,
+        "task_price": 7.89,
+        "task_input_tokens": 37200000,
+        "task_output_tokens": 221000,
+        "task_cost_effort": "max",
+        "pricing": {
+          "input": 2.0,
+          "output": 10.0,
+          "cache_discount": 95.0,
+          "cost_per_task": 7.89,
+          "input_tokens_per_task": 37200000,
+          "output_tokens_per_task": 221000,
+          "task_cost_effort": "max"
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": null,
+        "progress_index_version": null,
         "last_seen_at": null,
         "aa_index_version": "5.1"
       },
@@ -1818,15 +1896,15 @@
         "effort_used": "high",
         "briefcase_norm": 0.0,
         "briefcase_out_of_range": true,
-        "price": 0.20729999999999998,
+        "price": 0.22588,
         "task_price": 0.17,
         "task_input_tokens": 2590000,
         "task_output_tokens": 28300,
         "task_cost_effort": "high",
         "pricing": {
-          "input": 0.3,
-          "output": 1.2,
-          "cache_discount": 87.0,
+          "input": 0.32,
+          "output": 1.35,
+          "cache_discount": 88.0,
           "cost_per_task": 0.17,
           "input_tokens_per_task": 2590000,
           "output_tokens_per_task": 28300,
@@ -2150,16 +2228,16 @@
         "effort_used": "headline",
         "briefcase_norm": 21.14666666666666,
         "briefcase_out_of_range": false,
-        "price": 0.22800000000000004,
-        "task_price": 0.41,
+        "price": 0.20695000000000002,
+        "task_price": 0.5,
         "task_input_tokens": 7920000,
         "task_output_tokens": 38200,
         "task_cost_effort": null,
         "pricing": {
-          "input": 0.4,
-          "output": 1.2,
-          "cache_discount": 90.0,
-          "cost_per_task": 0.41,
+          "input": 0.35,
+          "output": 1.1,
+          "cache_discount": 89.0,
+          "cost_per_task": 0.5,
           "input_tokens_per_task": 7920000,
           "output_tokens_per_task": 38200
         },
@@ -2263,6 +2341,38 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
+      },
+      "subq-savant-1-5": {
+        "personal": 42.85116666666667,
+        "categories": {
+          "coding": 37.53999999999999,
+          "knowledge": 58.854666666666674,
+          "general": 37.42333333333333
+        },
+        "aa_index": 37,
+        "effort_used": "headline",
+        "briefcase_norm": 52.436666666666675,
+        "briefcase_out_of_range": false,
+        "price": 0.077,
+        "task_price": 0.91,
+        "task_input_tokens": 70200000,
+        "task_output_tokens": 276000,
+        "task_cost_effort": null,
+        "pricing": {
+          "input": 0.1,
+          "output": 0.5,
+          "cache_discount": 90.0,
+          "cost_per_task": 0.91,
+          "input_tokens_per_task": 70200000,
+          "output_tokens_per_task": 276000
+        },
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": 332.723304905094,
+        "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
       },
       "tencent-hy4": {
         "personal": 37.4005,

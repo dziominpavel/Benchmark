@@ -1,6 +1,6 @@
 {
   "aa_index_version": "5.1",
-  "fetched_at": "2026-12-21T13:34:03.572621+00:00",
+  "fetched_at": "2026-12-21T23:50:23.403337+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -86,7 +86,7 @@
       "aa_index": 62,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1776.0,
+        "aa_briefcase": 1778.0,
         "automation_bench": 81.3,
         "frontier_code": 48.8,
         "frontier_physics": 32.9,
@@ -190,6 +190,33 @@
       "progress_index": 354.364628335097,
       "progress_index_version": "1"
     },
+    "claude-opus-5-6": {
+      "aa_index": 65,
+      "effort_used": "max",
+      "evaluations": {
+        "aa_briefcase": 1758.0,
+        "automation_bench": 91.8,
+        "frontier_code": 50.9,
+        "frontier_physics": 34.4,
+        "gdp_pdf": 42.0,
+        "hle_diamond": 75.9,
+        "omniscience_accuracy": 76.2,
+        "omniscience_non_hallucination": 69.05,
+        "terminal_bench": 73.2,
+        "terminal_bench_science": 77.6
+      },
+      "pricing": {
+        "cache_discount": 95.0,
+        "cost_per_task": 11.56,
+        "input": 4.0,
+        "input_tokens_per_task": 24100000,
+        "output": 20.0,
+        "output_tokens_per_task": 199000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": null,
+      "progress_index_version": null
+    },
     "claude-sonnet-5-5": {
       "aa_index": 52,
       "effort_used": "max",
@@ -216,6 +243,33 @@
       },
       "progress_index": 351.050356371262,
       "progress_index_version": "1"
+    },
+    "claude-sonnet-5-6": {
+      "aa_index": 59,
+      "effort_used": "max",
+      "evaluations": {
+        "aa_briefcase": 1732.0,
+        "automation_bench": 83.4,
+        "frontier_code": 48.9,
+        "frontier_physics": 26.0,
+        "gdp_pdf": 39.2,
+        "hle_diamond": 65.7,
+        "omniscience_accuracy": 71.6,
+        "omniscience_non_hallucination": 65.38,
+        "terminal_bench": 62.6,
+        "terminal_bench_science": 70.5
+      },
+      "pricing": {
+        "cache_discount": 95.0,
+        "cost_per_task": 7.89,
+        "input": 2.0,
+        "input_tokens_per_task": 37200000,
+        "output": 10.0,
+        "output_tokens_per_task": 221000,
+        "task_cost_effort": "max"
+      },
+      "progress_index": null,
+      "progress_index_version": null
     },
     "command-a-plus": {
       "aa_index": 6,
@@ -435,7 +489,7 @@
       "aa_index": 59,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1692.0,
+        "aa_briefcase": 1691.0,
         "automation_bench": 89.3,
         "frontier_code": 44.4,
         "frontier_physics": 24.6,
@@ -1333,11 +1387,11 @@
         "terminal_bench_science": 0.0
       },
       "pricing": {
-        "cache_discount": 87.0,
+        "cache_discount": 88.0,
         "cost_per_task": 0.17,
-        "input": 0.3,
+        "input": 0.32,
         "input_tokens_per_task": 2590000,
-        "output": 1.2,
+        "output": 1.35,
         "output_tokens_per_task": 28300,
         "task_cost_effort": "high"
       },
@@ -1609,11 +1663,11 @@
         "terminal_bench_science": 0.5
       },
       "pricing": {
-        "cache_discount": 90.0,
-        "cost_per_task": 0.41,
-        "input": 0.4,
+        "cache_discount": 89.0,
+        "cost_per_task": 0.5,
+        "input": 0.35,
         "input_tokens_per_task": 7920000,
-        "output": 1.2,
+        "output": 1.1,
         "output_tokens_per_task": 38200
       },
       "progress_index": 295.520526109577,
@@ -1696,6 +1750,32 @@
         "output": 2.7
       },
       "progress_index": 316.279264753158,
+      "progress_index_version": "1"
+    },
+    "subq-savant-1-5": {
+      "aa_index": 37,
+      "effort_used": "headline",
+      "evaluations": {
+        "aa_briefcase": 1606.0,
+        "automation_bench": 76.1,
+        "frontier_code": 31.9,
+        "frontier_physics": 3.0,
+        "gdp_pdf": 37.2,
+        "hle_diamond": 30.6,
+        "omniscience_accuracy": 39.77,
+        "omniscience_non_hallucination": 36.25,
+        "terminal_bench": 46.0,
+        "terminal_bench_science": 32.9
+      },
+      "pricing": {
+        "cache_discount": 90.0,
+        "cost_per_task": 0.91,
+        "input": 0.1,
+        "input_tokens_per_task": 70200000,
+        "output": 0.5,
+        "output_tokens_per_task": 276000
+      },
+      "progress_index": 332.723304905094,
       "progress_index_version": "1"
     },
     "tencent-hy4": {
