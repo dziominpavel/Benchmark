@@ -1,6 +1,6 @@
 {
   "aa_index_version": "5.1",
-  "fetched_at": "2026-12-20T20:46:21.041403+00:00",
+  "fetched_at": "2026-12-21T13:34:03.572621+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -1226,11 +1226,11 @@
       },
       "pricing": {
         "cache_discount": 88.0,
-        "cost_per_task": 0.56,
+        "cost_per_task": 0.58,
         "input": 0.1,
-        "input_tokens_per_task": 32900000,
+        "input_tokens_per_task": 33800000,
         "output": 0.3,
-        "output_tokens_per_task": 134000,
+        "output_tokens_per_task": 137000,
         "task_cost_effort": "max"
       },
       "progress_index": 324.028870659846,

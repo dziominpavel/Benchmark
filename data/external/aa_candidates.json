@@ -1258,203 +1258,253 @@
     "verdict": "incomplete"
   },
   "llama-3-1-nemotron-nano-4b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-3-1-nemotron-ultra-253b-v1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-3-2-instruct-11b-vision": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-3-2-instruct-1b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-3-2-instruct-3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-3-2-instruct-90b-vision": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-3-3-instruct-70b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-3-3-nemotron-super-49b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-3-instruct-70b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-3-instruct-8b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-4-maverick": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-4-scout": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-65b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "llama-nemotron-super-49b-v1-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "longcat-2-0": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "longcat-flash-lite": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "magistral-medium": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "magistral-medium-2509": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "magistral-small": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "magistral-small-2509": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mai-code-2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mai-code-2-1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mercury-2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mercury-2-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mi-dm-k-2-5-pro-dec28": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "midm-250-pro-rsnsft": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mimo-v2-0206": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mimo-v2-5-0424": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mimo-v2-5-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mimo-v2-flash": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mimo-v2-omni": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mimo-v2-omni-0327": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mimo-v2-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "minicpm-v-4-6-1-3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "minicpm5-1b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "minicpm5-2b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "minimax-m1-40k": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "minimax-m1-80k": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "minimax-m2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "minimax-m2-1": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "minimax-m2-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "minimax-m2-7": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "ministral-3-14b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "ministral-3-3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "ministral-3-8b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-7b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-8x22b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-large": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-large-2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-large-2407": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "mistral-large-3": {

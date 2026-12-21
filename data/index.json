@@ -1,7 +1,7 @@
 {
   "version": 3,
-  "updated": "2026-12-20",
-  "external_digest": "76131f6835768d60be635c5c4df8367cdfb343b172f648f80e6ba90f8656db46",
+  "updated": "2026-12-21",
+  "external_digest": "931f6b046d51b40c2bd2e59352c6d35373a03d4457ee2a8464c0a144f61912db",
   "models": {
     "amazon-ergo": {
       "name": "Amazon Ergo",
@@ -272,7 +272,7 @@
     "weights_fingerprint": "f56af18955719c83456bfd51ab26876bdd3259877f7502ab9e525bd73fd67fbb",
     "aa_index_version": "5.1",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-20T20:46:21.041403+00:00",
+    "fetched_at": "2026-12-21T13:34:03.572621+00:00",
     "models": {
       "amazon-ergo": {
         "personal": 45.57933333333333,
@@ -1691,17 +1691,17 @@
         "briefcase_norm": 52.663333333333334,
         "briefcase_out_of_range": false,
         "price": 0.05840000000000001,
-        "task_price": 0.56,
-        "task_input_tokens": 32900000,
-        "task_output_tokens": 134000,
+        "task_price": 0.58,
+        "task_input_tokens": 33800000,
+        "task_output_tokens": 137000,
         "task_cost_effort": "max",
         "pricing": {
           "input": 0.1,
           "output": 0.3,
           "cache_discount": 88.0,
-          "cost_per_task": 0.56,
-          "input_tokens_per_task": 32900000,
-          "output_tokens_per_task": 134000,
+          "cost_per_task": 0.58,
+          "input_tokens_per_task": 33800000,
+          "output_tokens_per_task": 137000,
           "task_cost_effort": "max"
         },
         "frozen": false,
