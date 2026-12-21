@@ -561,6 +561,8 @@ def test_routes_smoke():
         assert client.get("/add").status_code == 404
         assert client.get("/edit/alpha").status_code == 404
         assert 'href="/settings"' not in home_html
+        assert "data-settings-toggle" not in home_html, \
+            "кнопки настроек слепка в живой консоли нет (change settings-toggle-in-header)"
 
         # Запись вердиктов удалена (V2 фаза 2, шаг 4): роутов нет
         assert client.post("/verdict", data={}).status_code == 404

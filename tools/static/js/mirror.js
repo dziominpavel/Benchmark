@@ -841,6 +841,25 @@
         const axisRadio = event.target.closest('input[name="scatter-axis"]');
         if (axisRadio) saveDisplay({ scatter_axis: axisRadio.value });
       });
+      // Закрытие выпадающей панели из шапки по клику вне её и Escape
+      // (change settings-toggle-in-header): слушатели на документе,
+      // клики внутри [data-client-settings] панель не закрывают.
+      const closeSettingsPanel = () => {
+        if (!settingsPanel || settingsPanel.hidden) return;
+        settingsPanel.hidden = true;
+        if (settingsToggle) {
+          settingsToggle.setAttribute("aria-expanded", "false");
+          settingsToggle.focus({ preventScroll: true });
+        }
+      };
+      document.addEventListener("click", (event) => {
+        if (settingsPanel && !settingsPanel.hidden &&
+            !event.target.closest("[data-client-settings]"))
+          closeSettingsPanel();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeSettingsPanel();
+      });
     }
 
     // Живой поиск: локальная фильтрация без сервера, как `data-live-input`

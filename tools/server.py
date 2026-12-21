@@ -1310,6 +1310,28 @@ ABOUT_BLOCK = _about_block_html()
 INDEX_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}Benchmark{% endblock %}
 {% block body_attrs %}{% if not read_only() %} data-live-search="local" data-live-param="q"{% endif %}{% endblock %}
+{% block header_settings %}{% if read_only() %}
+    <div class="client-settings header-settings" data-client-settings>
+      <button type="button" class="btn btn-secondary header-settings-btn" data-settings-toggle aria-expanded="false" aria-controls="client-settings-panel"><svg class="header-settings-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="header-settings-label">Настройки</span> <span class="client-settings-count" data-hidden-count hidden></span></button>
+      <div class="client-settings-panel" id="client-settings-panel" data-settings-panel hidden>
+        <div class="client-settings-label">Скрытые модели</div>
+        <ul class="client-settings-list" data-hidden-list></ul>
+        <p class="hint" data-hidden-empty>Скрытых моделей нет.</p>
+        <div class="client-settings-label">Цены на доске</div>
+        <label class="client-settings-check"><input type="checkbox" data-price-col-toggle="price1m" checked> Цена за 1M токенов ($/1M)</label>
+        <label class="client-settings-check"><input type="checkbox" data-price-col-toggle="pricetask" checked> Цена за задачу ($/task)</label>
+        <div class="client-settings-label">Ось X графика</div>
+        {% set _task_axis_ok = finish and finish.charts and finish.charts.scatter and finish.charts.scatter.task_count >= 2 %}
+        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="per1m" checked> Цена за 1M токенов — все модели</label>
+        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="task"{% if not _task_axis_ok %} disabled{% endif %}> Цена за задачу — модели с данными{% if not _task_axis_ok %} (пока N/A){% endif %}</label>
+        <div class="client-settings-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-show-all-hidden>Показать все скрытые</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-reset-prefs>Сбросить настройки</button>
+        </div>
+        <span class="visually-hidden" role="status" aria-live="polite" data-prefs-status></span>
+      </div>
+    </div>
+{% endif %}{% endblock %}
 {% block content %}
 {% macro score_bar(value, color) %}
 <span class="score-bar" style="--bar-color: {{ color }}" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(value) }}%"></span></span>
@@ -1395,26 +1417,6 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
       {% if not read_only() %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ sort_dir }}">{% endif %}
     </form>
     {% if read_only() %}
-    <div class="client-settings" data-client-settings>
-      <button type="button" class="btn btn-secondary" data-settings-toggle aria-expanded="false" aria-controls="client-settings-panel">Настройки <span class="client-settings-count" data-hidden-count hidden></span></button>
-      <div class="client-settings-panel" id="client-settings-panel" data-settings-panel hidden>
-        <div class="client-settings-label">Скрытые модели</div>
-        <ul class="client-settings-list" data-hidden-list></ul>
-        <p class="hint" data-hidden-empty>Скрытых моделей нет.</p>
-        <div class="client-settings-label">Цены на доске</div>
-        <label class="client-settings-check"><input type="checkbox" data-price-col-toggle="price1m" checked> Цена за 1M токенов ($/1M)</label>
-        <label class="client-settings-check"><input type="checkbox" data-price-col-toggle="pricetask" checked> Цена за задачу ($/task)</label>
-        <div class="client-settings-label">Ось X графика</div>
-        {% set _task_axis_ok = finish and finish.charts and finish.charts.scatter and finish.charts.scatter.task_count >= 2 %}
-        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="per1m" checked> Цена за 1M токенов — все модели</label>
-        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="task"{% if not _task_axis_ok %} disabled{% endif %}> Цена за задачу — модели с данными{% if not _task_axis_ok %} (пока N/A){% endif %}</label>
-        <div class="client-settings-actions">
-          <button type="button" class="btn btn-secondary btn-sm" data-show-all-hidden>Показать все скрытые</button>
-          <button type="button" class="btn btn-secondary btn-sm" data-reset-prefs>Сбросить настройки</button>
-        </div>
-        <span class="visually-hidden" role="status" aria-live="polite" data-prefs-status></span>
-      </div>
-    </div>
     <div class="hide-toast" data-hide-toast role="status" hidden>
       <span data-hide-toast-text>Модель скрыта</span>
       <button type="button" class="btn btn-secondary btn-sm" data-hide-toast-undo>Вернуть</button>

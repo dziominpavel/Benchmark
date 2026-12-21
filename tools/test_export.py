@@ -1012,6 +1012,17 @@ def test_client_settings_mirror():
             assert 'aria-current="page">Главная</a>' in index
             assert "data-settings-toggle" in index
             assert 'id="client-settings-panel"' in index
+            assert index.count("data-settings-toggle") == 1, \
+                "кнопка настроек слепка одна (change settings-toggle-in-header)"
+            header_end = index.index("</header>")
+            assert index.index(">Предложения</a>") < \
+                index.index("data-settings-toggle") < \
+                index.index('id="theme-toggle"') < header_end, \
+                "кнопка настроек — в персональном кластере шапки у кнопки темы"
+            assert index.index('id="client-settings-panel"') < header_end, \
+                "панель настроек — внутри шапки слепка"
+            assert "header-settings-icon" in index, \
+                "кнопка настроек с иконкой-шестерёнкой в шапке слепка"
             assert "data-show-all-hidden" in index
             assert "data-reset-prefs" in index
             assert "data-hide-toast" in index
@@ -1032,6 +1043,12 @@ def test_client_settings_mirror():
             model_page = (root / "model" / "alpha" / "index.html").read_text(
                 encoding="utf-8")
             assert ">Главная</a>" in model_page, "крошки слепка не «Главная»"
+            assert "data-settings-toggle" not in model_page, \
+                "кнопки настроек нет на странице модели слепка (только главная)"
+            offers_page = (root / "offers" / "index.html").read_text(
+                encoding="utf-8")
+            assert "data-settings-toggle" not in offers_page, \
+                "кнопки настроек нет на странице предложений слепка (только главная)"
             assert "../../static/js/client-prefs.js" in model_page
 
             assert "static/js/client-prefs.js" in export_web._MIRROR_ASSETS
@@ -1059,6 +1076,8 @@ def test_client_settings_mirror():
             css = (root / "static" / "css" / "console.css").read_text(
                 encoding="utf-8")
             assert ".hide-model-btn" in css and ".client-settings-panel" in css
+            assert ".header-settings" in css and ".header-settings-btn" in css, \
+                "стили кнопки/панели настроек в шапке слепка (settings-toggle-in-header)"
             assert "tr.is-favorite .edit-link" in css, \
                 "зеркало: нет жирного имени избранной модели"
             assert re.search(

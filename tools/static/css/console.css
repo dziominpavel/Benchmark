@@ -1405,6 +1405,34 @@ tr.is-favorite .edit-link { font-weight: 700; }
 .client-settings-item { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .client-settings-name { min-width: 0; overflow-wrap: anywhere; }
 .client-settings-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+/* кнопка настроек в шапке: персональный кластер у кнопки темы (settings-toggle-in-header) */
+.header-settings { position: relative; flex: none; margin-left: var(--sp-3); }
+.header-settings-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 7px 12px; border-radius: var(--r-pill); font-size: var(--fs-base); }
+.header-settings-icon { flex: none; }
+.header-settings .client-settings-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(380px, 92vw);
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  border-color: var(--border-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 600px) {
+  .header-settings { margin-left: var(--sp-2); }
+  .header-settings .client-settings-panel { width: min(380px, calc(100vw - 96px)); }
+  .header-settings-btn { min-height: 44px; padding: 7px 10px; }
+  .header-settings-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .header-settings-count { font-size: var(--fs-xs); }
+}
 /* тост скрытия модели: быстрый возврат без ухода в панель настроек */
 .hide-toast {
   position: fixed;
