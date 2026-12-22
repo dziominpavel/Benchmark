@@ -1,8 +1,8 @@
 {
- "fetched_at": "2026-12-21T15:27:31.399397+00:00",
+ "fetched_at": "2026-12-22T14:05:10.164974+00:00",
  "providers": {
   "vercel": {
-   "fetched_at": "2026-12-21T15:27:31.399397+00:00",
+   "fetched_at": "2026-12-22T14:05:10.164974+00:00",
    "models": [
     {
      "id": "alibaba/qwen-3-14b",
@@ -445,6 +445,17 @@
      "url": "https://vercel.com/ai-gateway/models/anthropic/claude-opus-5.5"
     },
     {
+     "id": "anthropic/claude-opus-5.6",
+     "name": "Claude Opus 5.6",
+     "input": 4.0,
+     "output": 20.0,
+     "cache_read": 0.19999999999999998,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://vercel.com/ai-gateway/models/anthropic/claude-opus-5.6"
+    },
+    {
      "id": "anthropic/claude-sonnet-4.5",
      "name": "Claude Sonnet 4.5",
      "input": 3.0,
@@ -487,6 +498,17 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://vercel.com/ai-gateway/models/anthropic/claude-sonnet-5.5"
+    },
+    {
+     "id": "anthropic/claude-sonnet-5.6",
+     "name": "Claude Sonnet 5.6",
+     "input": 2.0,
+     "output": 10.0,
+     "cache_read": 0.09999999999999999,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://vercel.com/ai-gateway/models/anthropic/claude-sonnet-5.6"
     },
     {
      "id": "bytedance/seed-2.1-turbo",
@@ -663,6 +685,17 @@
      "list_output": null,
      "list_cache_read": null,
      "url": "https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214"
+    },
+    {
+     "id": "deepseek/deepseek-v4.1-flash-1214-ultrafast",
+     "name": "DeepSeek V4.1 Flash 1214 Ultrafast",
+     "input": 0.375,
+     "output": 1.5,
+     "cache_read": 0.0075,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214-ultrafast"
     },
     {
      "id": "elorian/glimpse",
@@ -2315,6 +2348,17 @@
      "url": "https://vercel.com/ai-gateway/models/subquadratic/subq-savant-1.4"
     },
     {
+     "id": "subquadratic/subq-savant-1.5",
+     "name": "SubQ Savant 1.5",
+     "input": 0.049999999999999996,
+     "output": 0.25,
+     "cache_read": 0.005,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://vercel.com/ai-gateway/models/subquadratic/subq-savant-1.5"
+    },
+    {
      "id": "tencent/hy-mt2-lite",
      "name": "Tencent Hy-MT2-Lite",
      "input": 0.044,
@@ -2757,8 +2801,52 @@
    ]
   },
   "openrouter": {
-   "fetched_at": "2026-12-21T15:27:31.399397+00:00",
+   "fetched_at": "2026-12-22T14:05:10.164974+00:00",
    "models": [
+    {
+     "id": "openai/gpt-6.2-cyber",
+     "name": "OpenAI: GPT-6.2 Cyber",
+     "input": 40.0,
+     "output": 200.0,
+     "cache_read": 2.0,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://openrouter.ai/openai/gpt-6.2-cyber"
+    },
+    {
+     "id": "anthropic/claude-opus-5.6",
+     "name": "Anthropic: Claude Opus 5.6",
+     "input": 4.0,
+     "output": 20.0,
+     "cache_read": 0.19999999999999998,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://openrouter.ai/anthropic/claude-opus-5.6"
+    },
+    {
+     "id": "anthropic/claude-sonnet-5.6",
+     "name": "Anthropic: Claude Sonnet 5.6",
+     "input": 2.0,
+     "output": 10.0,
+     "cache_read": 0.09999999999999999,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://openrouter.ai/anthropic/claude-sonnet-5.6"
+    },
+    {
+     "id": "subquadratic/subq-savant-1.5",
+     "name": "Subquadratic: SubQ Savant 1.5",
+     "input": 0.049999999999999996,
+     "output": 0.25,
+     "cache_read": 0.005,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://openrouter.ai/subquadratic/subq-savant-1.5"
+    },
     {
      "id": "prime-intellect/intellect-4",
      "name": "Prime Intellect: INTELLECT-4",
@@ -2884,8 +2972,8 @@
      "id": "deepseek/deepseek-v4.1-flash-1214",
      "name": "DeepSeek: DeepSeek V4.1 Flash 1214",
      "input": 0.034,
-     "output": 0.6,
-     "cache_read": 0.016499999999999997,
+     "output": 0.45999999999999996,
+     "cache_read": 0.009,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -3519,6 +3607,17 @@
      "url": "https://openrouter.ai/particle-ai/particle-1"
     },
     {
+     "id": "particle-ai/particle-1:free",
+     "name": "Particle AI: Particle-1 (free)",
+     "input": 0.0,
+     "output": 0.0,
+     "cache_read": null,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": "https://openrouter.ai/particle-ai/particle-1:free"
+    },
+    {
      "id": "openai/gpt-6.1-terra-pro",
      "name": "OpenAI: GPT-6.1 Terra Pro",
      "input": 1.0,
@@ -3565,9 +3664,9 @@
     {
      "id": "minimax/minimax-m3.1-flash",
      "name": "MiniMax: MiniMax M3.1 Flash",
-     "input": 0.075,
-     "output": 0.3,
-     "cache_read": 0.0075,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.015,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -4017,8 +4116,8 @@
      "id": "~deepseek/deepseek-flash-latest",
      "name": "DeepSeek: DeepSeek Flash Latest",
      "input": 0.034,
-     "output": 0.6,
-     "cache_read": 0.016499999999999997,
+     "output": 0.45999999999999996,
+     "cache_read": 0.009,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -4214,9 +4313,9 @@
     {
      "id": "~z-ai/glm-flash-latest",
      "name": "Z.ai: GLM Flash Latest",
-     "input": 0.041999999999999996,
-     "output": 0.184,
-     "cache_read": 0.041,
+     "input": 0.11,
+     "output": 0.6,
+     "cache_read": 0.02,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -4247,9 +4346,9 @@
     {
      "id": "z-ai/glm-5.3-flash",
      "name": "Z.ai: GLM 5.3 Flash",
-     "input": 0.041999999999999996,
-     "output": 0.184,
-     "cache_read": 0.041,
+     "input": 0.11,
+     "output": 0.6,
+     "cache_read": 0.02,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -6227,9 +6326,9 @@
     {
      "id": "openai/gpt-oss-120b",
      "name": "OpenAI: gpt-oss-120b",
-     "input": 0.037,
-     "output": 0.16999999999999998,
-     "cache_read": 0.0185,
+     "input": 0.09,
+     "output": 0.36,
+     "cache_read": null,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -6348,8 +6447,8 @@
     {
      "id": "cognitivecomputations/dolphin-mistral-24b-venice-edition",
      "name": "Venice: Uncensored",
-     "input": 0.19999999999999998,
-     "output": 0.8999999999999999,
+     "input": 0.09999999999999999,
+     "output": 0.44999999999999996,
      "cache_read": null,
      "list_input": null,
      "list_output": null,
@@ -6546,9 +6645,9 @@
     {
      "id": "google/gemma-3-4b-it",
      "name": "Google: Gemma 3 4B",
-     "input": 0.049999999999999996,
-     "output": 0.09999999999999999,
-     "cache_read": null,
+     "input": 0.04,
+     "output": 0.049999999999999996,
+     "cache_read": 0.02,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -6986,7 +7085,7 @@
    ]
   },
   "kilo": {
-   "fetched_at": "2026-12-21T15:27:31.399397+00:00",
+   "fetched_at": "2026-12-22T14:05:10.164974+00:00",
    "models": [
     {
      "id": "kilo-auto/free",
@@ -7022,8 +7121,8 @@
      "url": null
     },
     {
-     "id": "anthropic/claude-opus-5.5",
-     "name": "Anthropic: Claude Opus 5.5",
+     "id": "anthropic/claude-opus-5.6",
+     "name": "Anthropic: Claude Opus 5.6 (new)",
      "input": 4.0,
      "output": 20.0,
      "cache_read": 0.19999999999999998,
@@ -7049,6 +7148,28 @@
      "input": 8.0,
      "output": 40.0,
      "cache_read": 0.39999999999999997,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "anthropic/claude-sonnet-5.6",
+     "name": "Anthropic: Claude Sonnet 5.6",
+     "input": 2.0,
+     "output": 10.0,
+     "cache_read": 0.09999999999999999,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "subquadratic/subq-savant-1.5",
+     "name": "Subquadratic: SubQ Savant 1.5",
+     "input": 0.049999999999999996,
+     "output": 0.25,
+     "cache_read": 0.005,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -7737,6 +7858,17 @@
      "url": null
     },
     {
+     "id": "particle-ai/particle-1:free",
+     "name": "Particle AI: Particle-1 (free)",
+     "input": 0.0,
+     "output": 0.0,
+     "cache_read": null,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
      "id": "openai/gpt-6.1-terra-pro",
      "name": "OpenAI: GPT-6.1 Terra Pro",
      "input": 1.0,
@@ -8126,6 +8258,17 @@
      "name": "OpenAI: GPT-6 Sol",
      "input": 2.0,
      "output": 10.0,
+     "cache_read": 0.19999999999999998,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "anthropic/claude-opus-5.5",
+     "name": "Anthropic: Claude Opus 5.5",
+     "input": 4.0,
+     "output": 20.0,
      "cache_read": 0.19999999999999998,
      "list_input": null,
      "list_output": null,
@@ -10489,8 +10632,8 @@
     {
      "id": "cognitivecomputations/dolphin-mistral-24b-venice-edition",
      "name": "Venice: Uncensored",
-     "input": 0.19999999999999998,
-     "output": 0.8999999999999999,
+     "input": 0.09999999999999999,
+     "output": 0.44999999999999996,
      "cache_read": null,
      "list_input": null,
      "list_output": null,
@@ -10632,8 +10775,8 @@
     {
      "id": "meta-llama/llama-4-maverick",
      "name": "Meta: Llama 4 Maverick",
-     "input": 0.24,
-     "output": 0.9700000000000001,
+     "input": 0.35,
+     "output": 1.0,
      "cache_read": 0.16999999999999998,
      "list_input": null,
      "list_output": null,
@@ -10643,8 +10786,8 @@
     {
      "id": "meta-llama/llama-4-scout",
      "name": "Meta: Llama 4 Scout",
-     "input": 0.16999999999999998,
-     "output": 0.66,
+     "input": 0.09999999999999999,
+     "output": 0.3,
      "cache_read": null,
      "list_input": null,
      "list_output": null,
@@ -10676,9 +10819,9 @@
     {
      "id": "google/gemma-3-4b-it",
      "name": "Google: Gemma 3 4B",
-     "input": 0.049999999999999996,
-     "output": 0.09999999999999999,
-     "cache_read": null,
+     "input": 0.04,
+     "output": 0.049999999999999996,
+     "cache_read": 0.02,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -10863,8 +11006,8 @@
     {
      "id": "meta-llama/llama-3.3-70b-instruct",
      "name": "Meta: Llama 3.3 70B Instruct",
-     "input": 0.72,
-     "output": 0.72,
+     "input": 0.59,
+     "output": 0.7899999999999999,
      "cache_read": 0.295,
      "list_input": null,
      "list_output": null,
@@ -11017,8 +11160,8 @@
     {
      "id": "meta-llama/llama-3.1-8b-instruct",
      "name": "Meta: Llama 3.1 8B Instruct",
-     "input": 0.22,
-     "output": 0.22,
+     "input": 0.049999999999999996,
+     "output": 0.08,
      "cache_read": 0.024999999999999998,
      "list_input": null,
      "list_output": null,
@@ -11114,6 +11257,17 @@
      "url": null
     },
     {
+     "id": "deepseek/deepseek-v4.1-flash-1214-ultrafast",
+     "name": "DeepSeek: DeepSeek V4.1 Flash 1214 Ultrafast",
+     "input": 0.375,
+     "output": 1.5,
+     "cache_read": 0.0075,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
      "id": "quiverai/arrow-2.5",
      "name": "Arrow 2.5",
      "input": 4.0,
@@ -11148,7 +11302,7 @@
     },
     {
      "id": "subquadratic/subq-savant-1.4",
-     "name": "SubQ Savant 1.4",
+     "name": "Subquadratic: SubQ Savant 1.4",
      "input": 0.049999999999999996,
      "output": 0.25,
      "cache_read": 0.005,
@@ -11664,6 +11818,28 @@
      "url": null
     },
     {
+     "id": "meta/llama-4-maverick",
+     "name": "Meta: Llama 4 Maverick 17B Instruct",
+     "input": 0.24,
+     "output": 0.9700000000000001,
+     "cache_read": null,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "meta/llama-4-scout",
+     "name": "Meta: Llama 4 Scout 17B Instruct",
+     "input": 0.16999999999999998,
+     "output": 0.66,
+     "cache_read": null,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
      "id": "google/gemini-2.5-flash",
      "name": "Google: Gemini 2.5 Flash",
      "input": 0.3,
@@ -11787,7 +11963,7 @@
    ]
   },
   "opencode": {
-   "fetched_at": "2026-12-21T15:27:31.399397+00:00",
+   "fetched_at": "2026-12-22T14:05:10.164974+00:00",
    "models": [
     {
      "id": "big-pickle",
@@ -12844,12 +13020,45 @@
      "list_output": null,
      "list_cache_read": null,
      "url": null
+    },
+    {
+     "id": "claude-opus-5-6",
+     "name": "Claude Opus 5.6",
+     "input": 4.0,
+     "output": 20.0,
+     "cache_read": 0.2,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "claude-sonnet-5-6",
+     "name": "Claude Sonnet 5.6",
+     "input": 2.0,
+     "output": 10.0,
+     "cache_read": 0.1,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
     }
    ]
   },
   "nous": {
-   "fetched_at": "2026-12-21T15:27:31.399397+00:00",
+   "fetched_at": "2026-12-22T14:05:10.164974+00:00",
    "models": [
+    {
+     "id": "subquadratic/subq-savant-1.5",
+     "name": "Subquadratic: SubQ Savant 1.5",
+     "input": 0.049999999999999996,
+     "output": 0.25,
+     "cache_read": 0.005,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
     {
      "id": "prime-intellect/intellect-4",
      "name": "Prime Intellect: INTELLECT-4",
@@ -13337,9 +13546,9 @@
     {
      "id": "minimax/minimax-m3.1-flash",
      "name": "MiniMax: MiniMax M3.1 Flash",
-     "input": 0.075,
-     "output": 0.3,
-     "cache_read": 0.0075,
+     "input": 0.15,
+     "output": 0.6,
+     "cache_read": 0.015,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -13624,8 +13833,8 @@
      "id": "~deepseek/deepseek-flash-latest",
      "name": "DeepSeek: DeepSeek Flash Latest",
      "input": 0.034,
-     "output": 0.6,
-     "cache_read": 0.016499999999999997,
+     "output": 0.45999999999999996,
+     "cache_read": 0.009,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -13755,9 +13964,9 @@
     {
      "id": "~z-ai/glm-flash-latest",
      "name": "Z.ai: GLM Flash Latest",
-     "input": 0.041999999999999996,
-     "output": 0.184,
-     "cache_read": 0.041,
+     "input": 0.11,
+     "output": 0.6,
+     "cache_read": 0.02,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -15229,9 +15438,9 @@
     {
      "id": "openai/gpt-oss-120b",
      "name": "OpenAI: gpt-oss-120b",
-     "input": 0.037,
-     "output": 0.16999999999999998,
-     "cache_read": 0.0185,
+     "input": 0.09,
+     "output": 0.36,
+     "cache_read": null,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
@@ -16255,6 +16464,28 @@
      "input": 10.0,
      "output": 50.0,
      "cache_read": 1.0,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "anthropic/claude-opus-5.6",
+     "name": "Anthropic: Claude Opus 5.6",
+     "input": 4.0,
+     "output": 20.0,
+     "cache_read": 0.19999999999999998,
+     "list_input": null,
+     "list_output": null,
+     "list_cache_read": null,
+     "url": null
+    },
+    {
+     "id": "anthropic/claude-sonnet-5.6",
+     "name": "Anthropic: Claude Sonnet 5.6",
+     "input": 2.0,
+     "output": 10.0,
+     "cache_read": 0.09999999999999999,
      "list_input": null,
      "list_output": null,
      "list_cache_read": null,
