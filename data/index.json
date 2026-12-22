@@ -1,7 +1,7 @@
 {
   "version": 3,
-  "updated": "2026-12-21",
-  "external_digest": "8d382d9d7d434d811abde51c84e564410a23034f032b21afcfff1b514f0bd003",
+  "updated": "2026-12-22",
+  "external_digest": "943ffa73d0e7280bc56f0b3666e2587ce3120c9cccc5fa8b55b777c7be37a670",
   "models": {
     "amazon-ergo": {
       "name": "Amazon Ergo",
@@ -159,6 +159,10 @@
       "name": "Kimi K3.1 Pro",
       "added": "2026-10-23"
     },
+    "kimi-k3-2-flash": {
+      "name": "Kimi K3.2 Flash",
+      "added": "2026-12-22"
+    },
     "ling-3-1-flash": {
       "name": "Ling 3.1 Flash 1019",
       "added": "2026-12-13"
@@ -284,7 +288,7 @@
     "weights_fingerprint": "f56af18955719c83456bfd51ab26876bdd3259877f7502ab9e525bd73fd67fbb",
     "aa_index_version": "5.1",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-21T23:50:23.403337+00:00",
+    "fetched_at": "2026-12-22T12:59:03.152376+00:00",
     "models": {
       "amazon-ergo": {
         "personal": 45.57933333333333,
@@ -313,7 +317,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 326.532887760696,
+        "progress_index": 326.171938187517,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -342,7 +346,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 245.488543233275,
+        "progress_index": 245.533712930498,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -371,7 +375,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 343.227225488391,
+        "progress_index": 343.000519298045,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -404,7 +408,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 366.240476435387,
+        "progress_index": 366.395354464547,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -437,7 +441,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 326.553695199589,
+        "progress_index": 326.500325805895,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -466,7 +470,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 334.989357232697,
+        "progress_index": 334.713564319486,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -499,7 +503,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 354.364628335097,
+        "progress_index": 353.949345769781,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -532,8 +536,8 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 366.773075198959,
+        "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
       },
@@ -565,7 +569,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 351.050356371262,
+        "progress_index": 350.54135046582,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -598,8 +602,8 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": null,
-        "progress_index_version": null,
+        "progress_index": 358.473910383322,
+        "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
       },
@@ -630,7 +634,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 235.749048512956,
+        "progress_index": 235.890765199634,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -663,7 +667,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 333.373898224045,
+        "progress_index": 332.871881607211,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -696,7 +700,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 321.284559825382,
+        "progress_index": 321.120119998198,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -725,7 +729,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 309.084456259857,
+        "progress_index": 308.990033325337,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -757,7 +761,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 319.822602041509,
+        "progress_index": 319.675256977835,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -786,7 +790,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 345.156932763393,
+        "progress_index": 344.75962888803,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -819,7 +823,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 353.893821943719,
+        "progress_index": 353.37884909974,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -852,7 +856,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 347.412409739832,
+        "progress_index": 346.737008527995,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -885,7 +889,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 359.478475795623,
+        "progress_index": 358.917446704457,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -918,7 +922,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 352.447829336555,
+        "progress_index": 352.345146121944,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -947,7 +951,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 319.993903504043,
+        "progress_index": 319.853815943924,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -980,7 +984,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 314.614182191424,
+        "progress_index": 314.514040344072,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1013,7 +1017,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 329.308720646375,
+        "progress_index": 328.819301345227,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1042,7 +1046,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 311.187522949379,
+        "progress_index": 311.047832730137,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1071,7 +1075,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 323.935342885573,
+        "progress_index": 323.735455366889,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1100,7 +1104,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 350.488183005445,
+        "progress_index": 349.851772383279,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1133,7 +1137,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 346.593802462951,
+        "progress_index": 346.0973285567,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1162,7 +1166,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 363.36949150523,
+        "progress_index": 362.517927142057,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1195,21 +1199,21 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 355.253698882602,
+        "progress_index": 354.60702959008,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
       },
       "gpt-6-3-astra": {
-        "personal": 56.54683333333333,
+        "personal": 56.75916666666666,
         "categories": {
-          "coding": 54.3,
-          "knowledge": 69.15733333333334,
-          "general": 44.516666666666666
+          "coding": 55.519999999999996,
+          "knowledge": 66.31466666666665,
+          "general": 45.79
         },
         "aa_index": 61,
-        "effort_used": "headline",
-        "briefcase_norm": 64.49333333333334,
+        "effort_used": "max",
+        "briefcase_norm": 59.58666666666664,
         "briefcase_out_of_range": false,
         "price": 5.880000000000001,
         "task_price": 8.06,
@@ -1228,7 +1232,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 370.120370689677,
+        "progress_index": 368.905003854492,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1257,7 +1261,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 351.88372515478,
+        "progress_index": 351.361384582602,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1290,7 +1294,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 316.51835944292,
+        "progress_index": 316.42831458239,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1319,7 +1323,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 337.074369909105,
+        "progress_index": 336.69054562633,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1348,7 +1352,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 320.65640098444,
+        "progress_index": 320.564488941057,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1381,7 +1385,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 320.808149600062,
+        "progress_index": 320.664956306943,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1413,7 +1417,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 299.502598145023,
+        "progress_index": 299.462946889716,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1445,7 +1449,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 317.032353745541,
+        "progress_index": 316.846480886847,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1474,7 +1478,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 319.872590616642,
+        "progress_index": 319.727675837784,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1487,26 +1491,52 @@
           "general": 58.08333333333333
         },
         "aa_index": 43,
-        "effort_used": "headline",
+        "effort_used": "max",
         "briefcase_norm": 58.42666666666664,
         "briefcase_out_of_range": false,
         "price": 1.5399999999999998,
         "task_price": 4.59,
         "task_input_tokens": 14100000,
         "task_output_tokens": 81200,
-        "task_cost_effort": null,
+        "task_cost_effort": "max",
         "pricing": {
           "input": 2.0,
           "output": 10.0,
           "cache_discount": 90.0,
           "cost_per_task": 4.59,
           "input_tokens_per_task": 14100000,
-          "output_tokens_per_task": 81200
+          "output_tokens_per_task": 81200,
+          "task_cost_effort": "max"
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 337.331970799121,
+        "progress_index": 336.823269161297,
+        "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1"
+      },
+      "kimi-k3-2-flash": {
+        "personal": 49.67933333333333,
+        "categories": {
+          "coding": 41.019999999999996,
+          "knowledge": 65.42533333333333,
+          "general": 58.07333333333333
+        },
+        "aa_index": 43,
+        "effort_used": "headline",
+        "briefcase_norm": 63.36333333333334,
+        "briefcase_out_of_range": false,
+        "price": null,
+        "task_price": null,
+        "task_input_tokens": null,
+        "task_output_tokens": null,
+        "task_cost_effort": null,
+        "pricing": null,
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": 334.733538433288,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1535,7 +1565,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 315.812634117297,
+        "progress_index": 315.629229617698,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1551,23 +1581,23 @@
         "effort_used": "headline",
         "briefcase_norm": 48.58333333333332,
         "briefcase_out_of_range": false,
-        "price": 0.0475,
-        "task_price": 1.05,
+        "price": 0.192,
+        "task_price": 4.2,
         "task_input_tokens": 56800000,
         "task_output_tokens": 269000,
         "task_cost_effort": null,
         "pricing": {
-          "input": 0.075,
-          "output": 0.22,
+          "input": 0.3,
+          "output": 0.9,
           "cache_discount": 80.0,
-          "cost_per_task": 1.05,
+          "cost_per_task": 4.2,
           "input_tokens_per_task": 56800000,
           "output_tokens_per_task": 269000
         },
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 320.211222283104,
+        "progress_index": 319.85751173633,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1596,7 +1626,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 308.462851368964,
+        "progress_index": 308.349019341465,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1628,7 +1658,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 318.65616051797,
+        "progress_index": 318.411282070523,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1657,7 +1687,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 291.931940864709,
+        "progress_index": 292.094267689785,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1686,7 +1716,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 316.737935994616,
+        "progress_index": 316.622656691725,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1719,7 +1749,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 338.438466974355,
+        "progress_index": 337.946199178118,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1752,7 +1782,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 330.200209646067,
+        "progress_index": 329.753003079309,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1785,7 +1815,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 324.028870659846,
+        "progress_index": 323.671797609561,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1818,7 +1848,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 311.197734092845,
+        "progress_index": 311.082295093667,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1847,7 +1877,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 325.6589953531,
+        "progress_index": 325.293101548578,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -1880,7 +1910,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 332.655351542148,
+        "progress_index": 332.233041566436,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1913,7 +1943,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 267.962072535515,
+        "progress_index": 268.049003371109,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1938,7 +1968,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 323.750837947693,
+        "progress_index": 323.424406156301,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -1967,7 +1997,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 324.382432715907,
+        "progress_index": 324.196510615863,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -2000,7 +2030,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 335.546593398621,
+        "progress_index": 335.219874301283,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2025,7 +2055,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 342.150968462134,
+        "progress_index": 341.680335324317,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2057,7 +2087,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 282.579632544802,
+        "progress_index": 282.578535853763,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2089,7 +2119,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 226.316808138504,
+        "progress_index": 226.389022485293,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2118,7 +2148,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 313.349444803989,
+        "progress_index": 313.25430608465,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -2147,7 +2177,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 322.019438149299,
+        "progress_index": 321.846732985405,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -2180,7 +2210,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 304.738826943605,
+        "progress_index": 304.682506421211,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2212,7 +2242,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 334.247392687625,
+        "progress_index": 333.940173458403,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2244,7 +2274,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 295.520526109577,
+        "progress_index": 295.576485891646,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2276,7 +2306,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 305.017131140178,
+        "progress_index": 304.927682995794,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2308,7 +2338,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 329.508914886432,
+        "progress_index": 329.183139388578,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2337,7 +2367,7 @@
         "frozen": true,
         "personal_fixed": false,
         "display_fixed": true,
-        "progress_index": 316.279264753158,
+        "progress_index": 316.179047868616,
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2"
@@ -2369,7 +2399,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 332.723304905094,
+        "progress_index": 332.22569443066,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2401,7 +2431,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 326.21873709244,
+        "progress_index": 325.89654656033,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
@@ -2433,7 +2463,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 310.647206097345,
+        "progress_index": 310.438553874472,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"

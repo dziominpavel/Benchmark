@@ -1743,199 +1743,248 @@
     "verdict": "incomplete"
   },
   "olmo-2-32b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "olmo-2-7b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "olmo-3-1-32b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "olmo-3-1-32b-think": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "olmo-3-32b-think": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "olmo-3-7b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "olmo-3-7b-think": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "openchat-35": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "palm-2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "phi-3-mini": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "phi-4": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "phi-4-mini": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "phi-4-multimodal": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "pixtral-large-2411": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "quasar-438b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen-2-5-max": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen-chat-14b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen-chat-72b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen-turbo": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen2-5-72b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen2-5-coder-32b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen2-5-coder-7b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen2-72b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-14b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-235b-a22b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-235b-a22b-instruct-2507": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-235b-a22b-instruct-2507-reasoning": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-30b-a3b-2507": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-30b-a3b-2507-reasoning": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-30b-a3b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-32b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-4b-2507-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-4b-2507-instruct-reasoning": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-4b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-0-8b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-122b-a10b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-27b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-2b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-35b-a3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-397b-a17b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-4b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-9b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-omni-flash": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-5-omni-plus": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-6-27b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-6-35b-a3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-6-max": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-6-plus": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-7-max": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-7-plus": {
