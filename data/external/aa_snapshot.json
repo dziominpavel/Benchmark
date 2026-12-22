@@ -1,6 +1,6 @@
 {
   "aa_index_version": "5.1",
-  "fetched_at": "2026-12-22T12:59:03.152376+00:00",
+  "fetched_at": "2026-12-22T22:28:48.839055+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -1052,7 +1052,7 @@
     },
     "kimi-k3-2-flash": {
       "aa_index": 43,
-      "effort_used": "headline",
+      "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1747.0,
         "automation_bench": 75.7,
@@ -1064,6 +1064,15 @@
         "omniscience_non_hallucination": 69.21,
         "terminal_bench": 57.1,
         "terminal_bench_science": 33.3
+      },
+      "pricing": {
+        "cache_discount": 98.0,
+        "cost_per_task": 1.54,
+        "input": 0.3,
+        "input_tokens_per_task": 45400000,
+        "output": 1.2,
+        "output_tokens_per_task": 277000,
+        "task_cost_effort": "max"
       },
       "progress_index": 334.733538433288,
       "progress_index_version": "1"
@@ -1432,6 +1441,15 @@
         "terminal_bench": 34.8,
         "terminal_bench_science": 18.1
       },
+      "pricing": {
+        "cache_discount": 87.0,
+        "cost_per_task": 2.77,
+        "input": 0.3,
+        "input_tokens_per_task": 14500000,
+        "output": 1.2,
+        "output_tokens_per_task": 74500,
+        "task_cost_effort": "xhigh"
+      },
       "progress_index": 323.424406156301,
       "progress_index_version": "1"
     },
@@ -1788,11 +1806,11 @@
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 0.91,
+        "cost_per_task": 0.89,
         "input": 0.1,
-        "input_tokens_per_task": 70200000,
+        "input_tokens_per_task": 68800000,
         "output": 0.5,
-        "output_tokens_per_task": 276000
+        "output_tokens_per_task": 272000
       },
       "progress_index": 332.22569443066,
       "progress_index_version": "1"

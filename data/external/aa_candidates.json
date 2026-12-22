@@ -1988,203 +1988,253 @@
     "verdict": "incomplete"
   },
   "qwen3-7-plus": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-8-2-4t-a95b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-8-max-0803": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-8b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-coder-30b-a3b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-coder-480b-a35b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-coder-next": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-max": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-max-preview": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-max-thinking": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-max-thinking-preview": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-next-80b-a3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-next-80b-a3b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-omni-30b-a3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-omni-30b-a3b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-235b-a22b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-235b-a22b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-30b-a3b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-30b-a3b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-32b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-32b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-4b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-4b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-8b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwen3-vl-8b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "qwq-32b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "r1-1776": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "reka-flash": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "reka-flash-3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "ring-1t": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "ring-2-6-1t": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "ring-flash-2-0": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "sarvam-105b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "sarvam-30b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "sarvam-m": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "seed-oss-36b-instruct": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "solar-mini": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "solar-mini4": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "solar-open-100b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "solar-open2-250b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "solar-pro-2": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "solar-pro-2-preview": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "solar-pro-3": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "sonar": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "sonar-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "sonar-reasoning": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "sonar-reasoning-pro": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "step-3-5-flash": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "step-3-5-flash-0202": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "step-3-7-flash": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-22",
     "verdict": "incomplete"
   },
   "step3-vl-10b": {
