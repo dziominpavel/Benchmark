@@ -945,38 +945,48 @@ def charts_context(pool: list[dict]) -> dict | None:
 
 
 def scatter_context(pool: list[dict]) -> dict | None:
-    """Scatter «балл vs цена» (SVG-строка) или None без единой цены."""
-    points: list[dict] = []
+    """Scatter «балл vs цена» (SVG-строка) или None без единой blended-цены.
+
+    Две оси — две независимые выборки моделей с положительной ценой:
+    blended $/1M (серверная картинка по умолчанию) и цена задачи AA
+    (клиентское перепроецирование в finish.js). Модель попадает в
+    выборку только по своему значению > 0: наличие blended-цены не
+    требуется для task-оси, наличие цены задачи — для blended-оси.
+    В SVG эмитятся точки объединения выборок; task-only точки в
+    серверной blended-картинке скрыты inline и показывает их только
+    JS при переключении оси."""
+    records: list[dict] = []
     for m in pool:
-        price = m.get("ext_price")
         personal = m.get("ext_personal")
-        if price is None or personal is None:
+        if personal is None:
             continue
-        price = float(price)
-        if price <= 0:
+        raw_price = m.get("ext_price")
+        raw_task = m.get("ext_task_price")
+        price = float(raw_price) if raw_price is not None else None
+        task_price = float(raw_task) if raw_task is not None else None
+        in_per1m = price is not None and price > 0
+        in_task = task_price is not None and task_price > 0
+        if not in_per1m and not in_task:
             continue
-        task_price = m.get("ext_task_price")
-        display_fixed = bool(
-            m.get("ext_display_fixed") or m.get("ext_personal_fixed")
-        )
-        points.append(
-            {
-                "id": m["id"],
-                "name": m.get("name") or m["id"],
-                "price": price,
-                "personal": float(personal),
-                "lab": lab_key_for_name(m.get("name") or m["id"]),
-                "frozen": bool(m.get("ext_frozen")),
-                "display_fixed": display_fixed,
-                "task_price": (
-                    float(task_price) if task_price is not None else None
-                ),
-                "task_input_tokens": m.get("ext_task_input_tokens"),
-                "task_output_tokens": m.get("ext_task_output_tokens"),
-                "task_cost_effort": m.get("ext_task_cost_effort"),
-                "effort_used": m.get("ext_effort_used"),
-            }
-        )
+        records.append({
+            "id": m["id"],
+            "name": m.get("name") or m["id"],
+            "price": price,
+            "personal": float(personal),
+            "lab": lab_key_for_name(m.get("name") or m["id"]),
+            "frozen": bool(m.get("ext_frozen")),
+            "display_fixed": bool(
+                m.get("ext_display_fixed") or m.get("ext_personal_fixed")
+            ),
+            "task_price": task_price,
+            "in_per1m": in_per1m,
+            "in_task": in_task,
+            "task_input_tokens": m.get("ext_task_input_tokens"),
+            "task_output_tokens": m.get("ext_task_output_tokens"),
+            "task_cost_effort": m.get("ext_task_cost_effort"),
+            "effort_used": m.get("ext_effort_used"),
+        })
+    points = [r for r in records if r["in_per1m"]]
     if not points:
         return None
 
@@ -1018,7 +1028,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
     # цена $0.01–$20 (лог. шкала не начинается с нуля), балл 0–100;
     # расширяются лишь когда данные сами выходят за эти границы.
     lim_y = max(100, y_max)
-    task_points = [p for p in points if p["task_price"] and p["task_price"] > 0]
+    task_points = [r for r in records if r["in_task"]]
     task_stats = None
     if task_points:
         t_lo, t_hi, t_lim_lo, t_lim_hi = _metric_domain(
@@ -1118,15 +1128,25 @@ def scatter_context(pool: list[dict]) -> dict | None:
             for p in frontier_points
         )
         parts.append(f'<polyline class="scatter-pareto" points="{line}"/>')
-    for p in points:
-        cx, cy = x_of(p["price"]), y_of(p["personal"])
+    for p in records:
+        anchor_price = p["price"] if p["in_per1m"] else p["task_price"]
+        cx, cy = x_of(anchor_price), y_of(p["personal"])
+        price_text = (
+            f"цена {format_price(p['price'])} за 1M токенов"
+            if p["price"] is not None
+            else "без цены за 1M токенов"
+        )
         caption = (
             f"{p['name']} — балл {format_external_score(p['personal'], fixed=bool(p.get('display_fixed')))}, "
-            f"цена {format_price(p['price'])} за 1M токенов"
+            f"{price_text}"
             + (" · больше не оценивается" if p["frozen"] else "")
         )
         frozen_attr = ' data-frozen="1"' if p["frozen"] else ""
         frontier_attr = ' data-frontier="1"' if p["id"] in frontier_ids else ""
+        hidden_attr = "" if p["in_per1m"] else ' style="display:none"'
+        price_value_attr = (
+            f'data-price-value="{p["price"]!r}" ' if p["price"] is not None else ""
+        )
         task_attr = ""
         if p["task_price"] is not None:
             task_attr += (
@@ -1154,9 +1174,9 @@ def scatter_context(pool: list[dict]) -> dict | None:
             f'data-score="{format_external_score(p["personal"], fixed=bool(p.get("display_fixed")))}" '
             f'data-score-value="{p["personal"]!r}" '
             f'data-price="{format_price(p["price"])}" '
-            f'data-price-value="{p["price"]!r}" '
+            f'{price_value_attr}'
             f'data-lab="{p["lab"]}" data-lab-label="{html.escape(LAB_LABELS.get(p["lab"], p["lab"]), quote=True)}"'
-            f'{task_attr}{frozen_attr}{frontier_attr} aria-label="{html.escape(caption, quote=True)}">'
+            f'{task_attr}{frozen_attr}{frontier_attr}{hidden_attr} aria-label="{html.escape(caption, quote=True)}">'
             f'<title>{html.escape(caption)}</title>'
             f'<circle class="scatter-dot" cx="{cx:.1f}" cy="{cy:.1f}" r="7" '
             f'style="--lab:var(--lab-{p["lab"]})"/></a>'
@@ -1175,7 +1195,7 @@ def scatter_context(pool: list[dict]) -> dict | None:
     parts.append("</svg>")
 
     labs_seen = []
-    for p in sorted(points, key=lambda p: (-p["personal"], p["id"])):
+    for p in sorted(records, key=lambda p: (-p["personal"], p["id"])):
         if p["lab"] not in labs_seen:
             labs_seen.append(p["lab"])
     return {

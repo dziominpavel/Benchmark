@@ -208,7 +208,11 @@
     toggleHidden: toggleHidden,
     toggleFavorites: toggleFavorites,
     reset: function () {
-      return save(defaults());
+      /* Сброс возвращает вид доски и список скрытых к умолчанию, но
+       * избранное — персональная подборка посетителя: его не трогаем. */
+      var prefs = defaults();
+      prefs.favorites = load().favorites.slice();
+      return save(prefs);
     },
     onChange: function (listener) {
       window.addEventListener(EVENT_NAME, function (event) {

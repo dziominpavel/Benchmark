@@ -47,10 +47,16 @@ def format_progress(value) -> str:
 
 
 def format_price(value) -> str:
-    """Blended-цена $/1M: всегда 2 знака, минимум $0.01, null — «N/A»."""
+    """Цена $/1M и $/task: 2 знака; ноль — «$0.00»; положительная
+    меньше $0.01 — 3 знака (значение не врёт округлением вверх);
+    null — «N/A»."""
     if value is None:
         return "N/A"
-    price = max(float(value), 0.01)
+    price = float(value)
+    if price == 0:
+        return "$0.00"
+    if price < 0.01:
+        return f"${price:.3f}"
     return f"${price:.2f}"
 
 

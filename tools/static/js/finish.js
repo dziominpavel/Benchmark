@@ -94,7 +94,8 @@
       labRow.appendChild(labSpan);
       tip.appendChild(labRow);
       tip.appendChild(tipRow("Итоговый балл", link.dataset.score || ""));
-      tip.appendChild(tipRow("Цена за 1M токенов", link.dataset.price || ""));
+      if (link.dataset.price && link.dataset.price !== "N/A")
+        tip.appendChild(tipRow("Цена за 1M токенов", link.dataset.price));
       if (link.dataset.taskCost) {
         tip.appendChild(tipRow("Цена за задачу", link.dataset.taskCost));
         if (link.dataset.taskTokens) {
@@ -217,16 +218,22 @@
         var circle = link.querySelector(".scatter-dot");
         var price = numOf(link, "priceValue");
         var score = numOf(link, "scoreValue");
-        if (!circle || price === null || score === null || price <= 0) return;
         var taskValue = numOf(link, "taskCostValue");
+        /* Точки — объединение двух независимых выборок: модель без
+         * blended-цены, но с ценой задачи, видна только на task-оси. */
+        if (!circle || score === null ||
+            !((price !== null && price > 0) ||
+              (taskValue !== null && taskValue > 0))) return;
+        var hasPer1m = price !== null && price > 0;
         scatterPts.push({
           link: link, circle: circle, price: price,
           id: link.dataset.finishId, prefsHidden: false,
           baseR: parseFloat(circle.getAttribute("r")) || 7,
-          logPrice: Math.log10(price), score: score, off: undefined,
+          logPrice: hasPer1m ? Math.log10(price) : null, score: score, off: undefined,
           taskValue: taskValue,
           logTask: taskValue !== null && taskValue > 0 ? Math.log10(taskValue) : null,
-          logActive: Math.log10(price), axisHidden: false,
+          logActive: hasPer1m ? Math.log10(price) : null,
+          axisHidden: !hasPer1m,
           frontier: link.dataset.frontier === "1",
         });
       });
@@ -251,7 +258,7 @@
       function fmtPrice(v) { /* общее правило — BenchmarkSite.fmtPrice (site.js) */
         return SITE
           ? SITE.fmtPrice(v)
-          : "$" + Math.max(v, 0.01).toFixed(2);
+          : "$" + (v === 0 ? "0.00" : v < 0.01 ? v.toFixed(3) : v.toFixed(2));
       }
       function niceStep(span, target) {
         var raw = span / target;
@@ -391,7 +398,9 @@
           }).join(" "));
         }
         scatterPts.forEach(function (p) {
-          var cx = xOf(p.logActive);
+          /* logActive null — точка другой оси: координат в активном
+           * режиме у неё нет, она просто скрыта. */
+          var cx = p.logActive === null ? -9999 : xOf(p.logActive);
           var cy = yOf(p.score);
           p.circle.setAttribute("cx", cx.toFixed(1));
           p.circle.setAttribute("cy", cy.toFixed(1));
@@ -420,13 +429,14 @@
         scatterSvg.style.touchAction = (isZoomed() || activePointers.size > 0) ? "none" : "";
       }
       /* Ось X по настройке посетителя: blended (серверный вид для всех) или
-       * цена задачи AA (подвыборка с данными). Домены и медианы второй метрики
-       * сервер кладёт в data-атрибуты; фронт пересчитывается тем же
-       * running-max алгоритмом с группировкой по равной цене. Скрытые
-       * настройками модели (prefsHidden) состав выборки не меняют. */
+       * цена задачи AA. Выборки осей независимы: blended-ось — модели
+       * с ценой $/1M > 0, task-ось — модели с ценой задачи > 0, каждая
+       * по своему значению, без требования другой цены. Домены и медианы
+       * обеих метрик сервер кладёт в data-атрибуты; фронт пересчитывается
+       * тем же running-max алгоритмом с группировкой по равной цене.
+       * Скрытые настройками модели (prefsHidden) состав выборки не меняют. */
       var captionEl = scatterFig.querySelector("[data-scatter-caption]");
       var captionPer1m = captionEl ? captionEl.textContent : null;
-      var poolCount = parseInt(scatterSvg.dataset.poolCount, 10) || scatterPts.length;
       var axisTitleEl = scatterSvg.querySelectorAll(".scatter-axis-title")[0] || null;
       var currentAxis = "per1m";
       function computeFrontierIds(pts, valueOf) {
@@ -461,7 +471,9 @@
         var isTask = axis === "task";
         if (isTask && scatterSvg.dataset.taskXLo === undefined) return false;
         var visible = scatterPts.filter(function (p) {
-          return !isTask || (p.taskValue !== null && p.taskValue > 0);
+          return isTask
+            ? (p.taskValue !== null && p.taskValue > 0)
+            : (p.price !== null && p.price > 0);
         });
         if (isTask && visible.length < 2) return false;
         var valueOf = isTask
@@ -474,7 +486,9 @@
           p.frontier = frontierIds.has(p.id);
           if (p.frontier) p.link.dataset.frontier = "1";
           else delete p.link.dataset.frontier;
-          p.axisHidden = isTask && !(p.taskValue !== null && p.taskValue > 0);
+          p.axisHidden = isTask
+            ? !(p.taskValue !== null && p.taskValue > 0)
+            : !(p.price !== null && p.price > 0);
           p.logActive = isTask ? p.logTask : p.logPrice;
         });
         var axisCfg = axisView(isTask ? "task" : "");
@@ -492,8 +506,8 @@
         }
         if (captionEl) {
           captionEl.textContent = isTask
-            ? "Показано " + visible.length + " из " + poolCount +
-              " моделей с данными AA"
+            ? "Итоговый балл vs цена за задачу · " + visible.length +
+              " моделей с ценой за задачу"
             : captionPer1m;
         }
         if (paretoEl && frontierPts.length < 2)

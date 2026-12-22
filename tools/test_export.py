@@ -907,8 +907,10 @@ def test_export_aa_charts_mirror():
             assert "showTip" in js and "data-scatter-tip" in js
             assert '"wheel"' in js and "pointerdown" in js, "навигация scatter в JS слепка есть"
             assert "dataset.frontier" in js, "Pareto-бейдж в JS слепка есть"
-            assert "Math.max(v, 0.01).toFixed(2)" in js, "цены scatter: минимум $0.01, два знака"
-            assert "toFixed(3)" not in js, "зеркало: три знака цены убраны"
+            assert "toFixed(3)" in js, "субцентовые цены scatter — три знака, без клампа вверх"
+            assert "Math.max(v, 0.01)" not in js, "клампа цен вверх до $0.01 больше нет"
+            assert "моделей с ценой за задачу" in js, "подпись task-оси называет свою выборку"
+            assert "p.price !== null && p.price > 0" in js, "blended-ось фильтрует по своей цене независимо"
             assert "data-scatter-controls" in index and "data-scatter-hint" in index
             assert "data-scatter-favorite-legend" in index, "зеркало: пункт легенды избранного есть"
             assert "В избранном" in index
@@ -1061,6 +1063,8 @@ def test_client_settings_mirror():
                            "getDisplay", "setDisplay", "show_price_1m",
                            "show_price_task", "scatter_axis"):
                 assert marker in prefs_js, f"client-prefs.js: нет маркера {marker}"
+            assert "prefs.favorites = load().favorites.slice()" in prefs_js, \
+                "сброс настроек сохраняет избранное (client-prefs.reset)"
 
             script = (root / "static" / "js" / "mirror.js").read_text(
                 encoding="utf-8")
@@ -1072,6 +1076,8 @@ def test_client_settings_mirror():
                            "data-price-col-toggle", "applyPriceVisibility",
                            "saveDisplay", "showPrice1m", "showPriceTask"):
                 assert marker in script, f"mirror.js: нет маркера {marker}"
+            assert "favoriteIds.clear()" not in script, \
+                "сброс в mirror.js не очищает локальный список избранного"
 
             css = (root / "static" / "css" / "console.css").read_text(
                 encoding="utf-8")

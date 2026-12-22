@@ -818,15 +818,14 @@
           return;
         }
         if (event.target.closest("[data-reset-prefs]")) {
-          const prevFavorites = [...favoriteIds];
+          /* Сброс возвращает скрытые модели и настройки отображения;
+           * избранное (favoriteIds) он не трогает. */
           hiddenIds.clear();
-          favoriteIds.clear();
           if (prefsApi) prefsApi.reset();
           else saveHidden();
           displayPrefs = loadDisplay();
           syncPriceControls(settingsRoot);
           applyPriceVisibility();
-          applyFavoriteStates(prevFavorites);
           if (prefsStatusEl) prefsStatusEl.textContent = "Настройки сброшены.";
           apply();
         }

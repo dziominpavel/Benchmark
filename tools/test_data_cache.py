@@ -1363,8 +1363,9 @@ def test_compare_page_and_island():
 def test_rating_price_column_and_sort():
     """Blended-цена: колонка «Цена», дефолт asc, null последней, места целы."""
     assert render_helpers.format_price(0.1842) == "$0.18", "цена < $1 — два знака"
-    assert render_helpers.format_price(0.004) == "$0.01", "минимум $0.01"
-    assert render_helpers.format_price(0) == "$0.01", "минимум $0.01"
+    assert render_helpers.format_price(0.004) == "$0.004", "субцентовую цену не округляем вверх до цента"
+    assert render_helpers.format_price(0) == "$0.00", "бесплатная модель — честный ноль"
+    assert render_helpers.format_price(0.01) == "$0.01"
     assert render_helpers.format_price(None) == "N/A"
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
@@ -1554,9 +1555,19 @@ def test_aa_style_charts_context():
     priced[1].update(
         ext_task_price=12.25, ext_task_cost_effort="max",
         ext_effort_used="headline")
+    # F: цены $/1M нет (0), цена задачи есть — только task-ось, не blended.
+    # G: обе цены нулевые — ни на одну ось (лог-шкала).
+    priced.append(row("f", "Foxtrot TaskOnly", 6, 45.0, price=0.0))
+    priced[5].update(ext_task_price=3.3)
+    priced.append(row("g", "Golf Free", 7, 10.0, price=0.0))
+    priced[6].update(ext_task_price=0.0)
     scatter = server.scatter_context(priced)
     assert scatter is not None
-    assert scatter["count"] == 4, "модель без цены не попадает в scatter"
+    assert scatter["count"] == 4, "модель без цены не попадает в blended-выборку scatter"
+    assert 'data-finish-id="f"' in scatter["svg"], "task-only точка эмиттится в объединение"
+    assert scatter["svg"].count('style="display:none"') == 1, "task-only точка скрыта в серверной blended-картинке"
+    assert 'data-finish-id="g"' not in scatter["svg"], "нулевые обе цены — модель вне обеих осей"
+    assert 'data-price="$0.00"' in scatter["svg"], "нулевая blended-цена форматируется честно"
     assert scatter["frontier_count"] == 3
     assert 'class="scatter-label"' not in scatter["svg"], "постоянных подписей точек нет"
     assert 'data-name="Beta Mid"' in scatter["svg"]
@@ -1576,11 +1587,11 @@ def test_aa_style_charts_context():
     assert 'data-lim-x-lo="-2"' in scatter["svg"] and 'data-lim-x-hi="1.301' in scatter["svg"]
     assert 'data-lim-y-max="100"' in scatter["svg"]
     assert 'data-med-price="5.5"' in scatter["svg"] and 'data-med-score="45.0"' in scatter["svg"]
-    assert scatter["task_count"] == 2, "task-подвыборка: только модели с task_price > 0"
-    assert 'data-task-count="2"' in scatter["svg"] and 'data-pool-count="4"' in scatter["svg"]
+    assert scatter["task_count"] == 3, "task-выборка независима: task_price > 0 без требования blended"
+    assert 'data-task-count="3"' in scatter["svg"] and 'data-pool-count="4"' in scatter["svg"]
     assert 'data-task-x-lo="-1"' in scatter["svg"] and 'data-task-x-hi="2"' in scatter["svg"]
     assert 'data-task-lim-x-lo="-2"' in scatter["svg"] and 'data-task-lim-x-hi="2.0"' in scatter["svg"]
-    assert 'data-task-med-price="6.33"' in scatter["svg"] and 'data-task-med-score="40.0"' in scatter["svg"]
+    assert 'data-task-med-price="3.3"' in scatter["svg"] and 'data-task-med-score="45.0"' in scatter["svg"], "медианы task-выборки по её полному составу (0.41/3.3/12.25)"
     assert 'data-task-cost-value="0.41"' in scatter["svg"] and 'data-task-cost="$0.41"' in scatter["svg"]
     assert 'data-task-tokens="вход 3.4M · выход 44k"' in scatter["svg"]
     assert 'data-task-effort-mismatch="1"' in scatter["svg"]
