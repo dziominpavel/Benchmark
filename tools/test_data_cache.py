@@ -1504,14 +1504,14 @@ def test_rating_arena_component_visibility():
         model_html = client.get("/model/alpha").get_data(as_text=True)
         assert "Arena WebDev" in model_html and "Elo Arena 1900" in model_html, "разбивка без Arena"
         # Вклады в пунктах: 3 категории + 8 бенчмарков у alpha (Arena есть).
-        assert model_html.count("к итогу") == 3, "вклады категорий не показаны"
-        assert model_html.count("· вклад ") == 8, "вклады бенчмарков не показаны"
+        assert model_html.count("к итогу") == 11, "вклады категорий/бенчмарков не показаны"
+        assert model_html.count('class="bench-contrib"') == 8, "столбец вклада бенчмарков не показан"
         beta_html = client.get("/model/beta").get_data(as_text=True)
         assert 'data-bench-key="arena_webdev"' in beta_html
         assert "нет записи Arena" in beta_html
         # У beta Arena нет: вклады 7 AA-бенчмарков, категории — с нормой на 95.
-        assert beta_html.count("· вклад ") == 7, "вклад Arena при её отсутствии показан"
-        assert beta_html.count("к итогу") == 3
+        assert beta_html.count('class="bench-contrib"') == 7, "вклад Arena при её отсутствии показан"
+        assert beta_html.count("к итогу") == 10
 
         # Методика: раздел Arena со ссылкой на Arena и направление фронтента в стеке.
         meth = client.get("/methodology").get_data(as_text=True)

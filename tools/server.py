@@ -1901,8 +1901,8 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
       {% for b in cat_items %}
       <li data-bench-key="{{ b.key }}" data-num="{{ b.num }}" data-name="{{ b.label }}" data-weight="{{ b.weight }}">
         <span class="bench-name"><span class="bench-num" aria-hidden="true">{{ '%02d' % b.num }}</span> <a href="/methodology#bench-{{ b.key }}">{{ b.label }}</a></span>
-        <span class="bench-weight">Вес {{ b.weight }}{% if b.contrib is not none %} · вклад {{ format_external_score(b.contrib) }}{% endif %}{% if b.note %} · {{ b.note }}{% endif %}</span>
-        <span class="bench-value">{{ format_external_score(b.value) if b.value is not none else b.missing_label }}</span>
+        <span class="bench-weight">Вес {{ b.weight }}{% if b.note %} · {{ b.note }}{% endif %}</span>
+        <span class="bench-value">{{ format_external_score(b.value) if b.value is not none else b.missing_label }}{% if b.contrib is not none %}<span class="bench-contrib" style="color: var(--{{ b.category }})">+{{ format_external_score(b.contrib) }}<span class="bench-contrib-label"> к итогу</span></span>{% endif %}</span>
         {% if b.value is not none %}<span class="score-bar" style="--bar-color: var(--{{ b.category }})" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(b.value) }}%"></span></span>{% endif %}
       </li>
       {% endfor %}
