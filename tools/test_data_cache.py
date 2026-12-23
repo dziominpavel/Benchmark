@@ -1508,6 +1508,9 @@ def test_rating_arena_component_visibility():
         assert model_html.count('class="bench-contrib"') == 8, "столбец вклада бенчмарков не показан"
         assert model_html.count("bench-group-contrib") == 3, "суммы вкладов групп не показаны"
         assert '<li class="cat-coding" data-bench-key="frontier_code"' in model_html
+        # Подпись над списком не двигает вёрстку при hover: высота зафиксирована.
+        css = client.get("/static/css/console.css").get_data(as_text=True)
+        assert ".weights-active { height: 1.6em;" in css, "подпись шкалы весов должна резервировать высоту"
         beta_html = client.get("/model/beta").get_data(as_text=True)
         assert 'data-bench-key="arena_webdev"' in beta_html
         assert "нет записи Arena" in beta_html

@@ -1491,7 +1491,7 @@ tr.is-reference td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .search-form button { min-height: 44px; }
 .weights-caption { color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin-top: 8px; }
 .weights-hint { color: var(--muted); font-size: 13px; line-height: 18px; margin: 6px 0 0; }
-.weights-active { min-height: 18px; font-size: 13px; font-variant-numeric: tabular-nums; margin-bottom: var(--sp-3); }
+.weights-active { height: 1.6em; line-height: 1.6; font-size: 13px; font-variant-numeric: tabular-nums; margin-bottom: var(--sp-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bench-num { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 2px; }
 .bench-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .bench-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; padding: 8px 10px; border-radius: var(--r-sm); grid-template-areas: "name value" "weight value" "bar bar"; }
