@@ -275,7 +275,8 @@
     "verdict": "incomplete"
   },
   "deepseek-v4-1-flash-0910": {
-    "checked_at": "2026-12-15",
+    "attempts": 1,
+    "checked_at": "2026-12-23",
     "verdict": "incomplete"
   },
   "deepseek-v4-flash": {
@@ -801,11 +802,6 @@
   "gpt-5-nano": {
     "attempts": 1,
     "checked_at": "2026-12-20",
-    "verdict": "incomplete"
-  },
-  "gpt-6-3-astra-default-system-prompt": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
     "verdict": "incomplete"
   },
   "gpt-6-sol-daybreak-blue": {
@@ -2238,27 +2234,33 @@
     "verdict": "incomplete"
   },
   "step3-vl-10b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-23",
     "verdict": "incomplete"
   },
   "tiny-aya-global": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-23",
     "verdict": "incomplete"
   },
   "tri-21b-think-preview": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-23",
     "verdict": "incomplete"
   },
   "tri-21b-think-v0-5": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-23",
     "verdict": "incomplete"
   },
   "trinity-large-thinking": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-23",
     "verdict": "incomplete"
   },
   "tulu3-405b": {
-    "checked_at": "2026-12-13",
+    "attempts": 1,
+    "checked_at": "2026-12-23",
     "verdict": "incomplete"
   }
 }
