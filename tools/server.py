@@ -1896,13 +1896,13 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
     </div>
     <div class="weights-active" data-weights-active aria-live="polite"></div>
     {% for cat_key, cat_label, cat_items in benchmark_groups %}
-    <h4>{{ cat_label }}</h4>
+    <h4 class="bench-group-title">{{ cat_label }}{% if group_contribs[cat_key] is not none %} <span class="bench-group-contrib" style="color: var(--{{ cat_key }})"><span class="contrib-num">+{{ format_external_score(group_contribs[cat_key]) }}</span><span class="bench-contrib-label"> к итогу</span></span>{% endif %}</h4>
     <ul class="bench-list">
       {% for b in cat_items %}
-      <li data-bench-key="{{ b.key }}" data-num="{{ b.num }}" data-name="{{ b.label }}" data-weight="{{ b.weight }}">
+      <li class="cat-{{ b.category }}" data-bench-key="{{ b.key }}" data-num="{{ b.num }}" data-name="{{ b.label }}" data-weight="{{ b.weight }}">
         <span class="bench-name"><span class="bench-num" aria-hidden="true">{{ '%02d' % b.num }}</span> <a href="/methodology#bench-{{ b.key }}">{{ b.label }}</a></span>
         <span class="bench-weight">Вес {{ b.weight }}{% if b.note %} · {{ b.note }}{% endif %}</span>
-        <span class="bench-value">{{ format_external_score(b.value) if b.value is not none else b.missing_label }}{% if b.contrib is not none %}<span class="bench-contrib" style="color: var(--{{ b.category }})">+{{ format_external_score(b.contrib) }}<span class="bench-contrib-label"> к итогу</span></span>{% endif %}</span>
+        <span class="bench-value">{{ format_external_score(b.value) if b.value is not none else b.missing_label }}{% if b.contrib is not none %}<span class="bench-contrib"><span class="contrib-num">+{{ format_external_score(b.contrib) }}</span><span class="bench-contrib-label"> к итогу</span></span>{% endif %}</span>
         {% if b.value is not none %}<span class="score-bar" style="--bar-color: var(--{{ b.category }})" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(b.value) }}%"></span></span>{% endif %}
       </li>
       {% endfor %}
@@ -2070,6 +2070,7 @@ def model_page(model_id: str):
         }
         for cat in CATEGORY_KEYS
     ]
+    group_contribs = {row["key"]: row["contrib"] for row in category_rows}
     last_seen_label = ""
     if detail["external"]:
         last_seen_label = _snapshot_date_label(
@@ -2122,6 +2123,7 @@ def model_page(model_id: str):
         compare_options=compare_opts,
         benchmarks=benchmarks,
         benchmark_groups=benchmark_groups,
+        group_contribs=group_contribs,
         category_rows=category_rows,
         last_seen_label=last_seen_label,
         personal_rank=personal_rank,

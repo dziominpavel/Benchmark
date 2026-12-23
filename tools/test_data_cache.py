@@ -1503,15 +1503,17 @@ def test_rating_arena_component_visibility():
         # Страница модели: строка Arena с Elo и effort; без Arena — N/A и пометка.
         model_html = client.get("/model/alpha").get_data(as_text=True)
         assert "Arena WebDev" in model_html and "Elo Arena 1900" in model_html, "разбивка без Arena"
-        # Вклады в пунктах: 3 категории + 8 бенчмарков у alpha (Arena есть).
-        assert model_html.count("к итогу") == 11, "вклады категорий/бенчмарков не показаны"
+        # Вклады в пунктах: 3 категории + 3 группы + 8 бенчмарков у alpha (Arena есть).
+        assert model_html.count("к итогу") == 14, "вклады категорий/групп/бенчмарков не показаны"
         assert model_html.count('class="bench-contrib"') == 8, "столбец вклада бенчмарков не показан"
+        assert model_html.count("bench-group-contrib") == 3, "суммы вкладов групп не показаны"
+        assert '<li class="cat-coding" data-bench-key="frontier_code"' in model_html
         beta_html = client.get("/model/beta").get_data(as_text=True)
         assert 'data-bench-key="arena_webdev"' in beta_html
         assert "нет записи Arena" in beta_html
         # У beta Arena нет: вклады 7 AA-бенчмарков, категории — с нормой на 95.
         assert beta_html.count('class="bench-contrib"') == 7, "вклад Arena при её отсутствии показан"
-        assert beta_html.count("к итогу") == 10
+        assert beta_html.count("к итогу") == 13
 
         # Методика: раздел Arena со ссылкой на Arena и направление фронтента в стеке.
         meth = client.get("/methodology").get_data(as_text=True)
