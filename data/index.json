@@ -1,7 +1,7 @@
 {
   "version": 3,
-  "updated": "2026-12-22",
-  "external_digest": "d84ad5c2904262ea35726cdfdf74094c5370aed58f7400a9efee251ca1ff6f39",
+  "updated": "2026-12-23",
+  "external_digest": "00892a8e059e236c4094dabd0f22089bef8733956050b8f4737a5b95f2b29f31",
   "models": {
     "amazon-ergo": {
       "name": "Amazon Ergo",
@@ -288,7 +288,7 @@
     "weights_fingerprint": "f56af18955719c83456bfd51ab26876bdd3259877f7502ab9e525bd73fd67fbb",
     "aa_index_version": "5.1",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-22T22:28:48.839055+00:00",
+    "fetched_at": "2026-12-23T12:42:45.064557+00:00",
     "models": {
       "amazon-ergo": {
         "personal": 45.57933333333333,
@@ -1544,7 +1544,7 @@
         "frozen": false,
         "personal_fixed": false,
         "display_fixed": false,
-        "progress_index": 334.733538433288,
+        "progress_index": 335.871061405384,
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1"
