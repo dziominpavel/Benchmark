@@ -1863,7 +1863,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
       <div class="profile-hero-cats">
         {% for cat in category_rows %}
         <div class="profile-cat-row">
-          <span class="profile-cat-name">{{ cat.label }}</span>
+          <span class="profile-cat-name">{{ cat.label }}{% if cat.contrib is not none %} <span class="profile-cat-contrib">+{{ format_external_score(cat.contrib) }} к итогу</span>{% endif %}</span>
           <span class="profile-cat-value">{{ format_external_score(detail.external.categories[cat.key]) }}</span>
           <span class="score-bar tall" style="--bar-color: {{ cat.var }}" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(detail.external.categories[cat.key]) }}%"></span></span>
           {% if cat.key == 'knowledge' and detail.external.briefcase_out_of_range %}<span class="hint">Briefcase вне шкалы, оценка ненадёжна</span>{% endif %}
@@ -1901,7 +1901,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
       {% for b in cat_items %}
       <li data-bench-key="{{ b.key }}" data-num="{{ b.num }}" data-name="{{ b.label }}" data-weight="{{ b.weight }}">
         <span class="bench-name"><span class="bench-num" aria-hidden="true">{{ '%02d' % b.num }}</span> <a href="/methodology#bench-{{ b.key }}">{{ b.label }}</a></span>
-        <span class="bench-weight">Вес {{ b.weight }}{% if b.note %} · {{ b.note }}{% endif %}</span>
+        <span class="bench-weight">Вес {{ b.weight }}{% if b.contrib is not none %} · вклад {{ format_external_score(b.contrib) }}{% endif %}{% if b.note %} · {{ b.note }}{% endif %}</span>
         <span class="bench-value">{{ format_external_score(b.value) if b.value is not none else b.missing_label }}</span>
         {% if b.value is not none %}<span class="score-bar" style="--bar-color: var(--{{ b.category }})" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(b.value) }}%"></span></span>{% endif %}
       </li>
@@ -2015,9 +2015,33 @@ def model_page(model_id: str):
         benchmarks.append({
             "key": key, "label": label, "category": _cat,
             "weight": PERSONAL_WEIGHTS[key],
-            "note": note, "value": value,
+            "note": note, "value": value, "contrib": None,
             "missing_label": "N/A" if key == "arena_webdev" else "Нет оценки",
         })
+    # Вклад бенчмарка в итоговый балл (пункты): значение x вес / сумма весов
+    # присутствующих бенчмарков — тот же знаменатель, что у расчёта Personal.
+    # Показываем, только когда сумма вкладов сходится с баллом (замороженная
+    # зафиксированная оценка разложению не поддаётся — там вклады скрыты).
+    _ext_full = detail["external"] or {}
+    _contrib_denom = sum(
+        b["weight"] for b in benchmarks if b["value"] is not None
+    )
+    _show_contrib = (
+        _ext_full.get("personal") is not None
+        and not _ext_full.get("personal_fixed")
+        and _contrib_denom > 0
+    )
+    if _show_contrib:
+        for _b in benchmarks:
+            if _b["value"] is not None:
+                _b["contrib"] = _b["value"] * _b["weight"] / _contrib_denom
+        if abs(
+            sum(_b["contrib"] or 0.0 for _b in benchmarks)
+            - _ext_full["personal"]
+        ) > 0.05:
+            for _b in benchmarks:
+                _b["contrib"] = None
+            _show_contrib = False
     benchmark_groups = [
         (cat, CATEGORY_LABELS[cat],
          [b for b in benchmarks if b["category"] == cat])
@@ -2029,7 +2053,21 @@ def model_page(model_id: str):
             _bench_num += 1
             _bench["num"] = _bench_num
     category_rows = [
-        {"key": cat, "label": CATEGORY_LABELS[cat], "var": f"var(--{cat})"}
+        {
+            "key": cat, "label": CATEGORY_LABELS[cat], "var": f"var(--{cat})",
+            "contrib": (
+                round(
+                    sum(
+                        b["contrib"] or 0.0
+                        for b in benchmarks
+                        if b["category"] == cat
+                    ),
+                    4,
+                )
+                if _show_contrib
+                else None
+            ),
+        }
         for cat in CATEGORY_KEYS
     ]
     last_seen_label = ""

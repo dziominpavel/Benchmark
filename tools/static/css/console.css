@@ -1483,6 +1483,7 @@ tr.is-reference td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .profile-cat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; }
 .profile-cat-name { font-weight: 600; }
 .profile-cat-value { font-weight: 750; font-variant-numeric: tabular-nums; font-size: 20px; }
+.profile-cat-contrib { color: var(--muted); font-weight: 400; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .profile-cat-row .score-bar { grid-column: 1 / -1; margin-top: 2px; }
 .profile-cat-row .hint { grid-column: 1 / -1; }
 .search-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
