@@ -27,6 +27,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 EXTERNAL_DIR = BASE_DIR / "data" / "external"
 SNAPSHOT_PATH = EXTERNAL_DIR / "aa_snapshot.json"
 HISTORY_PATH = EXTERNAL_DIR / "aa_history.jsonl"
+ARENA_SNAPSHOT_PATH = EXTERNAL_DIR / "arena_webdev_snapshot.json"
+ARENA_HISTORY_PATH = EXTERNAL_DIR / "arena_webdev_history.jsonl"
 
 # Ключи снапшота: 9 оценок AA, Omniscience — две подоценки (10 ключей).
 # Percent-оценки 0..100, aa_briefcase — Elo.
@@ -110,16 +112,19 @@ OFFICIAL_WEIGHTS_BY_AA_VERSION = {
     version: basket["official_weights"] for version, basket in BASKETS.items()
 }
 
-# Веса AA Coding Index (проценты, сумма 100): программирование 60,
-# деловые задачи 25, знания и точность 15 (docs/index-math-review.md).
+# Веса AA Coding Index (проценты, сумма 100): программирование 65
+# (FrontierCode 36 + Terminal-Bench 24 + Arena WebDev 5), деловые задачи 25,
+# знания и точность 10 (docs/index-math-review.md, change
+# arena-webdev-frontend-component).
 PERSONAL_WEIGHTS = {
     "frontier_code": 36,
     "terminal_bench": 24,
+    "arena_webdev": 5,
     "aa_briefcase": 10,
     "automation_bench": 10,
     "gdp_pdf": 5,
     "omniscience_accuracy": 5,
-    "omniscience_non_hallucination": 10,
+    "omniscience_non_hallucination": 5,
     "hle_diamond": 0,
     "terminal_bench_science": 0,
     "critpt_hard": 0,
@@ -129,6 +134,11 @@ PERSONAL_WEIGHTS = {
 # Бенчмарки формулы с весом > 0: замороженная запись обязана их покрывать,
 # чтобы итог пересчитывался текущими весами.
 _FORMULA_KEYS = frozenset(k for k, w in PERSONAL_WEIGHTS.items() if w > 0)
+
+# Arena-компонента в корзину AA не входит: покрытие замороженной записи
+# проверяется только по AA-ключам формулы (change
+# arena-webdev-frontend-component, решение D3).
+_FORMULA_KEYS_AA = _FORMULA_KEYS - {"arena_webdev"}
 
 # Категории для отображения и ключи сортировки внешнего рейтинга — единый
 # реестр: server.py, export_web.py и mirror.js строят порядки от этих кортежей.
@@ -141,6 +151,25 @@ EXTERNAL_SORT_KEYS = ("personal",) + CATEGORY_KEYS + ("price", "taskprice")
 # версия и правка docs/personal-index.md, как с весами Personal.
 PRICE_BLEND_VERSION = "7:2:1"
 PRICE_BLEND_WEIGHTS = (7.0, 2.0, 1.0)  # кэш, вход, выход
+
+# Конверсия Elo Arena WebDev в компоненту 0-100 на шкале категории Coding:
+# OLS по сопоставленному пулу снимка 21.12.2026 (n=60). Замороженные
+# ревьюируемые входы (как PRICE_BLEND_WEIGHTS): пересчёт констант — только
+# явной ревизией формулы; примеры закреплены тестами по arena_component.
+ARENA_COMP_INTERCEPT = -161.40
+ARENA_COMP_SLOPE = 0.11727
+ARENA_MIN_VOTES = 500
+
+
+def arena_component(rating, votes) -> float | None:
+    """Компонента Arena WebDev 0-100 по Elo; None без рейтинга/ниже порога."""
+    rating_n = _number_or_none(rating)
+    if rating_n is None:
+        return None
+    votes_n = _number_or_none(votes)
+    if (votes_n or 0) < ARENA_MIN_VOTES:
+        return None
+    return _clip(ARENA_COMP_INTERCEPT + ARENA_COMP_SLOPE * rating_n)
 
 CATEGORY_LABELS = {
     "coding": "Программирование",
@@ -155,6 +184,8 @@ BENCHMARK_META = {
                       "https://artificialanalysis.ai/evaluations/frontiercode-2-0", "coding"),
     "terminal_bench": ("Terminal-Bench 4.1", "Работа в терминале и CLI-средах",
                        "https://artificialanalysis.ai/evaluations/terminalbench-4-1", "coding"),
+    "arena_webdev": ("Arena WebDev", "Генерация веб-приложений и UI-дизайн по промпту",
+                     "https://arena.ai/leaderboard/code/webdev", "coding"),
     "aa_briefcase": ("AA-Briefcase v1.1", "Деловые рабочие задачи: документы и анализ",
                      "https://artificialanalysis.ai/evaluations/aa-briefcase", "knowledge"),
     "automation_bench": ("AutomationBench-AA", "Автоматизация рутинных рабочих процессов",
@@ -165,6 +196,11 @@ BENCHMARK_META = {
                              "https://artificialanalysis.ai/evaluations/omniscience", "general"),
     "omniscience_non_hallucination": ("AA-Omniscience Non-Hallucination", "Отсутствие галлюцинаций",
                                       "https://artificialanalysis.ai/evaluations/omniscience", "general"),
+}
+
+# Подписи внешних ссылок бенчмарков на странице методики; дефолт — AA.
+BENCHMARK_LINK_LABELS = {
+    "arena_webdev": "Оригинал на Arena ↗",
 }
 
 
@@ -179,6 +215,13 @@ CATEGORY_GROUPS = {
         if c == cat and PERSONAL_WEIGHTS[key] > 0
     )
     for cat in CATEGORY_KEYS
+}
+
+# Суммы весов категорий — производные от реестров (тексты методики
+# интерполируют их вместо захардкоженных чисел).
+CATEGORY_TOTALS = {
+    cat: sum(PERSONAL_WEIGHTS[key] for key in keys)
+    for cat, keys in CATEGORY_GROUPS.items()
 }
 
 
@@ -200,6 +243,15 @@ BENCHMARK_DETAILS = {
         "66 задач с собственными тестами: задача засчитана, только если пройдены все "
         "тесты. AA прогоняет каждую задачу на харнессе mini-swe-agent и усредняет "
         "результат по трём повторам (pass@1).",
+    ),
+    "arena_webdev": (
+        "Сборка работающего веб-приложения по текстовому промпту: модель как агент "
+        "планирует, создаёт файлы и итерирует приложение в песочнице; люди попарно "
+        "сравнивают два результата по функциональности, удобству и соответствию запросу.",
+        "Рейтинг Arena строится из попарных голосов пользователей по модели "
+        "Брэдли–Терри. Elo конвертируется в компоненту 0–100 замороженной формулой "
+        "на шкале программирования; запись с числом голосов ниже 500 компоненту не "
+        "даёт, отсутствие записи балл не обнуляет (веса нормируются).",
     ),
     "aa_briefcase": (
         "Длинная деловая работа: модель ведёт многонедельный проект и сдаёт "
@@ -247,7 +299,7 @@ CATEGORY_DESCRIPTIONS = {
     "coding": (
         "Агентное программирование: модель как разработчик — вносит правки в "
         "настоящие репозитории и выполняет сложные задачи в терминале. Самая весомая "
-        "часть балла (60 из 100), потому что именно так модели и используются в "
+        f"часть балла ({CATEGORY_TOTALS['coding']} из 100), потому что именно так модели и используются в "
         "работе над кодом."
     ),
     "knowledge": (
@@ -270,7 +322,7 @@ INDEX_NAME = "AA Coding Index"
 INDEX_NAME_DESCRIPTION = (
     "AA Coding Index — взвешенная версия официального Intelligence Index "
     "Artificial Analysis под профиль разработчика: программирование весит "
-    "60 из 100, деловая работа — 25, знания и точность — 15. Версия в имени "
+    f"{CATEGORY_TOTALS['coding']} из 100, деловая работа — {CATEGORY_TOTALS['knowledge']}, знания и точность — {CATEGORY_TOTALS['general']}. Версия в имени "
     "индекса совпадает с версией базового индекса AA, к корзине которой "
     "привязан снимок: например, AA Coding Index "
     f"v{EXPECTED_AA_INDEX_VERSION} построен по корзине "
@@ -298,11 +350,12 @@ STACK_DESCRIPTION = (
     "Официальный Intelligence Index Artificial Analysis одинаково взвешивает "
     "четыре категории — по 25%: кодинг, деловую работу, науку и общие знания. "
     "Итоговый балл Benchmark перевзвешивает те же оценки под профиль "
-    "разработчика: программирование получает 60 из 100, потому что основная "
+    f"разработчика: программирование получает {CATEGORY_TOTALS['coding']} из 100, потому что основная "
     "работа моделей — агентная разработка в реальных репозиториях; деловая "
-    "работа — 25, знания и точность — 15. Профиль задают направления из "
+    f"работа — {CATEGORY_TOTALS['knowledge']}, знания и точность — {CATEGORY_TOTALS['general']}. Профиль задают направления из "
     "таблицы ниже: мобильная разработка (Android, Kotlin, Java), веб и "
-    "backend (Java, Spring, PostgreSQL), сервисы на Go, настольные "
+    "backend (Java, Spring, PostgreSQL, веб-приложения), фронтент и UI-дизайн "
+    "(React, HTML/CSS/JS, Android Compose), сервисы на Go, настольные "
     "приложения под Windows и служебные инструменты. Веса — зафиксированные "
     "приоритеты этого профиля: они не доказывают, что AA Coding Index "
     "лучше официального индекса вообще, а точнее отражают пропорцию задач "
@@ -310,14 +363,16 @@ STACK_DESCRIPTION = (
 )
 STACK_SHORT = (
     "Формула перевзвешена под профиль разработчика (Android и Kotlin, "
-    "Java и Spring, Go): программирование — 60 из 100, деловая работа — 25, "
-    "знания и точность — 15. Веса AA Coding Index — приоритеты этого профиля, а не "
+    f"Java и Spring, Go, фронтенд): программирование — {CATEGORY_TOTALS['coding']} из 100, деловая работа — {CATEGORY_TOTALS['knowledge']}, "
+    f"знания и точность — {CATEGORY_TOTALS['general']}. Веса AA Coding Index — приоритеты этого профиля, а не "
     "превосходство над официальным AA «вообще»."
 )
 STACK_DIRECTIONS = (
     ("Мобильная разработка", "Android, Kotlin, Java", ("coding", "general")),
     ("Веб и backend", "Java, Spring, PostgreSQL, веб-приложения",
      ("coding", "knowledge", "general")),
+    ("Фронтенд и UI-дизайн", "React, HTML/CSS/JS, редизайн интерфейсов, Android Compose",
+     ("coding", "knowledge")),
     ("Разработка на Go", "сервисы и инструменты на Go", ("coding",)),
     ("Desktop-приложения под Windows", "настольные приложения", ("coding",)),
     ("Служебные инструменты и скрипты", "автоматизация рутины, обработка данных",
@@ -464,6 +519,12 @@ def weights_fingerprint() -> str:
     payload = {
         "personal_weights": PERSONAL_WEIGHTS,
         "price_blend_weights": PRICE_BLEND_WEIGHTS,
+        "arena_conversion": {
+            "intercept": ARENA_COMP_INTERCEPT,
+            "slope": ARENA_COMP_SLOPE,
+            "clip": [0.0, 100.0],
+            "min_votes": ARENA_MIN_VOTES,
+        },
         "categories": {cat: list(keys) for cat, keys in CATEGORY_GROUPS.items()},
         "baskets": {
             version: {
@@ -687,7 +748,7 @@ def _weighted_average(values: dict, keys) -> float | None:
     return sum(PERSONAL_WEIGHTS.get(k, 0) * values[k] for k in avail) / total_w
 
 
-def _personal_calc(evaluations: dict, aa_index, aa_version: str | None, frozen: bool = False):
+def _personal_calc(evaluations: dict, aa_index, aa_version: str | None, frozen: bool = False, arena_comp: float | None = None):
     """(personal, categories, briefcase_norm, briefcase_out_of_range).
 
     Один проход residual: неклемпнутое значение даёт и нормировку, и флаг
@@ -714,23 +775,28 @@ def _personal_calc(evaluations: dict, aa_index, aa_version: str | None, frozen: 
     else:
         # Residual невозможен: сырой Elo в категории не подмешиваем.
         present.pop("aa_briefcase", None)
+    if arena_comp is not None:
+        present["arena_webdev"] = float(arena_comp)
+        formula_keys = (*keys, "arena_webdev")
+    else:
+        formula_keys = keys
     categories = {
         cat: _weighted_average(present, cat_keys)
         for cat, cat_keys in CATEGORY_GROUPS.items()
     }
     if not full:
         return None, categories, None, b_out
-    if frozen and not _FORMULA_KEYS.issubset(set(keys)):
+    if frozen and not _FORMULA_KEYS_AA.issubset(set(keys)):
         return None, categories, None, b_out
     if bnorm is None:
         return None, categories, None, b_out
-    personal = _weighted_average(present, keys)
+    personal = _weighted_average(present, formula_keys)
     if personal is None:
         return None, categories, None, b_out
     return personal, categories, bnorm, b_out
 
 
-def personal_and_categories(evaluations: dict, aa_index, aa_version: str | None, frozen: bool = False):
+def personal_and_categories(evaluations: dict, aa_index, aa_version: str | None, frozen: bool = False, arena_comp: float | None = None):
     """(personal, categories, briefcase_norm) или (None, категории, None).
 
     Расчёт идёт по корзине версии записи: веса привязаны к тождеству
@@ -742,7 +808,7 @@ def personal_and_categories(evaluations: dict, aa_index, aa_version: str | None,
     значение), категории при этом могут быть числовыми. Residual
     требует полного вектора корзины. Импутации нет."""
     personal, categories, bnorm, _b_out = _personal_calc(
-        evaluations, aa_index, aa_version, frozen=frozen
+        evaluations, aa_index, aa_version, frozen=frozen, arena_comp=arena_comp
     )
     return personal, categories, bnorm
 
@@ -753,6 +819,22 @@ def load_snapshot(path: Path | None = None) -> dict | None:
         return json.loads(path.read_text(encoding="utf-8"))
     except OSError:
         return None
+
+
+def read_snapshot(path: Path) -> tuple[bytes, dict | None]:
+    """(сырые байты, распарсенный снимок или None) одним чтением файла.
+
+    Отсутствующий файл — (b"", None); битый JSON — (байты как есть, None),
+    чтобы дайджест по сегменту всё равно менялся, а генерация не падала.
+    """
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return b"", None
+    try:
+        return raw, json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return raw, None
 
 
 def canonical_bytes(raw: bytes) -> bytes:
@@ -792,16 +874,52 @@ def digest_bytes(data: bytes) -> str:
     return hashlib.sha256(canonical_bytes(data)).hexdigest()
 
 
-def external_digest(snapshot_path: Path | None = None) -> str:
-    """sha256 канонических байтов снапшота AA.
+def digest_bytes_pair(aa_bytes: bytes, arena_bytes: bytes) -> str:
+    """sha256 канонических байтов пары снапшотов (AA, Arena) с разделителем."""
+    h = hashlib.sha256()
+    h.update(canonical_bytes(aa_bytes or b""))
+    h.update(b"\n")
+    h.update(canonical_bytes(arena_bytes or b""))
+    return h.hexdigest()
+
+
+_DIGEST_CACHE: dict = {}
+
+
+def external_digest(
+    snapshot_path: Path | None = None,
+    arena_snapshot_path: Path | None = None,
+) -> str:
+    """sha256 канонических байтов снапшотов AA и Arena (сегменты с разделителем).
 
     Канонизация к LF обязательна: дайджест персистится в index.json и
     должен совпадать между Windows (CRLF в working tree) и Linux CI.
-    Отсутствующий файл — пустой сегмент.
+    Отсутствующий файл — пустой сегмент. Результат мемо по stat-ключу
+    (путь, размер, mtime_ns): дайджест входит в ключ мемо доски и
+    пересчёт содержимого на каждый запрос — чистый оверхед.
     """
+    aa_path = snapshot_path or SNAPSHOT_PATH
+    arena_path = arena_snapshot_path or ARENA_SNAPSHOT_PATH
+
+    def _stat_key(p: Path):
+        try:
+            st = p.stat()
+            return (str(p), st.st_size, st.st_mtime_ns)
+        except OSError:
+            return (str(p), None, None)
+
+    cache_key = (_stat_key(aa_path), _stat_key(arena_path))
+    hit = _DIGEST_CACHE.get("value")
+    if hit is not None and hit[0] == cache_key:
+        return hit[1]
     h = hashlib.sha256()
-    hash_file_into(h, snapshot_path or SNAPSHOT_PATH, canonical=True)
-    return h.hexdigest()
+    hash_file_into(h, aa_path, canonical=True)
+    h.update(b"\n")
+    hash_file_into(h, arena_path, canonical=True)
+    value = h.hexdigest()
+    _DIGEST_CACHE.clear()
+    _DIGEST_CACHE["value"] = (cache_key, value)
+    return value
 
 
 def iter_history_records(path: Path):
@@ -863,11 +981,15 @@ def append_history_if_changed(
     aa_index_version: str,
     fetched_at: str,
     path: Path | None = None,
+    *,
+    version_field: str = "aa_index_version",
 ) -> bool:
     """Дописывает строку истории, если fetch-часть изменилась. True — дописана.
 
     Сравнение — с последней валидной строкой (битые/не-object строки
     пропускаются общим парсером, дубль при битой последней строке не пишется).
+    `version_field` — имя поля версии в строке (AA: aa_index_version,
+    Arena: leaderboard_date); дефолт сохраняет байтовый формат AA-истории.
     """
     path = path or HISTORY_PATH
     last: dict | None = None
@@ -877,13 +999,13 @@ def append_history_if_changed(
     if (
         last is not None
         and last.get("models") == fetched_models
-        and last.get("aa_index_version") == aa_index_version
+        and last.get(version_field) == aa_index_version
     ):
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
     record = {
         "fetched_at": fetched_at,
-        "aa_index_version": aa_index_version,
+        version_field: aa_index_version,
         "models": fetched_models,
     }
     with path.open("a", encoding="utf-8") as fh:
@@ -924,6 +1046,7 @@ def section_meta(section: dict) -> dict:
     внутри секции индекса)."""
     return {
         "fetched_at": section.get("fetched_at"),
+        "arena_fetched_at": section.get("arena_fetched_at"),
         "aa_index_version": section.get("aa_index_version"),
     }
 
@@ -949,10 +1072,17 @@ def _null_entry() -> dict:
         "progress_index_version": None,
         "last_seen_at": None,
         "aa_index_version": None,
+        "arena_rating": None,
+        "arena_ci": None,
+        "arena_votes": None,
+        "arena_rank": None,
+        "arena_effort": None,
+        "arena_comp": None,
+        "arena_frozen": False,
     }
 
 
-def build_external_section(model_ids, snapshot: dict | None) -> dict:
+def build_external_section(model_ids, snapshot: dict | None, arena_snapshot: dict | None = None) -> dict:
     """Секция `external` для index.json. Без сети и без падений:
     отсутствующий снапшот даёт null-значения моделей."""
     section = {
@@ -960,6 +1090,7 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
         "aa_index_version": None,
         "price_blend_version": PRICE_BLEND_VERSION,
         "fetched_at": None,
+        "arena_fetched_at": None,
         "models": {},
     }
     if not snapshot:
@@ -967,7 +1098,9 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
         return section
     section["aa_index_version"] = snapshot.get("aa_index_version")
     section["fetched_at"] = snapshot.get("fetched_at")
+    section["arena_fetched_at"] = (arena_snapshot or {}).get("fetched_at")
     snap_models = snapshot.get("models", {})
+    arena_models = (arena_snapshot or {}).get("models", {}) or {}
     for mid in model_ids:
         entry = snap_models.get(mid)
         if not entry:
@@ -976,8 +1109,13 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
         evaluations = entry.get("evaluations", {})
         entry_version = record_aa_version(entry, section["aa_index_version"])
         is_frozen = bool(entry.get("frozen"))
+        arena_entry = arena_models.get(mid) or {}
+        arena_rating = _number_or_none(arena_entry.get("score"))
+        arena_votes_raw = arena_entry.get("votes")
+        arena_comp = arena_component(arena_rating, arena_votes_raw)
         personal, categories, bnorm, b_out = _personal_calc(
-            evaluations, entry.get("aa_index"), entry_version, frozen=is_frozen
+            evaluations, entry.get("aa_index"), entry_version,
+            frozen=is_frozen, arena_comp=arena_comp,
         )
         personal_fixed = False
         if personal is None and is_frozen:
@@ -1022,5 +1160,12 @@ def build_external_section(model_ids, snapshot: dict | None) -> dict:
             "progress_index_version": progress_version,
             "last_seen_at": entry.get("last_seen_at"),
             "aa_index_version": entry_version,
+            "arena_rating": arena_rating,
+            "arena_ci": _number_or_none(arena_entry.get("ci_95")),
+            "arena_votes": arena_votes_raw,
+            "arena_rank": arena_entry.get("rank"),
+            "arena_effort": arena_entry.get("effort"),
+            "arena_comp": arena_comp,
+            "arena_frozen": bool(arena_entry.get("frozen")) if arena_entry else False,
         }
     return section

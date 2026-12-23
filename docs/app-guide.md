@@ -128,7 +128,7 @@ Knowledge Work, General, — а на странице модели видна п
 
 Шкала 0–100. Веса владельца: FrontierCode-AA 2.0 — 36,
 Terminal-Bench 4.1 — 24, AA-Briefcase — 10, AutomationBench-AA — 10,
-GDP.pdf — 5, AA-Omniscience Accuracy — 5, Non-Hallucination — 10.
+GDP.pdf — 5, AA-Omniscience Accuracy — 5, Non-Hallucination — 5, Arena WebDev — 5.
 HLE-Diamond, Terminal-Bench-Science и FrontierPhysics в Personal не входят
 (вес 0), но участвуют в residual-формуле ниже.
 
@@ -143,9 +143,10 @@ AA-Briefcase публикуется только как Elo (порядка 1500
 человеку, sync не останавливает, пока версия совпадает с закреплённой).
 
 Категории (разбивка по стеку на доске) — ренормализация внутри
-групп в шкалу 0–100: Coding = FrontierCode 60% + Terminal-Bench 40%;
+групп в шкалу 0–100: Coding = (36·FrontierCode + 24·Terminal-Bench +
+5·Arena) / 65 (без записи Arena веса нормируются на 60);
 Knowledge Work = Briefcase 25/35 + AutomationBench 5/35 + GDP.pdf
-5/35; General = Accuracy 5/15 + Non-Hallucination 10/15.
+5/35; General = Accuracy 5/10 + Non-Hallucination 5/10.
 
 Правила целостности: нет хотя бы одной подоценки корзины версии записи —
 итог `null` (замороженная без покрытия корзины — зафиксированное значение

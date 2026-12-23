@@ -10,10 +10,18 @@ Releases не производятся: релиз — это git-тег `vX.Y.Z
 
 ## [Unreleased]
 
+**Изменено**
+
+- Итоговый балл теперь учитывает фронтенд: Arena WebDev — третий бенчмарк программирования (5 из 65), веса 65/25/10.
+
 **Исправлено**
 
 - Оси графика балла и цены разведены: $/task больше не подмножество $/1M, бесплатные модели показывают $0.00.
 - Сброс настроек на витрине больше не снимает избранное: метки моделей сохраняются.
+
+### Изменено
+
+- arena-webdev-frontend-component: веса Personal 60/25/15 → 65/25/10 (Non-Hallucination 10→5, Arena WebDev 5 в Coding; FrontierCode 36 и Terminal-Bench 24 без изменений); конверсия Elo Arena WebDev (HF-датасет lmarena-ai/leaderboard-dataset, категория overall) замороженной регрессией clip(-161.40 + 0.11727·Elo, 0, 100) с порогом 500 голосов и матчингом старшего effort, отсутствие — ренормализация; новый tools/sync_arena.py (снапшот/история/карта соответствий arena_webdev_map.yaml, fail-closed, заморозка ушедших) и шаг в sync-external workflow; external_digest по двум снапшотам, weights_fingerprint с константами конверсии; строка Arena на странице модели и в таблице сравнения, направление «Фронтенд и UI-дизайн» в стеке; спеки external-rating/leaderboard-ui/static-mirror, тесты test_external/test_data_cache/test_export, доки personal-index/app-overview/app-guide/app-reference.
 
 ### Исправлено
 

@@ -29,10 +29,10 @@
 - **Реестр** (`data/models.yaml`) — модели AA, которые ведёт sync:
   одна запись на модель, `id` равен slug страницы AA.
 - **Движок индекса** (`tools/elo.py`, имя историческое) —
-  пересобирает `data/index.json` из снапшота AA и реестра.
+  пересобирает `data/index.json` из снапшотов AA и Arena и реестра.
 - **External-контур** (`tools/external_rating.py`,
-  `tools/sync_aa.py`) — расчёт Итоговый балл и ежедневный забор
-  оценок AA.
+  `tools/sync_aa.py`, `tools/sync_arena.py`) — расчёт Итоговый балл
+  и ежедневные заборы оценок AA и Arena WebDev.
 
 ## 3. Откуда берутся данные
 
@@ -42,8 +42,12 @@
 - История снапшотов — `data/external/aa_history.jsonl`: по строке
   на изменившееся обновление; нужна, чтобы модели, ушедшие из AA,
   не пропадали из рейтинга.
+- Оценки Arena WebDev — официальный HF-датасет Arena: ежедневный
+  снапшот `data/external/arena_webdev_snapshot.json` (Elo, CI, голоса)
+  и история `arena_webdev_history.jsonl`; карта соответствий
+  `arena_webdev_map.yaml` связывает slug'и AA с записями Arena.
 - `data/index.json` — производный кэш для консоли и зеркала,
-  всегда пересобирается из снапшота и реестра.
+  всегда пересобирается из снапшотов и реестра.
 - Покрытие: реестр совпадает с моделями AA, по которым есть
   полный набор подоценок; на доске только оценённые модели.
 
@@ -68,10 +72,11 @@
 ## 5. Как считаются рейтинги
 
 - **AA Coding Index** — главный балл, 0–100: FrontierCode 36 +
-  Terminal-Bench 24 + Briefcase 10 + AutomationBench 10 + GDP.pdf 5 +
-  Omniscience Accuracy 5 + Non-Hallucination 10.
+  Terminal-Bench 24 + Arena WebDev 5 + Briefcase 10 +
+  AutomationBench 10 + GDP.pdf 5 + Omniscience Accuracy 5 +
+  Non-Hallucination 5.
 - **Разбивка по стеку** рядом с главным баллом: Coding
-  (FrontierCode/Terminal-Bench), Knowledge Work
+  (FrontierCode/Terminal-Bench/Arena), Knowledge Work
   (Briefcase/Automation/GDP), General (Omniscience обе) — тоже 0–100.
 - Briefcase публикуется AA только как Elo — его балльная оценка
   восстанавливается residual-формулой из официального индекса AA.

@@ -221,6 +221,7 @@ def _temp_storage():
             "models": tmp / "models.yaml",
             "index": tmp / "index.json",
             "snapshot": tmp / "aa_snapshot.json",
+            "arena_snapshot": tmp / "arena_snapshot.json",
         }
         _write(paths["models"], MODELS_YAML)
         _write(paths["snapshot"], _snapshot_fixture())
@@ -228,11 +229,13 @@ def _temp_storage():
         import external_rating as _er
         saved = {
             "external_rating.SNAPSHOT_PATH": _er.SNAPSHOT_PATH,
+            "external_rating.ARENA_SNAPSHOT_PATH": _er.ARENA_SNAPSHOT_PATH,
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
         }
         _er.SNAPSHOT_PATH = paths["snapshot"]
+        _er.ARENA_SNAPSHOT_PATH = paths["arena_snapshot"]
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
         server.INDEX_PATH = paths["index"]
@@ -242,6 +245,7 @@ def _temp_storage():
         finally:
             data_cache.clear()
             _er.SNAPSHOT_PATH = saved["external_rating.SNAPSHOT_PATH"]
+            _er.ARENA_SNAPSHOT_PATH = saved["external_rating.ARENA_SNAPSHOT_PATH"]
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
@@ -519,15 +523,18 @@ def test_routes_smoke():
             assert method_html.count(f'href="{url}"') == bench_urls.count(url), (
                 f"URL бенчмарка {key} дублируется на странице методики"
             )
-        assert method_html.count("Оригинал на AA ↗") == len(server.BENCHMARK_META), (
-            "внешняя ссылка «Оригинал на AA» должна быть по одной на бенчмарк"
+        assert method_html.count("Оригинал на AA ↗") == len(server.BENCHMARK_META) - 1, (
+            "внешняя ссылка «Оригинал на AA» должна быть по одной на AA-бенчмарк"
+        )
+        assert method_html.count("Оригинал на Arena ↗") == 1, (
+            "внешняя ссылка «Оригинал на Arena» должна быть одна"
         )
         # Разделы стека, исключений и цены (methodology-stack-price-notes)
         for anchor in ("method-stack", "method-excluded", "method-price"):
             assert f'id="{anchor}"' in method_html, f"нет якоря #{anchor} на странице методики"
         for phrase in (
             "Почему AA Coding Index, а не официальный AA Index",
-            "профиль разработчика: программирование получает 60 из 100",
+            "профиль разработчика: программирование получает 65 из 100",
             "Мобильная разработка",
             "Android, Kotlin, Java",
             "Java, Spring, PostgreSQL, веб-приложения",
@@ -1300,7 +1307,7 @@ def test_compare_icon_button():
 
 def test_compare_page_and_island():
     """Страница сравнения (change add-model-compare-page): маршрут отдаёт
-    оболочку с JSON-островом всех оценённых моделей (7 подоценок,
+    оболочку с JSON-островом всех оценённых моделей (8 подоценок,
     AA-Briefcase — нормировка 0–100, не сырой Elo), без активной навигации
     и с noscript-подсказкой; вход со страницы модели — GET-форма на
     /compare без самой модели в соперниках; мобильная подпись кнопки
@@ -1321,16 +1328,16 @@ def test_compare_page_and_island():
         )
         assert m_island, "нет JSON-острова страницы сравнения"
         island = json.loads(m_island.group(1))
-        assert len(island["bench"]) == 7, "остров: не 7 бенчмарков"
+        assert len(island["bench"]) == 8, "остров: не 8 бенчмарков"
         assert sum(b["w"] for b in island["bench"]) == 100
-        assert [c["w"] for c in island["cats"]] == [60, 25, 15]
+        assert [c["w"] for c in island["cats"]] == [65, 25, 10]
         assert island["models"], "остров пуст на фикстурах"
         assert island["order"] == list(island["models"].keys()), (
             "порядок острова не совпадает с местами"
         )
         for mid, model in island["models"].items():
             assert model["p"] is not None, f"{mid}: модель без балла в острове"
-            assert len(model["e"]) == 7, f"{mid}: не 7 подоценок"
+            assert len(model["e"]) == 8, f"{mid}: не 8 подоценок"
             assert len(model["cats"]) == 3, f"{mid}: не 3 категории"
             for value in model["e"]:
                 assert value is None or value <= 100, (
@@ -1462,6 +1469,53 @@ def test_rating_price_column_and_sort():
             "/static/js/compare.js"
         ).get_data(as_text=True), "на странице сравнения осталась подпись AA"
     print("rating price column and sort: OK")
+
+
+
+def test_rating_arena_component_visibility():
+    """Arena без отдельной колонки доски: видна в профиле/сравнении/методике."""
+    with _temp_storage() as paths:
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        arena_snap = {
+            "fetched_at": "2026-12-21T12:00:00+00:00",
+            "leaderboard_date": "2026-12-21",
+            "models": {
+                "alpha": {
+                    "arena_model": "Alpha Model (Max)", "effort": "max",
+                    "rank": 1, "score": 1900.0, "ci_95": 10.0, "votes": 3000,
+                    "frozen": False,
+                }
+            },
+        }
+        _write(paths["arena_snapshot"], json.dumps(arena_snap, ensure_ascii=False))
+        data_cache.clear()
+
+        html = client.get("/").get_data(as_text=True)
+        assert 'data-sort-col="arena"' not in html, "отдельной колонки Arena на доске быть не должно"
+        assert 'value="arena:desc"' not in html, "опции сортировки Arena быть не должно"
+        assert 'data-col="arena"' not in html, "ячейки Arena на доске быть не должно"
+
+        # Прежний ключ сортировки деградирует в порядок по умолчанию.
+        html = client.get("/?sort=arena").get_data(as_text=True)
+        assert "model/alpha" in _rating_rows(html)[0], "sort=arena должен деградировать в дефолт"
+
+        # Страница модели: строка Arena с Elo и effort; без Arena — N/A и пометка.
+        model_html = client.get("/model/alpha").get_data(as_text=True)
+        assert "Arena WebDev" in model_html and "Elo Arena 1900" in model_html, "разбивка без Arena"
+        beta_html = client.get("/model/beta").get_data(as_text=True)
+        assert 'data-bench-key="arena_webdev"' in beta_html
+        assert "нет записи Arena" in beta_html
+
+        # Методика: раздел Arena со ссылкой на Arena и направление фронтента в стеке.
+        meth = client.get("/methodology").get_data(as_text=True)
+        assert "Оригинал на Arena" in meth and "bench-arena_webdev" in meth
+        assert "Фронтенд и UI-дизайн" in meth
+
+        # Сравнение: остров несёт бенчмарк Arena.
+        comp = client.get("/compare").get_data(as_text=True)
+        assert "arena_webdev" in comp, "остров сравнения без Arena"
+    print("rating arena component visibility: OK")
 
 
 def test_aa_style_charts_context():
@@ -1847,6 +1901,7 @@ if __name__ == "__main__":
     test_compare_icon_button()
     test_compare_page_and_island()
     test_rating_price_column_and_sort()
+    test_rating_arena_component_visibility()
     test_aa_style_charts_context()
     test_aa_style_home_page()
     test_board_pagination()

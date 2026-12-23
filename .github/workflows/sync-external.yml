@@ -63,11 +63,15 @@ jobs:
             fi
           fi
           if [ "$status" -ne 0 ]; then exit "$status"; fi
+      - name: Синхронизация снапшота Arena WebDev
+        run: uv run python tools/sync_arena.py --skip-if-unchanged
       - name: Генерация индекса и коммит при изменениях
         id: commit
         run: |
           echo "pushed=false" >> "$GITHUB_OUTPUT"
-          data_changed="$(git status --porcelain -- data/external/aa_snapshot.json data/external/aa_history.jsonl data/models.yaml)"
+          aa_changed="$(git status --porcelain -- data/external/aa_snapshot.json data/external/aa_history.jsonl data/models.yaml)"
+          arena_changed="$(git status --porcelain -- data/external/arena_webdev_snapshot.json data/external/arena_webdev_history.jsonl)"
+          data_changed="${aa_changed}${arena_changed}"
           cand_changed="$(git status --porcelain -- data/external/aa_candidates.json)"
           if [ -z "$data_changed" ] && [ -z "$cand_changed" ]; then
             echo "Снапшот, история, кандидаты и реестр не изменились — коммит не нужен."
@@ -84,7 +88,14 @@ jobs:
           fi
           uv run python tools/elo.py
           git add -A data/external data/models.yaml data/index.json
-          git commit -m "chore(external): обновить снапшот AA и индекс"
+          if [ -n "$aa_changed" ] && [ -n "$arena_changed" ]; then
+            msg="chore(external): обновить снапшоты AA и Arena и индекс"
+          elif [ -n "$arena_changed" ]; then
+            msg="chore(external): обновить снапшот Arena и индекс"
+          else
+            msg="chore(external): обновить снапшот AA и индекс"
+          fi
+          git commit -m "$msg"
           git push
           echo "pushed=true" >> "$GITHUB_OUTPUT"
       - name: Явное оповещение витрины после push бота

@@ -97,13 +97,13 @@ def test_briefcase_norm():
 
 def test_personal_and_categories():
     personal, cats, _ = personal_and_categories(FABLE_EVALS, 65, V)
-    assert abs(personal - 55.82) < 0.05, f"Fable personal: {personal}"
+    assert abs(personal - 56.61) < 0.05, f"Fable personal: {personal}"
     assert abs(cats["coding"] - 53.92) < 0.05, f"Fable coding: {cats}"
     assert abs(cats["knowledge"] - 61.73) < 0.05, f"Fable knowledge: {cats}"
-    assert abs(cats["general"] - 53.53) < 0.05, f"Fable general: {cats}"
+    assert abs(cats["general"] - 59.93) < 0.05, f"Fable general: {cats}"
 
     personal, cats, _ = personal_and_categories(DEEPSEEK_EVALS, 32, V)
-    assert abs(personal - 36.08) < 0.05, f"DeepSeek personal: {personal}"
+    assert abs(personal - 36.09) < 0.05, f"DeepSeek personal: {personal}"
     assert abs(cats["coding"] - 29.84) < 0.05, f"DeepSeek coding: {cats}"
     assert abs(cats["knowledge"] - 50.42) < 0.05, f"DeepSeek knowledge: {cats}"
     print("personal_and_categories: OK")
@@ -243,7 +243,7 @@ def test_baskets_and_fingerprint_and_fixed():
         },
     }
     model3 = build_external_section(["claude-fable-5-2"], snap3)["models"]["claude-fable-5-2"]
-    assert abs(model3["personal"] - 55.82) < 0.05, model3
+    assert abs(model3["personal"] - 56.61) < 0.05, model3
     assert model3["personal_fixed"] is False, model3
     print("baskets/fingerprint/fixed: OK")
 
@@ -280,7 +280,7 @@ def test_build_external_section():
     }
     section = build_external_section(["claude-fable-5-2", "unknown-id"], snapshot)
     assert section["fetched_at"] == "2026-12-11T00:00:00+00:00"
-    assert abs(section["models"]["claude-fable-5-2"]["personal"] - 55.82) < 0.05
+    assert abs(section["models"]["claude-fable-5-2"]["personal"] - 56.61) < 0.05
     assert section["models"]["unknown-id"]["personal"] is None
     assert section["models"]["unknown-id"]["aa_index"] is None
 
@@ -308,7 +308,7 @@ def test_build_external_section():
     assert frozen_model["frozen"] is True
     assert frozen_model["last_seen_at"] == "2026-12-11T00:00:00+00:00"
     assert frozen_model["aa_index_version"] == V
-    assert abs(frozen_model["personal"] - 55.82) < 0.05
+    assert abs(frozen_model["personal"] - 56.61) < 0.05
 
     unknown_snapshot = dict(snapshot, aa_index_version="9.9")
     unknown_section = build_external_section(["claude-fable-5-2"], unknown_snapshot)
@@ -1056,7 +1056,7 @@ def test_sync_baskets_deprecated_grandfather_stamp():
         snap = json.loads(snap_path.read_text(encoding="utf-8"))
         frozen_c = snap["models"]["m-c"]
         assert frozen_c["frozen"] is True, frozen_c
-        assert abs(frozen_c["frozen_personal"] - 55.82) < 0.05, frozen_c
+        assert abs(frozen_c["frozen_personal"] - 56.61) < 0.05, frozen_c
         assert "frozen" not in snap["models"]["m-a"]
 
         # Штамп не переписывается при смене весов: прежнее значение сохраняется.
@@ -1068,7 +1068,7 @@ def test_sync_baskets_deprecated_grandfather_stamp():
         finally:
             er.PERSONAL_WEIGHTS["frontier_code"] = saved_w
         snap = json.loads(snap_path.read_text(encoding="utf-8"))
-        assert abs(snap["models"]["m-c"]["frozen_personal"] - 55.82) < 0.05, snap["models"]["m-c"]
+        assert abs(snap["models"]["m-c"]["frozen_personal"] - 56.61) < 0.05, snap["models"]["m-c"]
 
     # --- неполнота без deprecated: fatal, снапшот не тронут
     with tempfile.TemporaryDirectory() as tmp:
@@ -1145,7 +1145,7 @@ def test_sync_baskets_deprecated_grandfather_stamp():
             frozen_c = snap["models"]["m-c"]
             assert frozen_c["frozen"] is True, frozen_c
             assert frozen_c["aa_index_version"] == V, frozen_c
-            assert abs(frozen_c["frozen_personal"] - 55.82) < 0.05, frozen_c
+            assert abs(frozen_c["frozen_personal"] - 56.61) < 0.05, frozen_c
     finally:
         sync_aa.EXPECTED_AA_INDEX_VERSION = saved_expected
         er.BASKETS.clear()
@@ -1972,6 +1972,166 @@ def test_progress_section_and_history():
     print("progress section/history: OK")
 
 
+
+def test_arena_component_and_section():
+    """Компонента Arena: конверсия, порог, ренормализация, поля секции."""
+    import external_rating as er
+
+    # Пин-примеры конверсии (замороженные константы регрессии 21.12.2026).
+    assert round(er.arena_component(1939, 2222), 1) == 66.0
+    assert round(er.arena_component(1776, 1323), 1) == 46.9
+    assert round(er.arena_component(1652, 3320), 1) == 32.3
+    assert er.arena_component(1776, 499) is None
+    assert er.arena_component(1776, 500) is not None
+    assert er.arena_component(None, 5000) is None
+    assert er.arena_component(5000, 5000) == 100.0
+
+    # С компонентой: итог и Coding пересчитаны с весом 5.
+    p_with, cats_with, _ = er.personal_and_categories(
+        FABLE_EVALS, 65, V, arena_comp=er.arena_component(1776, 1323)
+    )
+    assert abs(p_with - 56.12) < 0.05, p_with
+    assert abs(cats_with["coding"] - 53.38) < 0.05, cats_with
+    # Без компоненты: ренормализация по AA, балл не null.
+    p_without, cats_without, _ = er.personal_and_categories(FABLE_EVALS, 65, V)
+    assert abs(p_without - 56.61) < 0.05, p_without
+    assert abs(cats_without["coding"] - 53.92) < 0.05, cats_without
+
+    snap = {
+        "fetched_at": "2026-12-21T00:00:00+00:00",
+        "aa_index_version": V,
+        "models": {
+            "claude-fable-5-2": {
+                "effort_used": "max",
+                "aa_index": 65,
+                "evaluations": dict(FABLE_EVALS),
+            }
+        },
+    }
+    arena_snap = {
+        "fetched_at": "2026-12-21T12:00:00+00:00",
+        "models": {
+            "claude-fable-5-2": {
+                "score": 1776.0,
+                "ci_95": 19.0,
+                "votes": 1323,
+                "rank": 5,
+                "effort": "max",
+                "frozen": False,
+            }
+        },
+    }
+    section = er.build_external_section(["claude-fable-5-2"], snap, arena_snap)
+    model = section["models"]["claude-fable-5-2"]
+    assert section["arena_fetched_at"] == "2026-12-21T12:00:00+00:00", section
+    assert model["arena_rating"] == 1776.0 and model["arena_votes"] == 1323, model
+    assert model["arena_rank"] == 5 and model["arena_effort"] == "max", model
+    assert abs(model["arena_comp"] - 46.87) < 0.05, model
+    assert abs(model["personal"] - 56.12) < 0.05, model
+    meta = er.section_meta(section)
+    assert meta["arena_fetched_at"] == "2026-12-21T12:00:00+00:00", meta
+
+    # Нет снапшота Arena: поля null, балл по AA с ренормализацией.
+    plain = er.build_external_section(["claude-fable-5-2"], snap)
+    plain_model = plain["models"]["claude-fable-5-2"]
+    assert plain["arena_fetched_at"] is None, plain
+    assert plain_model["arena_rating"] is None and plain_model["arena_comp"] is None, plain_model
+    assert plain_model["arena_frozen"] is False, plain_model
+    assert abs(plain_model["personal"] - 56.61) < 0.05, plain_model
+    print("arena component/section: OK")
+
+
+
+def test_arena_sync():
+    """Sync Arena: резолв/история/skip/freeze/fail-closed на tmp-фикстурах."""
+    import json
+    import tempfile
+
+    import sync_arena as sa
+
+    def row(name, rating, votes, rank, category="overall", date="2026-12-21"):
+        return {
+            "model_name": name,
+            "organization": "x",
+            "license": "Proprietary",
+            "rating": float(rating),
+            "rating_lower": float(rating) - 10.0,
+            "rating_upper": float(rating) + 10.0,
+            "variance": 100.0,
+            "vote_count": int(votes),
+            "rank": int(rank),
+            "category": category,
+            "leaderboard_publish_date": date,
+        }
+
+    def board(drop=(), date="2026-12-21"):
+        rows = [
+            row("Alpha Model (Max)", 1900, 3000, 1, date=date),
+            row("Alpha Model (High)", 1800, 9000, 9, date=date),
+            row("Beta Model (xHigh)", 1700, 2000, 2, date=date),
+            row("Gamma Model", 1600, 1500, 3, date=date),
+            row("Delta Model (High)", 1550, 800, 4, date=date),
+            row("Epsilon Model (Medium)", 1500, 700, 5, date=date),
+            row("Alpha Model (Max)", 1950, 9999, 1, category="webdev-html", date=date),
+        ]
+        rows = [r for r in rows if r["model_name"] not in drop]
+        for i in range(120):
+            rows.append(row(f"Filler Model {i} (Max)", 1400 - i, 1000, 50 + i, date=date))
+        return rows
+
+    orig_fetch = sa.fetch_board_rows
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            snap_p, hist_p, map_p = tmp / "snap.json", tmp / "hist.jsonl", tmp / "map.yaml"
+            map_p.write_text(
+                "model-a: Alpha Model\nmodel-b: Beta Model\nmodel-c: Gamma Model\n"
+                "model-d: Delta Model\nmodel-e: Epsilon Model\nmodel-f: Zeta Model\n",
+                encoding="utf-8",
+            )
+            sa.fetch_board_rows = lambda: board()
+            rc = sa.main(["--snapshot", str(snap_p), "--history", str(hist_p), "--map", str(map_p)])
+            assert rc == 0, rc
+            snap = json.loads(snap_p.read_text(encoding="utf-8"))
+            assert snap["leaderboard_date"] == "2026-12-21" and snap["total_models"] == 126, snap.keys()
+            assert snap["models"]["model-a"]["arena_model"] == "Alpha Model (Max)", snap["models"]["model-a"]
+            assert snap["models"]["model-a"]["effort"] == "max"
+            assert snap["models"]["model-c"]["arena_model"] == "Gamma Model"
+            assert "model-f" not in snap["models"]
+            hist_lines = hist_p.read_text(encoding="utf-8").strip().splitlines()
+            assert len(hist_lines) == 1 and "model-a" in json.loads(hist_lines[0])["models"]
+
+            # Неизменённый sync с --skip-if-unchanged: история не растёт.
+            rc = sa.main(["--snapshot", str(snap_p), "--history", str(hist_p), "--map", str(map_p), "--skip-if-unchanged"])
+            assert rc == 0, rc
+            assert len(hist_p.read_text(encoding="utf-8").strip().splitlines()) == 1
+
+            # Исчезновение одной из пяти: заморозка последним значением.
+            sa.fetch_board_rows = lambda: board(drop=("Epsilon Model (Medium)",), date="2026-12-22")
+            rc = sa.main(["--snapshot", str(snap_p), "--history", str(hist_p), "--map", str(map_p)])
+            assert rc == 0, rc
+            snap2 = json.loads(snap_p.read_text(encoding="utf-8"))
+            assert snap2["models"]["model-e"]["frozen"] is True, snap2["models"]["model-e"]
+            assert snap2["models"]["model-e"]["score"] == 1500.0
+
+            # Битый источник: код != 0, снапшот и история не тронуты.
+            before_snap = snap_p.read_bytes()
+            before_hist = hist_p.read_bytes()
+            sa.fetch_board_rows = lambda: []
+            rc = sa.main(["--snapshot", str(snap_p), "--history", str(hist_p), "--map", str(map_p)])
+            assert rc == 1, rc
+            assert snap_p.read_bytes() == before_snap and hist_p.read_bytes() == before_hist
+
+            # Регресс даты доски: код != 0.
+            sa.fetch_board_rows = lambda: board(date="2026-12-20")
+            rc = sa.main(["--snapshot", str(snap_p), "--history", str(hist_p), "--map", str(map_p)])
+            assert rc == 1, rc
+            assert snap_p.read_bytes() == before_snap
+    finally:
+        sa.fetch_board_rows = orig_fetch
+    print("arena sync: OK")
+
+
 if __name__ == "__main__":
     test_briefcase_norm()
     test_personal_and_categories()
@@ -1995,6 +2155,8 @@ if __name__ == "__main__":
     test_pricing_parse_canary_freeze()
     test_task_price_parse_and_projection()
     test_baskets_and_fingerprint_and_fixed()
+    test_arena_component_and_section()
+    test_arena_sync()
     test_sync_baskets_deprecated_grandfather_stamp()
     test_progress_index_sync()
     test_progress_section_and_history()

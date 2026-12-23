@@ -766,7 +766,10 @@ def test_export_compare_page():
                 re.search(r'id="compare-models">(.*?)</script>', html, re.S).group(1)
             )
             assert island["models"], "остров сравнения в слепке пуст"
-            assert len(island["bench"]) == 7
+            assert len(island["bench"]) == 8
+            assert any(b["k"] == "arena_webdev" and b["w"] == 5 for b in island["bench"]), (
+                "остров сравнения без бенчмарка Arena"
+            )
 
             first_id = island["order"][0]
             model_html = (

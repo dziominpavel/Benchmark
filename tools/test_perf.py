@@ -109,6 +109,24 @@ def _snapshot_text(ids: list[str]) -> str:
     }, ensure_ascii=False)
 
 
+def _arena_snapshot_text(ids):
+    """Arena-снапшот целевого масштаба: запись у каждой модели реестра."""
+    return json.dumps({
+        "fetched_at": "2026-12-21T12:00:00+00:00",
+        "leaderboard_date": "2026-12-21",
+        "total_models": len(ids),
+        "total_votes": len(ids) * 2000,
+        "models": {
+            mid: {
+                "arena_model": f"Model {i} (Max)", "effort": "max",
+                "rank": i + 1, "score": 1900.0 - i, "ci_95": 15.0,
+                "votes": 2000, "frozen": False,
+            }
+            for i, mid in enumerate(ids)
+        },
+    }, ensure_ascii=False)
+
+
 @contextmanager
 def _perf_storage():
     """tmp-хранилище на целевом масштабе с подменой путей elo/server/lookups."""
@@ -119,20 +137,24 @@ def _perf_storage():
             "tmp": tmp,
             "models": tmp / "models.yaml",
             "snapshot": tmp / "aa_snapshot.json",
+            "arena_snapshot": tmp / "arena_snapshot.json",
             "index": tmp / "index.json",
         }
         _write(paths["models"], _models_yaml(ids))
         _write(paths["snapshot"], _snapshot_text(ids))
+        _write(paths["arena_snapshot"], _arena_snapshot_text(ids))
 
         saved = {
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
             "external_rating.SNAPSHOT_PATH": external_rating.SNAPSHOT_PATH,
+            "external_rating.ARENA_SNAPSHOT_PATH": external_rating.ARENA_SNAPSHOT_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
         }
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
         external_rating.SNAPSHOT_PATH = paths["snapshot"]
+        external_rating.ARENA_SNAPSHOT_PATH = paths["arena_snapshot"]
         server.INDEX_PATH = paths["index"]
         data_cache.clear()
         try:
@@ -142,6 +164,7 @@ def _perf_storage():
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
             external_rating.SNAPSHOT_PATH = saved["external_rating.SNAPSHOT_PATH"]
+            external_rating.ARENA_SNAPSHOT_PATH = saved["external_rating.ARENA_SNAPSHOT_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
 
 

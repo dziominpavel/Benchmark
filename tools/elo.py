@@ -37,7 +37,6 @@ import external_rating  # noqa: E402
 from external_rating import (  # noqa: E402
     build_external_section,
     external_digest,
-    load_snapshot,
     write_json_atomic,
 )
 
@@ -107,20 +106,20 @@ def generate_index() -> dict:
             "added": m.get("added", ""),
         }
 
-    # Снапшот читается один раз: дайджест и секция строятся из одних байтов.
-    try:
-        snap_bytes = external_rating.SNAPSHOT_PATH.read_bytes()
-        digest = external_rating.digest_bytes(snap_bytes)
-        snapshot = json.loads(snap_bytes)
-    except OSError:
-        digest = external_digest()
-        snapshot = load_snapshot()
+    # Снапшоты читаются один раз: дайджест и секция строятся из одних байтов.
+    snap_bytes, snapshot = external_rating.read_snapshot(
+        external_rating.SNAPSHOT_PATH
+    )
+    arena_bytes, arena_snapshot = external_rating.read_snapshot(
+        external_rating.ARENA_SNAPSHOT_PATH
+    )
+    digest = external_rating.digest_bytes_pair(snap_bytes, arena_bytes)
     return {
         "version": INDEX_VERSION,
         "updated": date.today().isoformat(),
         "external_digest": digest,
         "models": models_out,
-        "external": build_external_section(model_ids, snapshot),
+        "external": build_external_section(model_ids, snapshot, arena_snapshot),
     }
 
 

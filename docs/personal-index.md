@@ -33,13 +33,15 @@ AA Coding Index — взвешенная версия Artificial Analysis Intell
    `aa_index_version`. Невалидный ответ — exit 1, старый снапшот цел.
 3. `tools/elo.py` при генерации `index.json` добавляет секцию
    `external` из снапшота и реестра — без сети.
-   Туда же пишется `external_digest` (sha256 снапшота):
+   Туда же пишется `external_digest` (sha256 канонических байтов снапшотов AA и Arena):
    если его нет или он не совпал с текущим, индекс считается
    устаревшим и пересчитывается — для зеркала в памяти при сборке,
    без записи файла, для живой консоли с записью. Смену весов формулы
    без перегенерации ловит `weights_fingerprint` в секции `external`:
    автоматический отпечаток чисел формулы, а не версия для людей.
-   Workflow
+   Arena WebDev синкается тем же workflow из официального
+   HF-датасета (раздел «Arena WebDev» ниже), дайджест считается по обоим
+   снапшотам. Workflow
    синхронизации после успешного изменения снапшота сам запускает
    `tools/elo.py` и коммитит снапшот, историю и `index.json` вместе.
 
@@ -89,11 +91,12 @@ AA Coding Index перевзвешивает их так (веса — `PERSONAL
 |---|---|---|---|---|
 | FrontierCode-AA 2.0 | 15 | 36 | Coding | [AA FrontierCode 2.0](https://artificialanalysis.ai/evaluations/frontiercode-2-0) |
 | Terminal-Bench 4.1 | 10 | 24 | Coding | [AA Terminal-Bench 4.1](https://artificialanalysis.ai/evaluations/terminalbench-4-1) |
+| Arena WebDev | — | 5 | Coding | [Arena Code Arena \| WebDev](https://arena.ai/leaderboard/code/webdev); синк из [HF-датасета](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) |
 | AA-Briefcase v1.1 | 15 | 10 | Knowledge Work | [AA-Briefcase](https://artificialanalysis.ai/evaluations/aa-briefcase) |
 | AutomationBench-AA 1.5 | 5 | 10 | Knowledge Work | [AutomationBench-AA](https://artificialanalysis.ai/evaluations/automationbench-aa) |
 | GDP.pdf v1.1 | 5 | 5 | Knowledge Work | [GDP.pdf](https://artificialanalysis.ai/evaluations/gdp-pdf) |
 | AA-Omniscience Accuracy | 10 | 5 | General | [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) |
-| AA-Omniscience Non-Hallucination | 5 | 10 | General | [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) |
+| AA-Omniscience Non-Hallucination | 5 | 5 | General | [AA-Omniscience](https://artificialanalysis.ai/evaluations/omniscience) |
 | HLE-Diamond | 10 | 0 | — | [HLE-Diamond](https://artificialanalysis.ai/evaluations/hle-diamond) |
 | Terminal-Bench-Science 0.1 | 15 | 0 | — | [Terminal-Bench-Science](https://artificialanalysis.ai/evaluations/terminal-bench-science) |
 | FrontierPhysics | 10 | 0 | — | [FrontierPhysics](https://artificialanalysis.ai/evaluations/frontierphysics) |
@@ -102,11 +105,15 @@ AA Coding Index перевзвешивает их так (веса — `PERSONAL
 CritPt v2 (Hard Subset) вместо FrontierPhysics, с тем же весом AA 10;
 веса Personal у обоих нулевые.
 
-Итог весов: Coding 60 / Knowledge Work 25 / General 15. Предыдущий вариант
+Итог весов: Coding 65 / Knowledge Work 25 / General 10. Предыдущий вариант
 (Coding 50 / Knowledge Work 35 / General 15, вес Briefcase 25) давал долю
 восстановленной оценки в деловой категории 71% — у текущих весов она упала
 до 40%, чувствительность итога к AA Index снизилась в 2.5 раза
-(1.667 → 0.667 балла на балл).
+(1.667 → 0.667 балла на балл). Вес Non-Hallucination снижен 10 → 5:
+закрытокнижная фактология не предсказывает ни собственные вердикты владельца,
+ни качество фронтенда (разбор — `docs/index-math-review.md`, change
+arena-webdev-frontend-component); высвобожденные 5 пунктов отданы Arena
+WebDev, FrontierCode 36 и Terminal-Bench 24 в абсолютных пунктах не менялись.
 
 ### Почему эти веса: стек владельца и исключённые оценки
 
@@ -123,6 +130,7 @@ AA Coding Index перевзвешивает те же оценки под ст�
 |---|---|---|
 | Мобильная разработка | Android, Kotlin, Java | Coding + General |
 | Веб и backend | Java, Spring, PostgreSQL, веб-приложения | Coding + Knowledge Work + General |
+| Фронтенд и UI-дизайн | React, HTML/CSS/JS, редизайн интерфейсов, Android Compose | Coding + Knowledge Work |
 | Разработка на Go | сервисы и инструменты на Go | Coding |
 | Desktop-приложения под Windows | настольные приложения | Coding |
 | Служебные инструменты и скрипты | автоматизация рутины, обработка данных | Coding + Knowledge Work |
@@ -147,15 +155,50 @@ AA Coding Index перевзвешивает те же оценки под ст�
 ```text
 AA Coding Index = Σ(weight_i · score_i) / Σ(weight_i)  # веса из таблицы, score в 0..100
 
-Coding        = (36·FrontierCode + 24·Terminal-Bench) / 60
+Coding        = (36·FrontierCode + 24·Terminal-Bench + 5·Arena) / 65
 Knowledge     = (10·Briefcase + 10·AutomationBench + 5·GDP.pdf) / 25
-General       = (5·OmniscienceAccuracy + 10·OmniscienceNonHallucination) / 15
+General       = (5·OmniscienceAccuracy + 5·OmniscienceNonHallucination) / 10
 ```
 
 Категории — ренормализация внутри группы: каждая колонка доски живёт
 в шкале 0–100 независимо от весов Personal. Веса итога нормируются на
 присутствующие бенчмарки корзины версии записи; при полной корзине
-сумма весов равна 100.
+сумма весов равна 100. Без записи Arena (или ниже порога голосов)
+компонента исключается, и веса Coding нормируются на 60, итога — на 95.
+
+## Arena WebDev: третья компонента Coding
+
+Arena WebDev — попарные живые голоса пользователей по сборке веб-приложений
+по промпту (1,16 млн голосов на снимок 21.12.2026). Это единственный
+внешний сигнал именно фронтенд/дизайн-квалификации: FrontierCode и
+Terminal-Bench меряют работу в существующем репозитории и терминале.
+
+- Источник синка — официальный датасет `lmarena-ai/leaderboard-dataset`
+  на Hugging Face (подблок webdev, категория overall) через datasets-server
+  API; прямой сбор arena.ai не используется. Синк — `tools/sync_arena.py`
+  тем же ежедневным workflow, артефакты: `arena_webdev_snapshot.json`,
+  `arena_webdev_history.jsonl`, карта `arena_webdev_map.yaml`
+  (AA slug → запись Arena; значение со скобками — точный пин имени,
+  без скобок выбирается старший доступный effort записи).
+- Конверсия Elo → компонента 0–100 заморожена:
+  `clip(-161.40 + 0.11727 × Elo, 0, 100)` — регрессия на шкалу Coding
+  по сопоставленному пулу снимка 21.12.2026 (n=60). Примеры: Elo 1939 → 66.0,
+  1776 → 46.9, 1652 → 32.3 (пины закреплены тестами по производственной
+  функции `arena_component`). Центрированность на шкале Coding — без
+  систематической надбавки присутствующим перед отсутствующими.
+- Порог: запись с числом голосов ниже 500 компоненту не даёт (сырой Elo
+  и голоса при этом видны в секции). Матчинг effort — старший доступный
+  на Arena; выбранный effort пишется в снапшот, несовпадение с effort
+  записи AA помечается на странице модели.
+- Отсутствие записи (новая модель AA ещё не на доске Arena) балл не
+  обнуляет: веса нормируются без Arena. Исчезнувшая с доски модель
+  замораживается последним Elo; синк fail-closed (битый/пустой источник,
+  дубли после резолва, регресс даты доски, исчезновение >20% моделей —
+  без записи). Ключ карты без записи в источнике — предупреждение,
+  не остановка: карту дополняют вручную при появлении модели на Arena.
+- Отдельной колонки на доске нет: Arena видна строкой в разбивке
+  «Программирования» на странице модели (сырой Elo и effort), в таблице
+  сравнения и в методике.
 
 ## Нюанс Briefcase: Elo вместо процентов
 
@@ -303,7 +346,9 @@ GPT-6.2 Sol — $1.14 за задачу (вход 3.6M, выход 45.4k, effort
 Пример Fable 5.2 — живая страница AA на момент перехода к корзине 5.1;
 пример DeepSeek ниже — фикстура эры корзины 5.0.2 (CritPt вместо
 FrontierPhysics, формула та же). Живой снапшот может отличаться из-за
-перемеров AA.
+перемеров AA. Примеры написаны на AA-базисе без Arena-компоненты
+(ренормализация на 95); для живых моделей компонента считается по разделу
+«Arena WebDev» выше.
 
 ### Claude Fable 5.2 (Max, официальный индекс 62)
 
@@ -315,8 +360,8 @@ Omniscience Acc 79.13·0.10 + Non-Hallucination 40.73·0.05 + HLE 80.2·0.10
 (исходный Elo — 1776).
 
 AA Coding Index = (36·48.8 + 24·61.6 + 10·66.8 + 10·81.3 + 5·43.6 + 5·79.13 +
-10·40.73) / 100 ≈ **57.4**. Категории: Coding 53.9, Knowledge Work 68.0,
-General 53.5. Исход: [страница модели на AA](https://artificialanalysis.ai/models/claude-fable-5-2).
+5·40.73) / 95 ≈ **58.2**. Категории: Coding 53.9, Knowledge Work 68.0,
+General 59.9. Исход: [страница модели на AA](https://artificialanalysis.ai/models/claude-fable-5-2).
 
 ### DeepSeek V4.1 Flash 1017 (Max, официальный индекс 32)
 
@@ -324,14 +369,14 @@ General 53.5. Исход: [страница модели на AA](https://artifi
 (32 − 24.37) / 0.15 ≈ **50.9** (исходный Elo — 1570).
 
 AA Coding Index = (36·28.2 + 24·32.3 + 10·50.9 + 10·66.6 + 5·17.2 + 5·39.6 +
-10·35.93) / 100 ≈ **36.1**. Категории: Coding 29.8, Knowledge Work 50.4,
-General 37.2. Исход: [страница модели на AA](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017).
+5·35.93) / 95 ≈ **36.1**. Категории: Coding 29.8, Knowledge Work 50.4,
+General 37.8. Исход: [страница модели на AA](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017).
 
 ## Происхождение и версии
 
 В `index.json` секция `external` хранит `weights_fingerprint`
 (автоматический отпечаток чисел формулы: веса Personal, пропорцию
-blended-цены и отображение бенчмарк→категория; отдельной «версии весов»
+blended-цены, конверсию Arena и отображение бенчмарк→категория; отдельной «версии весов»
 для людей нет), `aa_index_version` (например `5.1`) и `fetched_at`
 снапшота. Снапшот одного забора всегда одной версии индекса AA.
 Публичное имя индекса — AA Coding Index; версия в его имени совпадает

@@ -60,6 +60,7 @@ from render_helpers import (
 
 from external_rating import (  # noqa: E402
     BENCHMARK_DETAILS,
+    BENCHMARK_LINK_LABELS,
     BENCHMARK_META,
     CATEGORY_DESCRIPTIONS,
     CATEGORY_GROUPS,
@@ -491,25 +492,31 @@ _SNAP_CACHE: dict = {}
 _SNAP_CACHE_LOCK = threading.Lock()
 
 
-def _load_snapshot_cached():
+def _load_snapshot_cached(path=None):
     """Снапшот из мемо по stat ключа (путь читается через атрибут модуля —
     шов для тестовых патчей external_rating.SNAPSHOT_PATH)."""
     import external_rating
 
-    path = external_rating.SNAPSHOT_PATH
+    path = path or external_rating.SNAPSHOT_PATH
     try:
         st = path.stat()
         key = (str(path), st.st_size, st.st_mtime_ns)
     except OSError:
-        return load_snapshot()
+        return load_snapshot(path)
     with _SNAP_CACHE_LOCK:
-        if _SNAP_CACHE.get("key") == key:
-            return _SNAP_CACHE["value"]
-    value = load_snapshot()
+        hit = _SNAP_CACHE.get(str(path))
+        if hit is not None and hit[0] == key:
+            return hit[1]
+    value = load_snapshot(path)
     with _SNAP_CACHE_LOCK:
-        _SNAP_CACHE.clear()
-        _SNAP_CACHE.update(key=key, value=value)
+        _SNAP_CACHE[str(path)] = (key, value)
     return value
+
+
+def _arena_snapshot_cached():
+    import external_rating
+
+    return _load_snapshot_cached(external_rating.ARENA_SNAPSHOT_PATH)
 
 
 def _external_section(index_data: dict, ids: list[str], snapshot=None) -> dict:
@@ -518,7 +525,9 @@ def _external_section(index_data: dict, ids: list[str], snapshot=None) -> dict:
     if ext and ext.get("models"):
         return ext
     return build_external_section(
-        ids, snapshot if snapshot is not None else _load_snapshot_cached()
+        ids,
+        snapshot if snapshot is not None else _load_snapshot_cached(),
+        _arena_snapshot_cached(),
     )
 
 
@@ -638,6 +647,13 @@ COMPARE_CATS_PAYLOAD = tuple(
     for cat in CATEGORY_KEYS
 )
 
+# Бенчмарки, чьё значение в острове — производное поле секции external,
+# а не сырая подоценка evaluations: ключ -> поле external.
+_EXT_VALUE_FIELDS = {
+    "aa_briefcase": "briefcase_norm",
+    "arena_webdev": "arena_comp",
+}
+
 
 def _compare_ranked(index_data: dict, snapshot=None):
     """(id, имя, external) оценённых моделей по месту — порядок
@@ -675,7 +691,7 @@ def build_compare_island(index_data: dict, snapshot=None, ranked=None, section=N
     Компактные ключи модели: n имя, r место, p personal, cats[3] категории
     в порядке CATEGORY_KEYS, ai официальный AA Index, ef effort, v версия
     записи AA, f/fx/b — frozen/display_fixed/briefcase вне шкалы (1/0),
-    pr blended-цена $/1M, tp цена задачи AA, e[7] подоценки в порядке
+    pr blended-цена $/1M, tp цена задачи AA, e[8] подоценки в порядке
     COMPARE_BENCH_KEYS (aa_briefcase — briefcase_norm). Метаданные
     бенчмарков — COMPARE_BENCH_PAYLOAD (bench.br=1 у реконструированной
     нормировки). ranked/section — готовый результат _compare_ranked,
@@ -688,7 +704,9 @@ def build_compare_island(index_data: dict, snapshot=None, ranked=None, section=N
     for rank, (mid, name, ext) in enumerate(ranked, start=1):
         evals = snapshot_entry_for(mid, snap).get("evaluations", {}) or {}
         values = [
-            ext.get("briefcase_norm") if key == "aa_briefcase" else evals.get(key)
+            ext.get(_EXT_VALUE_FIELDS[key])
+            if key in _EXT_VALUE_FIELDS
+            else evals.get(key)
             for key in COMPARE_BENCH_KEYS
         ]
         ext_cats = ext.get("categories") or {}
@@ -1621,7 +1639,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
     <h3>{{ b.label }} <span class="hint">вес {{ b.weight }} · {{ b.cat_label }}</span></h3>
     <p><strong>Что измеряет.</strong> {{ b.what }}</p>
     <p><strong>Как устроен.</strong> {{ b.how }}</p>
-    <p><a href="{{ b.url }}" target="_blank" rel="noopener">Оригинал на AA ↗</a></p>
+    <p><a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.link_label }}</a></p>
   </section>
   {% endfor %}
 
@@ -1884,7 +1902,7 @@ MODEL_TEMPLATE = """{% extends "shell.html" %}
       <li data-bench-key="{{ b.key }}" data-num="{{ b.num }}" data-name="{{ b.label }}" data-weight="{{ b.weight }}">
         <span class="bench-name"><span class="bench-num" aria-hidden="true">{{ '%02d' % b.num }}</span> <a href="/methodology#bench-{{ b.key }}">{{ b.label }}</a></span>
         <span class="bench-weight">Вес {{ b.weight }}{% if b.note %} · {{ b.note }}{% endif %}</span>
-        <span class="bench-value">{{ format_external_score(b.value) if b.value is not none else 'Нет оценки' }}</span>
+        <span class="bench-value">{{ format_external_score(b.value) if b.value is not none else b.missing_label }}</span>
         {% if b.value is not none %}<span class="score-bar" style="--bar-color: var(--{{ b.category }})" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(b.value) }}%"></span></span>{% endif %}
       </li>
       {% endfor %}
@@ -1980,6 +1998,17 @@ def model_page(model_id: str):
         if key == "aa_briefcase":
             value = (detail["external"] or {}).get("briefcase_norm")
             note = "нормировка реконструирована"
+        elif key == "arena_webdev":
+            _extd = detail["external"] or {}
+            value = _extd.get("arena_comp")
+            if _extd.get("arena_rating") is not None:
+                note = f"Elo Arena {int(round(_extd['arena_rating']))}"
+                if _extd.get("arena_effort"):
+                    note += f" · effort Arena: {_extd['arena_effort']}"
+                    if _extd.get("effort_used") and _extd.get("effort_used") != "headline":
+                        note += f" (у балла AA: {_extd['effort_used']})"
+            else:
+                note = "нет записи Arena — балл без компоненты"
         else:
             value = external_evals.get(key)
             note = ""
@@ -1987,6 +2016,7 @@ def model_page(model_id: str):
             "key": key, "label": label, "category": _cat,
             "weight": PERSONAL_WEIGHTS[key],
             "note": note, "value": value,
+            "missing_label": "N/A" if key == "arena_webdev" else "Нет оценки",
         })
     benchmark_groups = [
         (cat, CATEGORY_LABELS[cat],
@@ -2156,6 +2186,7 @@ def methodology_page():
             "key": key, "label": label, "desc": desc, "url": url,
             "category": cat, "cat_label": CATEGORY_LABELS[cat],
             "weight": weight, "what": what, "how": how,
+            "link_label": BENCHMARK_LINK_LABELS.get(key, "Оригинал на AA ↗"),
         })
     categories = []
     for cat in CATEGORY_KEYS:

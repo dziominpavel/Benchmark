@@ -345,6 +345,7 @@ def check_output(out_root: Path, catalog_depth: int) -> list[str]:
 # провайдеров со страницы предложений.
 _EXTERNAL_LINK_HOSTS = (
     "artificialanalysis.ai",
+    "arena.ai",
     "vercel.com",
     "openrouter.ai",
     "cursor.com",
