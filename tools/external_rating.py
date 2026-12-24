@@ -17,7 +17,11 @@ from pathlib import Path
 # Закреплённая версия Intelligence Index AA: sync останавливается при
 # любом отклонении (fail-closed) — владелец после ревью изменений AA
 # обновляет эту константу и добавляет корзину версии в реестр ниже.
-EXPECTED_AA_INDEX_VERSION = "5.1"
+# Единственное исключение — патч-версия той же минорной линии (5.1.1 -> 5.1.2):
+# sync принимает её автоматически только после сверки состава и весов
+# с опубликованной методикой AA (см. sync_aa._fetch_methodology_weights);
+# минорная/мажорная версия по-прежнему требует ревью и новой корзины.
+EXPECTED_AA_INDEX_VERSION = "5.1.1"
 
 # Версия шкалы Progress Index AA (отдельная от версии Intelligence Index:
 # шкала сквозная, якоря фиксированы внутри версии).
@@ -91,6 +95,25 @@ BASKETS = {
     },
     # Корзина 5.1: веса те же, FrontierPhysics занимает слот CritPt v2.
     "5.1": {
+        "keys": EVALUATION_KEYS_V5_1,
+        "official_weights": {
+            "aa_briefcase": 0.15,
+            "automation_bench": 0.05,
+            "gdp_pdf": 0.05,
+            "frontier_code": 0.15,
+            "terminal_bench": 0.10,
+            "terminal_bench_science": 0.15,
+            "frontier_physics": 0.10,
+            "omniscience_accuracy": 0.10,
+            "omniscience_non_hallucination": 0.05,
+            "hle_diamond": 0.10,
+        },
+    },
+    # Корзина 5.1.1: тот же состав и те же веса, что у 5.1 (сверено с
+    # методикой AA 2026-12-24); изменился только харнес Terminal-Bench /
+    # Terminal-Bench-Science (mini-swe-agent 3.1.0 с компакцией контекста)
+    # и грейдинг FrontierPhysics (тайм-аутные прогоны).
+    "5.1.1": {
         "keys": EVALUATION_KEYS_V5_1,
         "official_weights": {
             "aa_briefcase": 0.15,
@@ -493,10 +516,53 @@ def _clip(value: float, low: float = 0.0, high: float = 100.0) -> float:
 
 
 def _basket(aa_version: str | None) -> dict | None:
-    """Корзина версии AA или None, если версии нет в реестре."""
+    """Корзина версии AA или None, если версии нет в реестре.
+
+    Патч-версия принятой корзины (5.1.2 при корзине 5.1.1 или 5.1)
+    резолвится в ближайшую зарегистрированную по отбрасыванию хвостовых
+    компонентов: доступность корзины — не принятие версии (снапшот с
+    патч-версией sync пишет только после сверки методики, см. sync_aa),
+    а лишь то, чем читать уже принятую запись."""
     if aa_version is None:
         return None
-    return BASKETS.get(str(aa_version))
+    version = str(aa_version)
+    while version:
+        basket = BASKETS.get(version)
+        if basket is not None:
+            return basket
+        if "." not in version:
+            return None
+        version = version.rsplit(".", 1)[0]
+    return None
+
+
+def _version_parts(aa_version) -> tuple[int, ...] | None:
+    """Числовые компоненты версии (`5.1.1` -> (5, 1, 1)) или None."""
+    if aa_version is None:
+        return None
+    parts = str(aa_version).split(".")
+    if not parts or not all(p.isdigit() for p in parts):
+        return None
+    return tuple(int(p) for p in parts)
+
+
+def is_patch_variant_of(aa_version, base_version) -> bool:
+    """Патч-вариант версии: та же минорная линия (первые два компонента),
+    не меньше трёх компонентов и не сама базовая версия.
+    `5.1.2` — патч-вариант `5.1.1`; `5.2.1` и `5.1` — нет."""
+    variant = _version_parts(aa_version)
+    base = _version_parts(base_version)
+    if variant is None or base is None or len(base) < 2 or len(variant) < 3:
+        return False
+    return variant != base and variant[:2] == base[:2]
+
+
+def aa_version_is_current(aa_version, base_version: str | None = None) -> bool:
+    """Версия — закреплённая (или заданная базовая) или её патч-вариант
+    (та же корзина после сверки методики в sync)."""
+    base = EXPECTED_AA_INDEX_VERSION if base_version is None else str(base_version)
+    text = "" if aa_version is None else str(aa_version)
+    return text == base or is_patch_variant_of(text, base)
 
 
 def basket_keys(aa_version: str | None) -> tuple | None:

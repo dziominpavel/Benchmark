@@ -1,0 +1,30 @@
+name: github-release
+
+# Релиз Benchmark — git-тег vX.Y.Z; GitHub Release создаётся автоматически
+# из пользовательской сводки секции changelog (scripts/release_notes.py):
+# заголовок «X.Y.Z (дата)», заметки — блоки выше первого ###. Скрипт
+# идемпотентен: повторный запуск обновляет существующий релиз.
+# Триггер — пуш тега; ручной шаг «создать релиз на GitHub» больше не нужен
+# (его потеря в 0.5.x–1.x и оставила теги без релизов).
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: GitHub Release из CHANGELOG
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_notes.py "$GITHUB_REF_NAME" --publish

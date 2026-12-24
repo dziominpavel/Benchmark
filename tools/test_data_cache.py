@@ -618,6 +618,9 @@ def test_changelog_page():
         assert f'href="/changelog#{version}"' in html, (
             "подвал без ссылки на список изменений"
         )
+        assert 'href="https://github.com/dziominpavel/Benchmark/releases"' in html, (
+            "страница изменений без ссылки на релизы GitHub"
+        )
 
 
 def test_version_badge():

@@ -439,6 +439,7 @@ def test_export_links_and_markers():
             assert f'id="{version}"' in changelog, "слепок: нет секции текущей версии на странице изменений"
             assert "бейджем «новое» в течение недели" in changelog, "слепок: нет пользовательского пункта v1.0.8"
             assert "NEW_MODEL_DAYS" not in changelog, "слепок: инженерная деталь попала на страницу изменений"
+            assert 'href="https://github.com/dziominpavel/Benchmark/releases"' in changelog, "слепок: страница изменений без ссылки на релизы GitHub"
 
             # Волна 3: read-only фильтры, сортировка и клиентский экспорт
             # остаются, live-only элементы — нет

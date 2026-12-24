@@ -1,6 +1,6 @@
 {
-  "aa_index_version": "5.1",
-  "fetched_at": "2026-12-23T12:42:45.064557+00:00",
+  "aa_index_version": "5.1.1",
+  "fetched_at": "2026-12-24T15:57:06.888713+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -14,16 +14,16 @@
         "hle_diamond": 20.5,
         "omniscience_accuracy": 34.0,
         "omniscience_non_hallucination": 77.37,
-        "terminal_bench": 49.0,
-        "terminal_bench_science": 19.5
+        "terminal_bench": 50.0,
+        "terminal_bench_science": 20.5
       },
       "pricing": {
         "cache_discount": 97.0,
-        "cost_per_task": 2.12,
+        "cost_per_task": 2.15,
         "input": 1.0,
-        "input_tokens_per_task": 29800000,
+        "input_tokens_per_task": 29600000,
         "output": 3.0,
-        "output_tokens_per_task": 186000
+        "output_tokens_per_task": 195000
       },
       "progress_index": 326.171938187517,
       "progress_index_version": "1"
@@ -94,16 +94,16 @@
         "hle_diamond": 80.2,
         "omniscience_accuracy": 79.13,
         "omniscience_non_hallucination": 40.73,
-        "terminal_bench": 61.6,
-        "terminal_bench_science": 73.3
+        "terminal_bench": 62.1,
+        "terminal_bench_science": 74.8
       },
       "pricing": {
         "cache_discount": 98.0,
-        "cost_per_task": 32.63,
+        "cost_per_task": 32.67,
         "input": 8.0,
         "input_tokens_per_task": 53200000,
         "output": 40.0,
-        "output_tokens_per_task": 333000,
+        "output_tokens_per_task": 334000,
         "task_cost_effort": "max"
       },
       "progress_index": 366.395354464547,
@@ -121,14 +121,14 @@
         "hle_diamond": 29.6,
         "omniscience_accuracy": 34.67,
         "omniscience_non_hallucination": 65.77,
-        "terminal_bench": 33.3,
+        "terminal_bench": 34.3,
         "terminal_bench_science": 20.0
       },
       "pricing": {
         "cache_discount": 90.0,
         "cost_per_task": 2.28,
         "input": 0.1,
-        "input_tokens_per_task": 28000000,
+        "input_tokens_per_task": 27900000,
         "output": 0.5,
         "output_tokens_per_task": 281000,
         "task_cost_effort": "max"
@@ -202,16 +202,16 @@
         "hle_diamond": 75.9,
         "omniscience_accuracy": 76.2,
         "omniscience_non_hallucination": 69.05,
-        "terminal_bench": 73.2,
-        "terminal_bench_science": 77.6
+        "terminal_bench": 73.7,
+        "terminal_bench_science": 80.0
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 11.56,
+        "cost_per_task": 11.54,
         "input": 4.0,
-        "input_tokens_per_task": 24100000,
+        "input_tokens_per_task": 23900000,
         "output": 20.0,
-        "output_tokens_per_task": 199000,
+        "output_tokens_per_task": 200000,
         "task_cost_effort": "max"
       },
       "progress_index": 366.773075198959,
@@ -229,16 +229,16 @@
         "hle_diamond": 53.3,
         "omniscience_accuracy": 51.47,
         "omniscience_non_hallucination": 56.73,
-        "terminal_bench": 65.2,
-        "terminal_bench_science": 53.3
+        "terminal_bench": 66.2,
+        "terminal_bench_science": 54.3
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 12.25,
+        "cost_per_task": 12.24,
         "input": 2.0,
-        "input_tokens_per_task": 60900000,
+        "input_tokens_per_task": 60600000,
         "output": 10.0,
-        "output_tokens_per_task": 347000,
+        "output_tokens_per_task": 349000,
         "task_cost_effort": "max"
       },
       "progress_index": 350.54135046582,
@@ -251,21 +251,21 @@
         "aa_briefcase": 1731.0,
         "automation_bench": 83.4,
         "frontier_code": 48.9,
-        "frontier_physics": 26.0,
+        "frontier_physics": 27.0,
         "gdp_pdf": 39.2,
         "hle_diamond": 65.7,
         "omniscience_accuracy": 71.6,
         "omniscience_non_hallucination": 65.38,
         "terminal_bench": 62.6,
-        "terminal_bench_science": 70.5
+        "terminal_bench_science": 71.0
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 7.89,
+        "cost_per_task": 7.96,
         "input": 2.0,
-        "input_tokens_per_task": 37200000,
+        "input_tokens_per_task": 37400000,
         "output": 10.0,
-        "output_tokens_per_task": 221000,
+        "output_tokens_per_task": 223000,
         "task_cost_effort": "max"
       },
       "progress_index": 358.473910383322,
@@ -298,7 +298,7 @@
       "progress_index_version": "1"
     },
     "deepseek-v4-1-flash": {
-      "aa_index": 38,
+      "aa_index": 40,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1632.0,
@@ -309,16 +309,16 @@
         "hle_diamond": 33.1,
         "omniscience_accuracy": 38.77,
         "omniscience_non_hallucination": 35.82,
-        "terminal_bench": 53.0,
-        "terminal_bench_science": 30.5
+        "terminal_bench": 55.6,
+        "terminal_bench_science": 41.4
       },
       "pricing": {
         "cache_discount": 98.0,
-        "cost_per_task": 0.97,
+        "cost_per_task": 1.17,
         "input": 0.3,
-        "input_tokens_per_task": 49000000,
+        "input_tokens_per_task": 56600000,
         "output": 1.2,
-        "output_tokens_per_task": 235000,
+        "output_tokens_per_task": 292000,
         "task_cost_effort": "max"
       },
       "progress_index": 332.871881607211,
@@ -337,7 +337,7 @@
         "omniscience_accuracy": 39.6,
         "omniscience_non_hallucination": 35.93,
         "terminal_bench": 32.3,
-        "terminal_bench_science": 12.9
+        "terminal_bench_science": 13.8
       },
       "pricing": {
         "cache_discount": 98.0,
@@ -345,7 +345,7 @@
         "input": 0.3,
         "input_tokens_per_task": 35300000,
         "output": 1.2,
-        "output_tokens_per_task": 156000,
+        "output_tokens_per_task": 159000,
         "task_cost_effort": "max"
       },
       "progress_index": 321.120119998198,
@@ -395,11 +395,11 @@
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 1.29,
+        "cost_per_task": 1.15,
         "input": 0.28,
-        "input_tokens_per_task": 21200000,
+        "input_tokens_per_task": 18900000,
         "output": 1.13,
-        "output_tokens_per_task": 149000
+        "output_tokens_per_task": 132000
       },
       "progress_index": 319.675256977835,
       "progress_index_version": "1"
@@ -443,14 +443,14 @@
         "hle_diamond": 69.1,
         "omniscience_accuracy": 58.27,
         "omniscience_non_hallucination": 88.58,
-        "terminal_bench": 66.2,
-        "terminal_bench_science": 64.8
+        "terminal_bench": 66.7,
+        "terminal_bench_science": 65.7
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 8.8,
+        "cost_per_task": 8.75,
         "input": 4.0,
-        "input_tokens_per_task": 12800000,
+        "input_tokens_per_task": 12700000,
         "output": 20.0,
         "output_tokens_per_task": 134000,
         "task_cost_effort": "high"
@@ -459,7 +459,7 @@
       "progress_index_version": "1"
     },
     "gemini-4-hydrogen": {
-      "aa_index": 50,
+      "aa_index": 51,
       "effort_used": "xhigh",
       "evaluations": {
         "aa_briefcase": 1560.0,
@@ -470,16 +470,16 @@
         "hle_diamond": 58.8,
         "omniscience_accuracy": 50.47,
         "omniscience_non_hallucination": 91.52,
-        "terminal_bench": 55.1,
-        "terminal_bench_science": 49.5
+        "terminal_bench": 56.1,
+        "terminal_bench_science": 55.2
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 3.61,
+        "cost_per_task": 3.74,
         "input": 1.5,
-        "input_tokens_per_task": 19800000,
+        "input_tokens_per_task": 20400000,
         "output": 7.5,
-        "output_tokens_per_task": 169000,
+        "output_tokens_per_task": 172000,
         "task_cost_effort": "xhigh"
       },
       "progress_index": 346.737008527995,
@@ -498,13 +498,13 @@
         "omniscience_accuracy": 60.47,
         "omniscience_non_hallucination": 85.58,
         "terminal_bench": 65.2,
-        "terminal_bench_science": 70.0
+        "terminal_bench_science": 71.9
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 7.52,
+        "cost_per_task": 7.54,
         "input": 3.0,
-        "input_tokens_per_task": 14400000,
+        "input_tokens_per_task": 14500000,
         "output": 15.0,
         "output_tokens_per_task": 158000,
         "task_cost_effort": "xhigh"
@@ -524,8 +524,8 @@
         "hle_diamond": 64.7,
         "omniscience_accuracy": 55.93,
         "omniscience_non_hallucination": 81.92,
-        "terminal_bench": 61.6,
-        "terminal_bench_science": 59.0
+        "terminal_bench": 62.1,
+        "terminal_bench_science": 62.4
       },
       "pricing": {
         "cache_discount": 95.0,
@@ -610,11 +610,11 @@
       },
       "pricing": {
         "cache_discount": 81.0,
-        "cost_per_task": 6.62,
+        "cost_per_task": 6.57,
         "input": 1.4,
-        "input_tokens_per_task": 22600000,
+        "input_tokens_per_task": 22400000,
         "output": 4.4,
-        "output_tokens_per_task": 87200,
+        "output_tokens_per_task": 86900,
         "task_cost_effort": "max"
       },
       "progress_index": 328.819301345227,
@@ -714,15 +714,15 @@
         "omniscience_accuracy": 47.63,
         "omniscience_non_hallucination": 65.5,
         "terminal_bench": 56.6,
-        "terminal_bench_science": 57.6
+        "terminal_bench_science": 58.1
       },
       "pricing": {
         "cache_discount": 95.0,
         "cost_per_task": 1.08,
         "input": 1.0,
-        "input_tokens_per_task": 9960000,
+        "input_tokens_per_task": 9880000,
         "output": 5.0,
-        "output_tokens_per_task": 66400,
+        "output_tokens_per_task": 66300,
         "task_cost_effort": "max"
       },
       "progress_index": 346.0973285567,
@@ -799,7 +799,7 @@
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 8.06,
+        "cost_per_task": 8.71,
         "input": 8.0,
         "input_tokens_per_task": 8740000,
         "output": 40.0,
@@ -855,9 +855,9 @@
         "cache_discount": 90.0,
         "cost_per_task": 0.27,
         "input": 0.1,
-        "input_tokens_per_task": 12300000,
+        "input_tokens_per_task": 12500000,
         "output": 0.5,
-        "output_tokens_per_task": 89500,
+        "output_tokens_per_task": 89600,
         "task_cost_effort": "max"
       },
       "progress_index": 316.42831458239,
@@ -929,16 +929,16 @@
         "hle_diamond": 23.2,
         "omniscience_accuracy": 42.7,
         "omniscience_non_hallucination": 79.99,
-        "terminal_bench": 24.2,
-        "terminal_bench_science": 11.4
+        "terminal_bench": 25.3,
+        "terminal_bench_science": 13.3
       },
       "pricing": {
         "cache_discount": 75.0,
-        "cost_per_task": 14.89,
+        "cost_per_task": 16.07,
         "input": 2.0,
-        "input_tokens_per_task": 12400000,
+        "input_tokens_per_task": 13300000,
         "output": 6.0,
-        "output_tokens_per_task": 119000,
+        "output_tokens_per_task": 126000,
         "task_cost_effort": "xhigh"
       },
       "progress_index": 320.664956306943,
@@ -961,9 +961,9 @@
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 0.71,
+        "cost_per_task": 0.72,
         "input": 0.15,
-        "input_tokens_per_task": 33300000,
+        "input_tokens_per_task": 33800000,
         "output": 0.5,
         "output_tokens_per_task": 221000
       },
@@ -982,16 +982,16 @@
         "hle_diamond": 28.7,
         "omniscience_accuracy": 33.77,
         "omniscience_non_hallucination": 73.33,
-        "terminal_bench": 13.6,
-        "terminal_bench_science": 5.7
+        "terminal_bench": 14.1,
+        "terminal_bench_science": 6.2
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 1.37,
+        "cost_per_task": 1.39,
         "input": 0.3,
-        "input_tokens_per_task": 33400000,
+        "input_tokens_per_task": 33700000,
         "output": 1.0,
-        "output_tokens_per_task": 199000
+        "output_tokens_per_task": 203000
       },
       "progress_index": 316.846480886847,
       "progress_index_version": "1"
@@ -1035,23 +1035,23 @@
         "hle_diamond": 37.3,
         "omniscience_accuracy": 48.93,
         "omniscience_non_hallucination": 62.66,
-        "terminal_bench": 68.2,
+        "terminal_bench": 69.2,
         "terminal_bench_science": 34.3
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 4.59,
+        "cost_per_task": 4.55,
         "input": 2.0,
-        "input_tokens_per_task": 14100000,
+        "input_tokens_per_task": 14000000,
         "output": 10.0,
-        "output_tokens_per_task": 81200,
+        "output_tokens_per_task": 79800,
         "task_cost_effort": "max"
       },
       "progress_index": 336.823269161297,
       "progress_index_version": "1"
     },
     "kimi-k3-2-flash": {
-      "aa_index": 43,
+      "aa_index": 44,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1747.0,
@@ -1062,16 +1062,16 @@
         "hle_diamond": 39.3,
         "omniscience_accuracy": 35.8,
         "omniscience_non_hallucination": 69.21,
-        "terminal_bench": 57.1,
-        "terminal_bench_science": 33.3
+        "terminal_bench": 58.6,
+        "terminal_bench_science": 37.6
       },
       "pricing": {
         "cache_discount": 98.0,
-        "cost_per_task": 1.54,
+        "cost_per_task": 1.64,
         "input": 0.3,
-        "input_tokens_per_task": 45400000,
+        "input_tokens_per_task": 46800000,
         "output": 1.2,
-        "output_tokens_per_task": 277000,
+        "output_tokens_per_task": 297000,
         "task_cost_effort": "max"
       },
       "progress_index": 335.871061405384,
@@ -1105,7 +1105,7 @@
       "progress_index_version": "1"
     },
     "ling-3-2-flash": {
-      "aa_index": 29,
+      "aa_index": 30,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1535.0,
@@ -1117,15 +1117,15 @@
         "omniscience_accuracy": 31.8,
         "omniscience_non_hallucination": 65.35,
         "terminal_bench": 35.4,
-        "terminal_bench_science": 19.0
+        "terminal_bench_science": 19.5
       },
       "pricing": {
         "cache_discount": 80.0,
-        "cost_per_task": 4.2,
+        "cost_per_task": 4.06,
         "input": 0.3,
-        "input_tokens_per_task": 56800000,
+        "input_tokens_per_task": 54900000,
         "output": 0.9,
-        "output_tokens_per_task": 269000
+        "output_tokens_per_task": 267000
       },
       "progress_index": 319.85751173633,
       "progress_index_version": "1"
@@ -1169,14 +1169,14 @@
         "hle_diamond": 15.2,
         "omniscience_accuracy": 34.8,
         "omniscience_non_hallucination": 39.78,
-        "terminal_bench": 35.4,
+        "terminal_bench": 35.9,
         "terminal_bench_science": 5.7
       },
       "pricing": {
         "cache_discount": 99.0,
         "cost_per_task": 0.32,
         "input": 0.43,
-        "input_tokens_per_task": 16600000,
+        "input_tokens_per_task": 16500000,
         "output": 0.87,
         "output_tokens_per_task": 146000
       },
@@ -1249,16 +1249,16 @@
         "hle_diamond": 43.7,
         "omniscience_accuracy": 40.97,
         "omniscience_non_hallucination": 58.39,
-        "terminal_bench": 56.1,
-        "terminal_bench_science": 43.3
+        "terminal_bench": 58.6,
+        "terminal_bench_science": 46.2
       },
       "pricing": {
         "cache_discount": 94.0,
-        "cost_per_task": 1.91,
+        "cost_per_task": 1.8,
         "input": 0.8,
-        "input_tokens_per_task": 23900000,
+        "input_tokens_per_task": 21400000,
         "output": 3.1,
-        "output_tokens_per_task": 174000,
+        "output_tokens_per_task": 182000,
         "task_cost_effort": "max"
       },
       "progress_index": 337.946199178118,
@@ -1277,13 +1277,13 @@
         "omniscience_accuracy": 36.73,
         "omniscience_non_hallucination": 54.9,
         "terminal_bench": 44.4,
-        "terminal_bench_science": 22.9
+        "terminal_bench_science": 23.3
       },
       "pricing": {
         "cache_discount": 88.0,
-        "cost_per_task": 0.99,
+        "cost_per_task": 0.97,
         "input": 0.21,
-        "input_tokens_per_task": 28500000,
+        "input_tokens_per_task": 27700000,
         "output": 0.6,
         "output_tokens_per_task": 135000,
         "task_cost_effort": "max"
@@ -1292,7 +1292,7 @@
       "progress_index_version": "1"
     },
     "mistral-5-0-nano": {
-      "aa_index": 33,
+      "aa_index": 34,
       "effort_used": "max",
       "evaluations": {
         "aa_briefcase": 1590.0,
@@ -1303,16 +1303,16 @@
         "hle_diamond": 24.6,
         "omniscience_accuracy": 19.67,
         "omniscience_non_hallucination": 82.37,
-        "terminal_bench": 32.8,
-        "terminal_bench_science": 18.1
+        "terminal_bench": 33.8,
+        "terminal_bench_science": 19.0
       },
       "pricing": {
         "cache_discount": 88.0,
-        "cost_per_task": 0.58,
+        "cost_per_task": 0.57,
         "input": 0.1,
-        "input_tokens_per_task": 33800000,
+        "input_tokens_per_task": 33100000,
         "output": 0.3,
-        "output_tokens_per_task": 137000,
+        "output_tokens_per_task": 136000,
         "task_cost_effort": "max"
       },
       "progress_index": 323.671797609561,
@@ -1385,15 +1385,15 @@
         "omniscience_accuracy": 24.97,
         "omniscience_non_hallucination": 75.83,
         "terminal_bench": 54.0,
-        "terminal_bench_science": 27.1
+        "terminal_bench_science": 29.0
       },
       "pricing": {
         "cache_discount": 97.0,
-        "cost_per_task": 0.0882,
+        "cost_per_task": 0.0932,
         "input": 0.07,
-        "input_tokens_per_task": 15300000,
+        "input_tokens_per_task": 15700000,
         "output": 0.35,
-        "output_tokens_per_task": 109000,
+        "output_tokens_per_task": 115000,
         "task_cost_effort": "max"
       },
       "progress_index": 332.233041566436,
@@ -1418,9 +1418,9 @@
         "cache_discount": 88.0,
         "cost_per_task": 0.17,
         "input": 0.32,
-        "input_tokens_per_task": 2590000,
+        "input_tokens_per_task": 2650000,
         "output": 1.35,
-        "output_tokens_per_task": 28300,
+        "output_tokens_per_task": 29000,
         "task_cost_effort": "high"
       },
       "progress_index": 268.049003371109,
@@ -1493,15 +1493,15 @@
         "omniscience_accuracy": 38.03,
         "omniscience_non_hallucination": 79.13,
         "terminal_bench": 53.5,
-        "terminal_bench_science": 25.7
+        "terminal_bench_science": 28.6
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 7.83,
+        "cost_per_task": 8.32,
         "input": 4.0,
-        "input_tokens_per_task": 21700000,
+        "input_tokens_per_task": 22700000,
         "output": 20.0,
-        "output_tokens_per_task": 108000,
+        "output_tokens_per_task": 117000,
         "task_cost_effort": "max"
       },
       "progress_index": 335.219874301283,
@@ -1542,11 +1542,11 @@
       },
       "pricing": {
         "cache_discount": 73.0,
-        "cost_per_task": 0.87,
+        "cost_per_task": 0.88,
         "input": 0.15,
         "input_tokens_per_task": 10200000,
         "output": 0.5,
-        "output_tokens_per_task": 110000
+        "output_tokens_per_task": 115000
       },
       "progress_index": 282.578535853763,
       "progress_index_version": "1"
@@ -1570,9 +1570,9 @@
         "cache_discount": null,
         "cost_per_task": 0.0,
         "input": 0.0,
-        "input_tokens_per_task": 3400000,
+        "input_tokens_per_task": 3450000,
         "output": 0.0,
-        "output_tokens_per_task": 31200
+        "output_tokens_per_task": 31900
       },
       "progress_index": 226.389022485293,
       "progress_index_version": "1"
@@ -1643,16 +1643,16 @@
         "hle_diamond": 11.1,
         "omniscience_accuracy": 18.93,
         "omniscience_non_hallucination": 79.56,
-        "terminal_bench": 21.2,
+        "terminal_bench": 21.7,
         "terminal_bench_science": 5.2
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 0.71,
+        "cost_per_task": 0.69,
         "input": 0.06,
-        "input_tokens_per_task": 34300000,
+        "input_tokens_per_task": 33100000,
         "output": 0.36,
-        "output_tokens_per_task": 279000,
+        "output_tokens_per_task": 278000,
         "task_cost_effort": "xhigh"
       },
       "progress_index": 304.682506421211,
@@ -1670,16 +1670,16 @@
         "hle_diamond": 44.9,
         "omniscience_accuracy": 43.7,
         "omniscience_non_hallucination": 71.58,
-        "terminal_bench": 47.5,
+        "terminal_bench": 49.5,
         "terminal_bench_science": 23.3
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 3.72,
+        "cost_per_task": 3.65,
         "input": 1.5,
-        "input_tokens_per_task": 18200000,
+        "input_tokens_per_task": 17800000,
         "output": 4.5,
-        "output_tokens_per_task": 120000
+        "output_tokens_per_task": 119000
       },
       "progress_index": 333.940173458403,
       "progress_index_version": "1"
@@ -1722,22 +1722,22 @@
         "hle_diamond": 16.4,
         "omniscience_accuracy": 20.87,
         "omniscience_non_hallucination": 79.91,
-        "terminal_bench": 11.6,
+        "terminal_bench": 12.1,
         "terminal_bench_science": 3.3
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 1.16,
+        "cost_per_task": 1.09,
         "input": 0.1,
-        "input_tokens_per_task": 36200000,
+        "input_tokens_per_task": 33900000,
         "output": 0.4,
-        "output_tokens_per_task": 226000
+        "output_tokens_per_task": 227000
       },
       "progress_index": 304.927682995794,
       "progress_index_version": "1"
     },
     "step-5": {
-      "aa_index": 36,
+      "aa_index": 37,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1473.0,
@@ -1748,16 +1748,16 @@
         "hle_diamond": 43.5,
         "omniscience_accuracy": 50.13,
         "omniscience_non_hallucination": 63.9,
-        "terminal_bench": 44.4,
+        "terminal_bench": 45.5,
         "terminal_bench_science": 22.9
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 1.93,
+        "cost_per_task": 1.9,
         "input": 1.0,
-        "input_tokens_per_task": 13800000,
+        "input_tokens_per_task": 13500000,
         "output": 2.7,
-        "output_tokens_per_task": 62100
+        "output_tokens_per_task": 62800
       },
       "progress_index": 329.183139388578,
       "progress_index_version": "1"
@@ -1790,7 +1790,7 @@
       "progress_index_version": "1"
     },
     "subq-savant-1-5": {
-      "aa_index": 37,
+      "aa_index": 38,
       "effort_used": "headline",
       "evaluations": {
         "aa_briefcase": 1605.0,
@@ -1801,16 +1801,16 @@
         "hle_diamond": 30.6,
         "omniscience_accuracy": 39.77,
         "omniscience_non_hallucination": 36.25,
-        "terminal_bench": 46.0,
+        "terminal_bench": 47.0,
         "terminal_bench_science": 32.9
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 0.89,
+        "cost_per_task": 0.92,
         "input": 0.1,
-        "input_tokens_per_task": 68800000,
+        "input_tokens_per_task": 71200000,
         "output": 0.5,
-        "output_tokens_per_task": 272000
+        "output_tokens_per_task": 277000
       },
       "progress_index": 332.22569443066,
       "progress_index_version": "1"

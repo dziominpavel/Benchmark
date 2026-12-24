@@ -81,7 +81,7 @@ Data API v2 без ключа аккаунта отвечает 401 даже н�
 
 ## Подоценки, веса и категории
 
-Официальный Intelligence Index v5.1 — взвешенное среднее девяти
+Официальный Intelligence Index v5.1.1 — взвешенное среднее девяти
 оценок, четыре категории по 25% ([состав и веса](https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5),
 [методология](https://artificialanalysis.ai/methodology/intelligence-benchmarking),
 [страница индекса](https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index)).
@@ -101,7 +101,9 @@ AA Coding Index перевзвешивает их так (веса — `PERSONAL
 | Terminal-Bench-Science 0.1 | 15 | 0 | — | [Terminal-Bench-Science](https://artificialanalysis.ai/evaluations/terminal-bench-science) |
 | FrontierPhysics | 10 | 0 | — | [FrontierPhysics](https://artificialanalysis.ai/evaluations/frontierphysics) |
 
-Таблица — корзина 5.1. Корзина 5.0.2 отличается одним бенчмарком:
+Таблица — корзина 5.1.1 (состав и веса те же, что у 5.1; переход
+5.1 → 5.1.1 сменил только харнес Terminal-Bench/Terminal-Bench-Science
+и грейдинг FrontierPhysics). Корзина 5.0.2 отличается одним бенчмарком:
 CritPt v2 (Hard Subset) вместо FrontierPhysics, с тем же весом AA 10;
 веса Personal у обоих нулевые.
 
@@ -377,19 +379,24 @@ General 37.8. Исход: [страница модели на AA](https://artifi
 В `index.json` секция `external` хранит `weights_fingerprint`
 (автоматический отпечаток чисел формулы: веса Personal, пропорцию
 blended-цены, конверсию Arena и отображение бенчмарк→категория; отдельной «версии весов»
-для людей нет), `aa_index_version` (например `5.1`) и `fetched_at`
+для людей нет), `aa_index_version` (например `5.1.1`) и `fetched_at`
 снапшота. Снапшот одного забора всегда одной версии индекса AA.
 Публичное имя индекса — AA Coding Index; версия в его имени совпадает
-с версией базового индекса AA: AA Coding Index v5.1 построен по
-корзине и официальным весам Intelligence Index v5.1. Смена версии
+с версией базового индекса AA: AA Coding Index v5.1.1 построен по
+корзине и официальным весам Intelligence Index v5.1.1. Смена версии
 у AA требует пересмотра весов отдельным изменением, а не молча.
 Версия дополнительно закреплена константой
-`EXPECTED_AA_INDEX_VERSION` (`5.1`) и реестром корзин `BASKETS`
+`EXPECTED_AA_INDEX_VERSION` (`5.1.1`) и реестром корзин `BASKETS`
 в `tools/external_rating.py` (ключи подоценок и официальные веса
 по версиям; паттерны парсера — `PATTERNS_BY_VERSION` в
 `tools/sync_aa.py`; корзина только пополняется): любая другая версия
 от AA — sync останавливается с ошибкой (fail-closed), снапшот и история
-не меняются, workflow красный. Процедура принятия новой версии:
+не меняются, workflow красный. Единственное исключение — патч-версия
+той же минорной линии (например 5.1.2 при пине 5.1.1): sync сверяет
+таблицу методики AA (состав, веса строк и сплит Omniscience) с корзиной
+пина и при точном совпадении принимает версию автоматически, без новой
+корзины и без подъёма пина; любое расхождение — остановка до ревью.
+Процедура принятия новой минорной/мажорной версии:
 изучить изменения AA → добавить корзину версии (ключи, официальные
 веса, паттерны) и веса её бенчмарков в формулу → поднять
 `EXPECTED_AA_INDEX_VERSION` → обновить этот документ. После поднятия

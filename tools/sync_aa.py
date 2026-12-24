@@ -50,9 +50,11 @@ from external_rating import (  # noqa: E402
     SNAPSHOT_PATH,
     _blended_from_normalized,
     _number_or_none,
+    aa_version_is_current,
     append_history_if_changed,
     briefcase_norm_unclipped,
     file_sha256,
+    is_patch_variant_of,
     load_history_last_seen,
     load_snapshot,
     normalized_pricing,
@@ -133,7 +135,7 @@ PATTERNS_V5_1["automation_bench"] = (
 )
 PATTERNS_V5_1["gdp_pdf"] = r"GDP\.pdf v1\.1 \(([\d.]+)%(?:,[^)]*)?\)"
 PATTERNS_V5_1["frontier_physics"] = r"FrontierPhysics \(([\d.]+)%(?:,[^)]*)?\)"
-PATTERNS_BY_VERSION = {"5.0.2": PATTERNS, "5.1": PATTERNS_V5_1}
+PATTERNS_BY_VERSION = {"5.0.2": PATTERNS, "5.1": PATTERNS_V5_1, "5.1.1": PATTERNS_V5_1}
 
 
 def _assert_patterns_cover_baskets() -> None:
@@ -144,6 +146,103 @@ def _assert_patterns_cover_baskets() -> None:
 
 
 _assert_patterns_cover_baskets()
+
+
+def _patterns_for_version(version: str | None) -> dict | None:
+    """Паттерны корзины версии: точное совпадение, иначе ближайшая
+    зарегистрированная по отбрасыванию хвостовых компонентов
+    (патч-версии делят паттерны базовой корзины)."""
+    current = version
+    while current:
+        patterns = PATTERNS_BY_VERSION.get(current)
+        if patterns is not None:
+            return patterns
+        if "." not in current:
+            break
+        current = current.rsplit(".", 1)[0]
+    return None
+
+
+# Сверка патч-версии индекса с методикой AA: страница методики публикует
+# состав и веса таблицы. Патч-версия закреплённой корзины принимается
+# автоматически, только если эта таблица совпала с корзиной пина ровно
+# (подписи, веса и сплит Omniscience 10/5); любое расхождение — fail-closed
+# до ручного ревью, как и минорная версия.
+METHODOLOGY_URL = f"{AA_BASE_URL}/methodology/intelligence-benchmarking"
+_METHODOLOGY_LABELS = {
+    "aa_briefcase": "AA-Briefcase v1.1",
+    "automation_bench": "AutomationBench-AA v1.5",
+    "gdp_pdf": "GDP.pdf v1.1",
+    "frontier_code": "FrontierCode-AA 2.0",
+    "terminal_bench": "Terminal-Bench 4.1",
+    "terminal_bench_science": "Terminal-Bench-Science 0.1",
+    "frontier_physics": "FrontierPhysics",
+    "omniscience": "AA-Omniscience v1.1",
+    "hle_diamond": "HLE-Diamond",
+}
+_METHODOLOGY_SPLIT_RE = re.compile(
+    r"Accuracy \((\d+(?:\.\d+)?)%\) and 1 - Hallucination Rate \((\d+(?:\.\d+)?)%\)"
+)
+
+
+def parse_methodology_weights(text: str) -> dict[str, float] | None:
+    """Веса таблицы методики AA ({ключ корзины: доля}) или None, если
+    таблица не распознана полностью. Вес строки — последний процент перед
+    флагами Tool Usage/Private (✓/✗) в строке таблицы: заголовок следующей
+    категории после веса тоже несёт процент, и он весом не является.
+    Omniscience в таблице суммарна (15%), сплит — из её описания."""
+    start = text.find("Intelligence Index Weighting")
+    end = text.find("Additional Evaluations Beyond the Intelligence Index suite")
+    if start < 0 or end <= start:
+        return None
+    segment = text[start:end]
+    hits: list[tuple[int, str]] = []
+    for key, label in _METHODOLOGY_LABELS.items():
+        positions = [m.start() for m in re.finditer(re.escape(label), segment)]
+        if len(positions) != 1:
+            return None
+        hits.append((positions[0], key))
+    hits.sort()
+    weights: dict[str, float] = {}
+    for i, (pos, key) in enumerate(hits):
+        slice_end = hits[i + 1][0] if i + 1 < len(hits) else len(segment)
+        pcts = re.findall(r"(\d+(?:\.\d+)?)%\s*[✓✗]", segment[pos:slice_end])
+        if not pcts:
+            return None
+        weights[key] = float(pcts[-1]) / 100.0
+    split = _METHODOLOGY_SPLIT_RE.search(segment)
+    if split is None:
+        return None
+    weights["omniscience_accuracy"] = float(split.group(1)) / 100.0
+    weights["omniscience_non_hallucination"] = float(split.group(2)) / 100.0
+    total = weights.pop("omniscience")
+    parts = weights["omniscience_accuracy"] + weights["omniscience_non_hallucination"]
+    if abs(parts - total) > 1e-9:
+        return None
+    return weights
+
+
+def _fetch_methodology_weights(timeout: float) -> dict[str, float] | None:
+    """Веса с живой страницы методики AA; любая сетевая/форматная
+    проблема — None (вызывающий трактует как «не подтверждено»)."""
+    try:
+        text = strip_text(_fetch_text(METHODOLOGY_URL, timeout))
+    except Exception as exc:  # noqa: BLE001 - сверка fail-closed по None
+        print(f"WARNING: методика AA недоступна ({exc})", file=sys.stderr)
+        return None
+    return parse_methodology_weights(text)
+
+
+def _methodology_matches_pinned(weights: dict[str, float] | None) -> bool:
+    """Методика AA совпала с корзиной закреплённой версии ровно."""
+    basket = BASKETS.get(EXPECTED_AA_INDEX_VERSION)
+    if basket is None or weights is None:
+        return False
+    expected = basket["official_weights"]
+    return set(weights) == set(expected) and all(
+        abs(weights[k] - expected[k]) < 1e-9 for k in expected
+    )
+
 
 # Предохранитель deprecated-заморозки: больше этой доли известных моделей
 # за один запуск — сигнал сломанного формата страницы, sync останавливается.
@@ -460,7 +559,7 @@ def _apply_progress(entry: dict, slug: str, progress_map: dict) -> None:
         entry["progress_index_version"] = PROGRESS_INDEX_VERSION
 
 
-def _progress_only_entry(slug: str, pmap_entry: dict) -> dict:
+def _progress_only_entry(slug: str, pmap_entry: dict, version: str | None = None) -> dict:
     """Запись известной модели без полного вектора, но с Progress."""
     record = {
         "effort_used": None,
@@ -468,7 +567,7 @@ def _progress_only_entry(slug: str, pmap_entry: dict) -> dict:
         "evaluations": {},
         "progress_index": pmap_entry["progress_index"],
         "progress_index_version": PROGRESS_INDEX_VERSION,
-        "aa_index_version": EXPECTED_AA_INDEX_VERSION,
+        "aa_index_version": version or EXPECTED_AA_INDEX_VERSION,
     }
     if pmap_entry.get("pricing") is not None:
         record["pricing"] = pmap_entry["pricing"]
@@ -613,12 +712,16 @@ def parse_model_page(text: str, slug: str) -> dict:
     версии без корзины — ошибка с именем версии (гейт принятия версии).
     """
     version = _pick_aa_version(text)
-    if version is not None and version not in BASKETS:
+    patterns = (
+        _patterns_for_version(version)
+        if version is not None
+        else PATTERNS_BY_VERSION[EXPECTED_AA_INDEX_VERSION]
+    )
+    if patterns is None:
         raise ValueError(
             f"{slug}: нет корзины версии AA {version} — "
             f"sync остановлен до ревью новой версии"
         )
-    patterns = PATTERNS_BY_VERSION[version or EXPECTED_AA_INDEX_VERSION]
     markers = [
         (m.start(), (m.group(1) or m.group(2)).lower())
         for m in EFFORT_MARKER_RE.finditer(text)
@@ -716,9 +819,12 @@ def build_snapshot(entries: dict, fetched_at: str) -> dict:
             entry.get("aa_index_version"),
         ):
             problems.append(f"{slug}: {problem}")
-    if versions != {EXPECTED_AA_INDEX_VERSION}:
+    if len(versions) != 1 or not aa_version_is_current(
+        next(iter(versions), None), EXPECTED_AA_INDEX_VERSION
+    ):
         problems.append(
-            f"версия индекса AA: ожидалась {EXPECTED_AA_INDEX_VERSION}, "
+            f"версия индекса AA: ожидалась {EXPECTED_AA_INDEX_VERSION} "
+            f"(или её патч-вариант той же корзины, подтверждённый методикой AA), "
             f"получено {sorted(map(str, versions))} — остановитесь и "
             f"обновите EXPECTED_AA_INDEX_VERSION и карту официальных весов "
             f"после ревью изменений AA"
@@ -923,9 +1029,12 @@ def _resolve_gone(gone, prev_snapshot, history_path):
 
 def _entry_failure_verdict(entry: dict) -> str | None:
     """Классификация распарсенной страницы кандидата: None — полная
-    валидная запись текущей версии (можно добавлять); deprecated —
-    версия не пину; incomplete — версия пина, но набор невалиден."""
-    if entry.get("aa_index_version") != EXPECTED_AA_INDEX_VERSION:
+    валидная запись текущей версии (можно добавлять); deprecated — не
+    текущая версия (старая корзина или неподтверждённый патч);
+    incomplete — текущая версия, но набор невалиден."""
+    if not aa_version_is_current(
+        entry.get("aa_index_version"), EXPECTED_AA_INDEX_VERSION
+    ):
         return VERDICT_DEPRECATED
     if validate_evaluations(
         entry.get("evaluations", {}),
@@ -1069,8 +1178,8 @@ def _candidate_due(rec: dict, today_date: date) -> bool:
     verdict = str(rec.get("verdict") or "")
     if verdict == VERDICT_ERROR:
         return checked < today_date
-    if verdict == VERDICT_DEPRECATED and (
-        rec.get("aa_index_version") != EXPECTED_AA_INDEX_VERSION
+    if verdict == VERDICT_DEPRECATED and not aa_version_is_current(
+        rec.get("aa_index_version"), EXPECTED_AA_INDEX_VERSION
     ):
         return True
     interval = _recheck_interval_days(verdict, _attempts_of(rec))
@@ -1183,6 +1292,40 @@ def main(argv: list[str] | None = None) -> int:
         )
         return True
 
+    # Гейт патч-версии: версия той же минорной линии, но не пин, принимается
+    # один раз за запуск после сверки методики AA; неподтверждённая версия
+    # (и повторные встречи с ней) — False без повторных запросов методики.
+    alias_checked: set[str] = set()
+    alias_rejected: set[str] = set()
+
+    def _gate_alias_version(version: str | None) -> bool:
+        if (
+            version is None
+            or version == EXPECTED_AA_INDEX_VERSION
+            or version in alias_checked
+        ):
+            return True
+        if not is_patch_variant_of(version, EXPECTED_AA_INDEX_VERSION):
+            return True
+        if version in alias_rejected:
+            return False
+        if _methodology_matches_pinned(_fetch_methodology_weights(args.timeout)):
+            alias_checked.add(version)
+            print(
+                f"ok: патч-версия AA {version} принята автоматически — "
+                f"состав и веса методики AA совпали с корзиной "
+                f"{EXPECTED_AA_INDEX_VERSION}"
+            )
+            return True
+        alias_rejected.add(version)
+        print(
+            f"ERROR: патч-версия AA {version} методикой AA не подтверждена "
+            f"(состав или веса отличаются от корзины "
+            f"{EXPECTED_AA_INDEX_VERSION}) — sync остановлен до ревью",
+            file=sys.stderr,
+        )
+        return False
+
     for slug in slugs:
         try:
             page_html = _fetch_page_resilient(slug, args.timeout, stats)
@@ -1201,6 +1344,8 @@ def main(argv: list[str] | None = None) -> int:
             if _manifests:
                 first_manifests = _manifests
         page_text = strip_text(page_html)
+        if not _gate_alias_version(_pick_aa_version(page_text)):
+            return 1
         try:
             entry = parse_model_page(page_text, slug)
         except Exception as exc:  # noqa: BLE001 - парс-ошибка: deprecated/grandfather или fatal
@@ -1365,6 +1510,10 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             try:
                 page_text = strip_text(page_html)
+                if not _gate_alias_version(_pick_aa_version(page_text)):
+                    raise ValueError(
+                        f"{slug}: патч-версия индекса AA методикой не подтверждена"
+                    )
                 entry = parse_model_page(page_text, slug)
                 _warn_pricing(slug, entry, page_text)
             except Exception as exc:  # noqa: BLE001 - страница не распарсилась: пропуск
@@ -1449,7 +1598,9 @@ def main(argv: list[str] | None = None) -> int:
     payload["models"].update(frozen_entries)
     for slug in progress_only_slugs:
         if slug not in payload["models"] and slug in progress_map:
-            payload["models"][slug] = _progress_only_entry(slug, progress_map[slug])
+            payload["models"][slug] = _progress_only_entry(
+                slug, progress_map[slug], payload["aa_index_version"]
+            )
 
     # Целевой реестр считается независимо от снимка (D2): rename-only
     # изменение применяется, даже если оценки не изменились.

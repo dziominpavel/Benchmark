@@ -341,11 +341,13 @@ def check_output(out_root: Path, catalog_depth: int) -> list[str]:
     return errors
 
 
-# Внешние href — только навигация (не ресурсы): методология AA и страницы
-# провайдеров со страницы предложений.
+# Внешние href — только навигация (не ресурсы): методология AA, страницы
+# провайдеров со страницы предложений и релизы проекта на GitHub
+# (ссылка со страницы /changelog).
 _EXTERNAL_LINK_HOSTS = (
     "artificialanalysis.ai",
     "arena.ai",
+    "github.com",
     "vercel.com",
     "openrouter.ai",
     "cursor.com",

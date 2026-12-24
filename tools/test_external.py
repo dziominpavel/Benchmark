@@ -319,8 +319,8 @@ def test_build_external_section():
 
 def test_parse_model_page_and_snapshot_validation():
     text = (
-        "Artificial Analysis Intelligence Index v5.1 includes 9 evaluations. "
-        "Artificial Analysis Intelligence Index v5.1 includes: "
+        "Artificial Analysis Intelligence Index v5.1.1 includes 9 evaluations. "
+        "Artificial Analysis Intelligence Index v5.1.1 includes: "
         "Claude Fable 5.2 scores 65 (max), 62 (xhigh). "
         "Artificial Analysis has evaluated Claude Fable 5.2 (Max, Default Fallback) "
         "on the following benchmarks. "
@@ -332,25 +332,25 @@ def test_parse_model_page_and_snapshot_validation():
     )
     entry = parse_model_page(text, "claude-fable-5-2")
     assert entry["aa_index"] == 65 and entry["effort_used"] == "max"
-    assert entry["aa_index_version"] == "5.1", entry
+    assert entry["aa_index_version"] == "5.1.1", entry
     assert entry["evaluations"]["aa_briefcase"] == 1779
     assert entry["evaluations"]["frontier_physics"] == 32.9
     assert entry["evaluations"]["gdp_pdf"] == 43.6
 
     # Историческое упоминание прежней версии в чейнджлоге корзину не выбирает:
-    # доминирует v5.1, даже если v5.0.2 упомянута один раз.
+    # доминирует v5.1.1, даже если v5.1 упомянута один раз.
     changelog = (
-        " Intelligence Index v5.0.2 → v5.1: FrontierPhysics replaces "
-        "CritPt v2 (Hard Subset) at 10% in the Science category. "
-        "Artificial Analysis Intelligence Index v5.1 includes 9 evaluations."
+        " Intelligence Index v5.1 → v5.1.1: Terminal-Bench 4.1 and "
+        "Terminal-Bench-Science 0.1 move to mini-swe-agent 3.1.0. "
+        "Artificial Analysis Intelligence Index v5.1.1 includes 9 evaluations."
     )
     entry_changelog = parse_model_page(text + changelog, "claude-fable-5-2")
-    assert entry_changelog["aa_index_version"] == "5.1", entry_changelog
+    assert entry_changelog["aa_index_version"] == "5.1.1", entry_changelog
     assert entry_changelog["evaluations"]["frontier_physics"] == 32.9
 
     # Прежняя корзина 5.0.2 по-прежнему разбирается своим форматом.
     legacy_text = (
-        text.replace("v5.1", "v5.0.2")
+        text.replace("v5.1.1", "v5.0.2")
         .replace("AutomationBench-AA v1.5 (76.4%)", "AutomationBench-AA (76.4%)")
         .replace("GDP.pdf v1.1 (43.6%)", "GDP.pdf (24.2%)")
         .replace("FrontierPhysics (32.9%)", "CritPt v2 (Hard Subset) (76.5%)")
@@ -389,7 +389,7 @@ def test_parse_model_page_and_snapshot_validation():
 
 
 def test_version_pin_and_unknown_version():
-    assert V == "5.1"
+    assert V == "5.1.1"
     assert V in OFFICIAL_WEIGHTS_BY_AA_VERSION, "pin обязан быть ключом карты весов"
     entry = {"effort_used": "max", "aa_index": 65, "aa_index_version": "6.0.0",
              "evaluations": dict(FABLE_EVALS)}
@@ -410,6 +410,13 @@ def test_version_pin_and_unknown_version():
     assert er.BASKETS["5.1"]["official_weights"]["frontier_physics"] == 0.10
     assert "frontier_physics" in er.BASKETS["5.1"]["keys"]
     assert "critpt_hard" in er.BASKETS["5.0.2"]["keys"]
+    # Корзина 5.1.1 принята рядом с 5.1: состав и веса совпадают точно
+    # (сверено с методикой AA 2026-12-24), residual одинаков.
+    assert er.BASKETS["5.1.1"]["keys"] == er.BASKETS["5.1"]["keys"]
+    assert er.BASKETS["5.1.1"]["official_weights"] == er.BASKETS["5.1"]["official_weights"]
+    assert briefcase_norm(65, FABLE_EVALS, "5.1.1") == briefcase_norm(
+        65, FABLE_EVALS, "5.1"
+    )
     legacy = dict(FABLE_EVALS)
     legacy["critpt_hard"] = legacy.pop("frontier_physics")
     assert validate_evaluations(legacy, 65, "5.0.2") == []
@@ -419,6 +426,112 @@ def test_version_pin_and_unknown_version():
     print("version_pin/unknown_version: OK")
 
 
+def test_patch_version_adoption():
+    """Патч-версия той же корзины: методики совпали — принята автоматически,
+    разошлись — fail-closed без снапшота. Минорная версия не принимается."""
+    import contextlib
+    import io
+    import json
+    import tempfile
+
+    import external_rating as er
+    import sync_aa
+
+    # Хелперы версий: патч той же линии — current, минор/мажор/старые — нет.
+    assert er.is_patch_variant_of("5.1.2", V) is True
+    assert er.is_patch_variant_of("5.2.1", V) is False
+    assert er.is_patch_variant_of("5.1", V) is False
+    assert er.aa_version_is_current("5.1.2") is True
+    assert er.aa_version_is_current("5.2.0") is False
+    assert er.aa_version_is_current(None) is False
+    # Патч-резолв корзины и паттернов — ближайшая зарегистрированная.
+    assert er.basket_keys("5.1.2") == er.BASKETS[V]["keys"]
+    assert set(sync_aa._patterns_for_version("5.1.2")) == set(
+        sync_aa.PATTERNS_BY_VERSION[V]
+    )
+    assert sync_aa._patterns_for_version("5.2") is None
+    # Прежняя корзина 5.1 по-прежнему разбирается своим форматом.
+    entry51 = sync_aa.parse_model_page(
+        _page_for_score(65).replace(f"v{V}", "v5.1"), "m-old"
+    )
+    assert entry51["aa_index_version"] == "5.1", entry51
+
+    # Парсер таблицы методики: веса строк — процент перед флагами ✓/✗,
+    # заголовок следующей категории (25%) весом не является.
+    methodology = (
+        "Category Evaluation Questions Repeats Response Type Scoring "
+        "Intelligence Index Weighting Tool Usage Private "
+        "Knowledge Work (25%) AA-Briefcase v1.1 91 tasks Agentic completion 15% ✓ ✓ "
+        "AutomationBench-AA v1.5 100 tasks Objective completion 5% ✓ ✓ "
+        "GDP.pdf v1.1 100 tasks All-pass 5% ✓ ✗ "
+        "Coding (25%) FrontierCode-AA 2.0 132 Code changes zero 15% ✓ ✓ "
+        "Terminal-Bench 4.1 66 Terminal tasks pass@1 10% ✓ ✗ "
+        "Science (25%) Terminal-Bench-Science 0.1 70 Science tasks pass@1 15% ✓ ✗ "
+        "FrontierPhysics 54 Results files pass 10% ✓ ✓ "
+        "General (25%) AA-Omniscience v1.1 3,000 Open Answer "
+        "Accuracy (10%) and 1 - Hallucination Rate (5%) as separate components 15% ✗ ✓ "
+        "HLE-Diamond 1,000 Open Answer pass@1 10% ✗ ✗ "
+        "Additional Evaluations Beyond the Intelligence Index suite "
+        "GDPval-AA v2.1 220 Legal tasks 20% ✓ ✓"
+    )
+    parsed = sync_aa.parse_methodology_weights(methodology)
+    assert parsed == dict(OFFICIAL_WEIGHTS_BY_AA_VERSION[V]), parsed
+    assert sync_aa._methodology_matches_pinned(parsed) is True
+    mismatched = methodology.replace("All-pass 5%", "All-pass 7%")
+    assert sync_aa._methodology_matches_pinned(
+        sync_aa.parse_methodology_weights(mismatched)
+    ) is False
+    assert sync_aa.parse_methodology_weights("нет таблицы") is None
+
+    # Sync целиком: страница патч-версии 5.1.2.
+    page_patch = _page_for_score(65).replace(f"v{V}", "v5.1.2")
+    pinned_weights = dict(OFFICIAL_WEIGHTS_BY_AA_VERSION[V])
+
+    def run_patch_sync(weights):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            models_path = tmp_path / "models.yaml"
+            models_path.write_text(
+                "models:\n  - id: slug-x\n    name: Model X\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            snap_path = tmp_path / "aa_snapshot.json"
+            out, err = io.StringIO(), io.StringIO()
+            orig_fetch = sync_aa.fetch_page
+            orig_meth = sync_aa._fetch_methodology_weights
+            sync_aa.fetch_page = lambda slug, timeout=30.0: page_patch
+            sync_aa._fetch_methodology_weights = lambda timeout=30.0: weights
+            try:
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = sync_aa.main([
+                        "--models", str(models_path),
+                        "--no-discover",
+                        "--snapshot", str(snap_path),
+                        "--history", str(tmp_path / "aa_history.jsonl"),
+                        "--candidates", str(tmp_path / "aa_candidates.json"),
+                    ])
+            finally:
+                sync_aa.fetch_page = orig_fetch
+                sync_aa._fetch_methodology_weights = orig_meth
+            payload = (
+                json.loads(snap_path.read_text(encoding="utf-8"))
+                if snap_path.exists() else None
+            )
+            return code, out.getvalue(), err.getvalue(), payload
+
+    code, out, err, payload = run_patch_sync(dict(pinned_weights))
+    assert code == 0, (out, err)
+    assert "принята автоматически" in out, out
+    assert payload is not None and payload["aa_index_version"] == "5.1.2", payload
+
+    bad_weights = dict(pinned_weights, gdp_pdf=0.99)
+    code, out, err, payload = run_patch_sync(bad_weights)
+    assert code == 1, (out, err)
+    assert "не подтверждена" in err, err
+    assert payload is None, payload
+    print("patch_version_adoption: OK")
+
+
 def test_clipping_warning_sync():
     import contextlib
     import io
@@ -426,7 +539,7 @@ def test_clipping_warning_sync():
     import sync_aa
 
     page = (
-        "Artificial Analysis Intelligence Index v5.1 includes 9 evaluations. "
+        "Artificial Analysis Intelligence Index v5.1.1 includes 9 evaluations. "
         "Model X scores 100 (max). Artificial Analysis has evaluated Model X "
         "(Max, Default Fallback) on the following benchmarks. "
         "AA-Briefcase v1.1 (1500) AutomationBench-AA v1.5 (0%) GDP.pdf v1.1 (0%) "
@@ -464,7 +577,7 @@ def test_clipping_warning_sync():
 
 
 def _page_for_score(score: int) -> str:
-    # Страница текущей корзины пина V (формат 5.1): GDP.pdf v1.1, FrontierPhysics.
+    # Страница текущей корзины пина V (формат 5.1.1): GDP.pdf v1.1, FrontierPhysics.
     e = FABLE_EVALS
     return (
         f"Artificial Analysis Intelligence Index v{V} includes 9 evaluations. "
@@ -1647,7 +1760,7 @@ def test_sync_discovery_lifecycle():
 
     page65 = _page_for_score(65)
     legacy_page = (
-        page65.replace("v5.1", "v5.0.2")
+        page65.replace(f"v{V}", "v5.0.2")
         .replace("AutomationBench-AA v1.5", "AutomationBench-AA")
         .replace("GDP.pdf v1.1", "GDP.pdf")
         .replace("FrontierPhysics (", "CritPt v2 (Hard Subset) (")
@@ -2140,6 +2253,7 @@ if __name__ == "__main__":
     test_build_external_section()
     test_parse_model_page_and_snapshot_validation()
     test_version_pin_and_unknown_version()
+    test_patch_version_adoption()
     test_clipping_warning_sync()
     test_effort_segments()
     test_sync_review_fixes()

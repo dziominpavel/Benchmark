@@ -1699,7 +1699,7 @@ CHANGELOG_TEMPLATE = """{% extends "shell.html" %}
 {% block content %}
 <div class="method-page">
   <h1>Изменения версий</h1>
-  <p class="method-lead">Текущая версия — {{ app_version() }}. Ниже — что менялось в каждой версии, начиная с последней: этой и предыдущих. Показаны только изменения, видимые пользователю.</p>
+  <p class="method-lead">Текущая версия — {{ app_version() }}. Ниже — что менялось в каждой версии, начиная с последней: этой и предыдущих. Показаны только изменения, видимые пользователю. Тот же список опубликован релизами на <a href="https://github.com/dziominpavel/Benchmark/releases" target="_blank" rel="noopener">GitHub</a>.</p>
   {% for rel in releases %}
   <section class="card changelog-release" id="{{ rel.anchor }}">
     <h2>{{ rel.heading }}{% if rel.date_label %} <span class="hint">{{ rel.date_label }}</span>{% endif %}{% if rel.is_current %} <span class="hint">(текущая версия)</span>{% endif %}</h2>
