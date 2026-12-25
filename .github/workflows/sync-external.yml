@@ -223,18 +223,23 @@ jobs:
       # первый упавший прогон дня шлёт и сохраняет marker, остальные
       # упавшие прогоны дня видят restored marker и молчат; на следующий
       # день префикс другой — алерт повторяется, пока синк мёртв.
-      # Все три шага continue-on-error: алерт не должен маскировать
+      # Все шаги алерта continue-on-error: алерт не должен маскировать
       # исходное падение (job и так красный) и не должен делать
       # зелёный прогон красным. Без секретов — warning и пропуск.
+      - name: Дата для ключа marker'а алерта
+        if: failure()
+        continue-on-error: true
+        id: alert-date
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Восстановить marker Telegram-алерта за сегодня
         if: failure()
         continue-on-error: true
         uses: actions/cache/restore@v4
         with:
           path: .sync-alert-state
-          key: sync-fail-alert-${{ format(time(), 'yyyy-MM-dd') }}-${{ github.run_id }}
+          key: sync-fail-alert-${{ steps.alert-date.outputs.date }}-${{ github.run_id }}
           restore-keys: |
-            sync-fail-alert-${{ format(time(), 'yyyy-MM-dd') }}-
+            sync-fail-alert-${{ steps.alert-date.outputs.date }}-
       - name: Telegram-алерт о падении sync-external
         if: failure()
         continue-on-error: true
@@ -275,4 +280,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .sync-alert-state
-          key: sync-fail-alert-${{ format(time(), 'yyyy-MM-dd') }}-${{ github.run_id }}
+          key: sync-fail-alert-${{ steps.alert-date.outputs.date }}-${{ github.run_id }}
