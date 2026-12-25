@@ -1,15 +1,19 @@
-// Клиентские фильтры страницы «Предложения» в статическом слепке
-// и локальный список скрытых моделей этой страницы.
-// В живой консоли фильтры серверные (GET-параметры) — здесь скрипт выходит.
+// Клиентский слой фильтров страницы «Предложения» (/offers) в живой консоли
+// и статическом слепке; локальный список скрытых моделей этой страницы.
+//
+// Серверная GET-фильтрация остаётся каноничной (работает без JS, ссылки
+// шарятся). Скрипт применяет q, provider[], offers, fee и сортировку
+// мгновенно поверх уже отрендеренных строк текущего режима и синхронизирует
+// URL через replaceState. Смена режима в живой консоли, где в DOM только
+// строки одного пула, уходит на сервер GET; в слепке (полный каталог в DOM)
+// режим переключается локально.
 //
 // Скрытые модели хранятся под отдельным ключом хранилища, а не в общем
 // списке главной доски (BenchmarkPrefs): там список чистится от id, которых
 // нет в рейтинге главной, а ключи групп предложений — нормализованные имена
-// каталогов шлюзов, не slug реестра. Сброс пересборкой слепка не грозит:
-// значение живёт в браузере посетителя, как и настройки главной.
+// каталогов шлюзов, не slug реестра.
 (function () {
   "use strict";
-  if (!document.body.hasAttribute("data-mirror-root")) return;
   var root = document.getElementById("offers-root");
   var form = document.getElementById("offers-form");
   var tbody = root ? root.querySelector("#offers-table tbody") : null;
@@ -17,20 +21,28 @@
 
   var rows = Array.prototype.slice.call(root.querySelectorAll(".offer-row"));
   var count = document.getElementById("offers-count");
+  var activeBox = document.getElementById("offers-active");
   var hiddenLine = document.getElementById("offers-hidden-line");
   var hiddenCountEl = document.getElementById("offers-hidden-count");
   var showHiddenInput = document.getElementById("offers-show-hidden");
+  var qInput = form.querySelector('[name="q"]');
   var feeInput = form.querySelector('[name="fee"]');
+  var offersInput = form.querySelector('[name="offers"]');
+  var sortInput = form.querySelector('[name="sort"]');
+  var dirInput = form.querySelector('[name="dir"]');
   var SORT_DEFAULTS = { my: "personal", free: "paid", all: "price" };
   var SORT_DIR_DEFAULTS = { personal: "desc", price: "asc", name: "asc", discount: "desc", paid: "desc" };
   var SORT_LEGACY = { personal: ["personal", "desc"], price: ["price", "asc"],
     "price-desc": ["price", "desc"], discount: ["discount", "desc"],
     paid: ["paid", "desc"], name: ["name", "asc"] };
+  var facets = {};
+  try { facets = JSON.parse(form.dataset.offersFacets || "{}"); } catch (err) { facets = {}; }
   var sortKey = null;
   var sortDir = "desc";
-  // Начальная сортировка слепка: из ?sort=&dir= адреса, иначе дефолт
-  // начального режима (как на живой консоли). Сортировка по клику на
-  // заголовке колонки, как на доске.
+  var debounceTimer = null;
+
+  // Начальная сортировка: из ?sort=&dir= адреса, иначе из скрытых полей
+  // формы (отданных сервером), иначе дефолт начального режима.
   (function initSort() {
     var startMode = "my";
     try {
@@ -40,19 +52,22 @@
     sortKey = SORT_DEFAULTS[startMode] || "personal";
     sortDir = SORT_DIR_DEFAULTS[sortKey] || "desc";
     try {
+      // В слепке скрытые поля отражают сортировку полного каталога, а не
+      // начального режима «Мои модели»: без явного ?sort= берём дефолт режима.
+      var isMirror = document.body.hasAttribute("data-mirror-root");
       var params = new URLSearchParams(window.location.search);
-      var raw = params.get("sort") || "";
+      var raw = params.get("sort") || (isMirror ? "" : (sortInput ? sortInput.value : ""));
       if (SORT_LEGACY[raw]) {
         sortKey = SORT_LEGACY[raw][0];
         sortDir = SORT_LEGACY[raw][1];
       }
-      var rawDir = params.get("dir") || "";
+      var rawDir = params.get("dir") || (isMirror ? "" : (dirInput ? dirInput.value : ""));
       if (rawDir === "asc" || rawDir === "desc") sortDir = rawDir;
     } catch (err) { /* остаёмся на дефолте */ }
   })();
-  // Дефолт слепка — режим «Мои модели» (как в живой консоли); экспорт отдаёт
-  // все строки режима «Все каталоги», поэтому начальный режим выставляет JS.
-  // Явный ?mode=free|all в адресе слепка уважается.
+
+  // Режим по умолчанию — «Мои модели»; явный ?mode=free|all уважается
+  // (в живой консоли радио уже выставлено сервером).
   (function initMode() {
     var wanted = "my";
     try {
@@ -242,15 +257,151 @@
     });
   }
 
+  function getProviders() {
+    return Array.prototype.slice
+      .call(form.querySelectorAll('[name="provider"]:checked'))
+      .map(function (input) { return input.value; });
+  }
+
+  function setProviders(values) {
+    var wanted = new Set(values);
+    form.querySelectorAll('[name="provider"]').forEach(function (input) {
+      input.checked = wanted.has(input.value);
+    });
+  }
+
+  function providerLabel(key) {
+    var input = form.querySelector('[name="provider"][value="' + key + '"]');
+    var label = input ? input.closest(".offers-chip") : null;
+    var text = label ? label.querySelector(".offers-chip-label") : null;
+    return text ? text.textContent : key;
+  }
+
+  // Счётчики режимов и шлюзов приходят с сервера для всех трёх пулов:
+  // в живой консоли строки двух других режимов не отрендерены.
+  function syncCounts(mode) {
+    var pool = facets[mode];
+    if (!pool) {
+      pool = { total: 0, providers: {} };
+      rows.forEach(function (row) {
+        if (!inPool(row, mode)) return;
+        pool.total += 1;
+        row.dataset.providers.split(" ").forEach(function (key) {
+          if (key) pool.providers[key] = (pool.providers[key] || 0) + 1;
+        });
+      });
+    }
+    form.querySelectorAll("[data-mode-count]").forEach(function (el) {
+      var v = facets[el.dataset.modeCount];
+      if (v) el.textContent = String(v.total);
+    });
+    form.querySelectorAll("[data-provider-count]").forEach(function (el) {
+      el.textContent = String(pool.providers[el.dataset.providerCount] || 0);
+    });
+  }
+
+  // Параметры адреса из текущего состояния формы; omitKey снимает один
+  // фильтр, "__reset__" оставляет только режим и сортировку.
+  function stateParams(omitKey, omitValue) {
+    if (omitKey === "__reset__") {
+      return [["mode", modeOf()], ["sort", sortKey], ["dir", sortDir]];
+    }
+    var pairs = [["mode", modeOf()], ["sort", sortKey], ["dir", sortDir]];
+    var qRaw = qInput ? qInput.value : "";
+    if (qRaw.trim() && omitKey !== "q") pairs.push(["q", qRaw]);
+    getProviders().forEach(function (key) {
+      if (!(omitKey === "provider" && key === omitValue)) pairs.push(["provider", key]);
+    });
+    if (offersInput && offersInput.checked && omitKey !== "offers") pairs.push(["offers", "1"]);
+    if (feeInput && feeInput.checked && omitKey !== "fee") pairs.push(["fee", "1"]);
+    return pairs;
+  }
+
+  function urlFor(pairs) {
+    return window.location.pathname + "?" + new URLSearchParams(pairs).toString() +
+      window.location.hash;
+  }
+
+  function syncUrl() {
+    try {
+      window.history.replaceState(null, "", urlFor(stateParams()));
+    } catch (err) { /* file:// без истории — фильтры продолжают работать */ }
+  }
+
+  function chipSpecs() {
+    var specs = [];
+    var qRaw = qInput ? qInput.value : "";
+    if (qRaw.trim()) specs.push({ key: "q", value: "", label: "Поиск: «" + qRaw + "»" });
+    getProviders().forEach(function (key) {
+      specs.push({ key: "provider", value: key, label: providerLabel(key) });
+    });
+    if (offersInput && offersInput.checked) {
+      specs.push({ key: "offers", value: "", label: "Только предложения" });
+    }
+    if (feeInput && feeInput.checked) {
+      specs.push({ key: "fee", value: "", label: "Цена с комиссией" });
+    }
+    return specs;
+  }
+
+  function renderActiveChips() {
+    if (!activeBox) return;
+    activeBox.textContent = "";
+    var label = document.createElement("span");
+    label.className = "offers-refine-label";
+    label.textContent = "Выбрано";
+    activeBox.appendChild(label);
+    var specs = chipSpecs();
+    specs.forEach(function (spec) {
+      var link = document.createElement("a");
+      link.className = "offers-active-chip";
+      link.href = urlFor(stateParams(spec.key, spec.value));
+      link.setAttribute("data-offers-remove", spec.key);
+      if (spec.value) link.setAttribute("data-offers-value", spec.value);
+      var text = document.createElement("span");
+      text.className = "offers-active-chip-text";
+      text.textContent = spec.label;
+      var cross = document.createElement("span");
+      cross.className = "offers-chip-x";
+      cross.setAttribute("aria-hidden", "true");
+      cross.textContent = "\u00d7";
+      link.appendChild(text);
+      link.appendChild(cross);
+      activeBox.appendChild(link);
+    });
+    var reset = document.createElement("a");
+    reset.className = "offers-reset";
+    reset.href = urlFor(stateParams("__reset__", ""));
+    reset.setAttribute("data-offers-reset", "");
+    reset.textContent = "Сбросить фильтры";
+    activeBox.appendChild(reset);
+    activeBox.hidden = specs.length === 0;
+  }
+
+  function scheduleApply() {
+    if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(function () {
+      debounceTimer = null;
+      apply();
+    }, 150);
+  }
+
   function apply() {
     var mode = modeOf();
+    // В живой консоли режимы, кроме отрендеренного, требуют новых строк:
+    // отдаём управление серверной GET-форме.
+    if (mode !== form.dataset.offersMode && form.dataset.offersFull !== "1") {
+      form.submit();
+      return;
+    }
     var feeOn = feeInput ? feeInput.checked : false;
-    var q = (form.querySelector('[name="q"]').value || "").trim().toLowerCase();
-    var provider = form.querySelector('[name="provider"]').value;
-    var offersOnly = form.querySelector('[name="offers"]').checked;
+    var q = (qInput ? qInput.value : "").trim().toLowerCase();
+    var providers = getProviders();
+    var offersOnly = offersInput ? offersInput.checked : false;
     var hiddenSet = loadHidden();
     var showHidden = showHiddenInput ? showHiddenInput.checked : false;
 
+    syncCounts(mode);
     rows.forEach(function (row) { syncFeeCells(row, feeOn); });
     syncFavoriteRows();
 
@@ -267,7 +418,10 @@
       if (inPoolNow) poolTotal += 1;
       var ok = inPoolNow;
       if (q && row.dataset.name.indexOf(q) === -1) ok = false;
-      if (provider && row.dataset.providers.split(" ").indexOf(provider) === -1) ok = false;
+      if (providers.length) {
+        var rowProviders = row.dataset.providers.split(" ");
+        if (!providers.some(function (p) { return rowProviders.indexOf(p) !== -1; })) ok = false;
+      }
       if (offersOnly && row.dataset.offer !== "1") ok = false;
       if (!showHidden && hiddenSet.has(row.dataset.groupKey)) ok = false;
       row.hidden = !ok;
@@ -277,18 +431,24 @@
     if (hiddenLine) hiddenLine.hidden = hiddenSet.size === 0;
     if (hiddenCountEl) hiddenCountEl.textContent = String(hiddenSet.size);
     syncHideButtons();
+    renderActiveChips();
+    syncUrl();
   }
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     apply();
   });
-  form.addEventListener("input", apply);
   form.addEventListener("change", apply);
+  form.addEventListener("input", function (event) {
+    if (event.target && event.target.name === "q") scheduleApply();
+    else apply();
+  });
+  if (qInput) qInput.addEventListener("search", apply);
 
   root.addEventListener("click", function (event) {
     var sortLink = event.target.closest("th[data-sort-col] a.sort-link");
-    if (sortLink) {
+    if (sortLink && form.dataset.offersFull === "1") {
       event.preventDefault();
       var col = sortLink.closest("th").dataset.sortCol;
       if (col === sortKey) sortDir = sortDir === "asc" ? "desc" : "asc";
@@ -299,13 +459,36 @@
       apply();
       return;
     }
+    var activeChip = event.target.closest("[data-offers-remove]");
+    if (activeChip) {
+      event.preventDefault();
+      var key = activeChip.dataset.offersRemove;
+      var value = activeChip.dataset.offersValue || "";
+      if (key === "q" && qInput) qInput.value = "";
+      else if (key === "provider") {
+        var input = form.querySelector('[name="provider"][value="' + value + '"]');
+        if (input) input.checked = false;
+      } else if (key === "offers" && offersInput) offersInput.checked = false;
+      else if (key === "fee" && feeInput) feeInput.checked = false;
+      apply();
+      return;
+    }
+    if (event.target.closest("[data-offers-reset]")) {
+      event.preventDefault();
+      if (qInput) qInput.value = "";
+      setProviders([]);
+      if (offersInput) offersInput.checked = false;
+      if (feeInput) feeInput.checked = false;
+      apply();
+      return;
+    }
     var btn = event.target.closest("[data-hide-offer]");
     if (!btn) return;
     event.preventDefault();
-    var key = btn.dataset.hideOffer;
+    var hideKey = btn.dataset.hideOffer;
     var hiddenSet = loadHidden();
-    if (hiddenSet.has(key)) hiddenSet.delete(key);
-    else hiddenSet.add(key);
+    if (hiddenSet.has(hideKey)) hiddenSet.delete(hideKey);
+    else hiddenSet.add(hideKey);
     saveHidden();
     apply();
   });

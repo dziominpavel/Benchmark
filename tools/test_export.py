@@ -1233,9 +1233,11 @@ def test_new_model_badge():
     print("new model badge: OK")
 
 
-def _mirror_offer_keys(page_html, mode, sort_key, sort_dir, fee_on=False):
-    """Симуляция offers.js на экспортированных строках: пул режима +
-    сортировка по data-атрибутам (парный контракт с сервером, D5)."""
+def _mirror_offer_keys(page_html, mode, sort_key, sort_dir, fee_on=False,
+                       providers=()):
+    """Симуляция offers.js на экспортированных строках: пул режима,
+    объединение выбранных шлюзов и сортировка по data-атрибутам
+    (парный контракт с сервером, D5)."""
     rows = []
     for attrs in re.findall(r'<tr class="offer-row"([^>]*)>', page_html):
         rows.append(dict(re.findall(r'(data-[\w-]+)="([^"]*)"', attrs)))
@@ -1256,6 +1258,9 @@ def _mirror_offer_keys(page_html, mode, sort_key, sort_dir, fee_on=False):
         return float(v) if v != "" else None
 
     pool = [d for d in rows if in_pool(d)]
+    if providers:
+        pool = [d for d in pool
+                if any(p in d.get("data-providers", "").split(" ") for p in providers)]
 
     def title(d):
         return d.get("data-title", "")
@@ -1306,27 +1311,41 @@ def test_offers_modes_mirror():
                 encoding="utf-8")
             for marker in ("modeOf", "compareRows", "syncFeeCells",
                            "SORT_DEFAULTS", "inPool", "syncFavoriteRows",
-                           "syncSortHeaders"):
+                           "syncSortHeaders", "getProviders", "syncCounts",
+                           "renderActiveChips", "syncUrl"):
                 assert marker in offers_js, f"offers.js: нет маркера {marker}"
+            # Док фильтров и режимные счётчики есть и в слепке.
+            assert 'data-offers-facets="' in page
+            assert 'data-mode-count="all">4<' in page
+            assert 'data-provider-count="openrouter">4<' in page
+            assert "<select name=\"provider\"" not in page
 
             states = [
-                ("my", "personal", "desc", False),
-                ("my", "price", "asc", False),
-                ("my", "personal", "desc", True),
-                ("free", "paid", "desc", False),
-                ("all", "price", "asc", False),
-                ("all", "price", "desc", False),
-                ("all", "discount", "desc", False),
-                ("all", "name", "asc", False),
-                ("all", "name", "desc", False),
+                ("my", "personal", "desc", False, ()),
+                ("my", "price", "asc", False, ()),
+                ("my", "personal", "desc", True, ()),
+                ("free", "paid", "desc", False, ()),
+                ("all", "price", "asc", False, ()),
+                ("all", "price", "desc", False, ()),
+                ("all", "discount", "desc", False, ()),
+                ("all", "name", "asc", False, ()),
+                ("all", "name", "desc", False, ()),
+                # Мультивыбор шлюзов: объединение, один шлюз, разных режимов.
+                ("my", "personal", "desc", False, ("vercel",)),
+                ("my", "personal", "desc", False, ("openrouter", "vercel")),
+                ("free", "paid", "desc", False, ("vercel",)),
+                ("all", "price", "asc", False, ("openrouter", "vercel")),
+                ("all", "price", "asc", True, ("openrouter", "vercel")),
             ]
-            for mode, sort_key, sort_dir, fee_on in states:
+            for mode, sort_key, sort_dir, fee_on, providers in states:
                 params = (f"mode={mode}&sort={sort_key}&dir={sort_dir}"
-                          + ("&fee=1" if fee_on else ""))
+                          + ("&fee=1" if fee_on else "")
+                          + "".join(f"&provider={p}" for p in providers))
                 server_html = client.get(f"/offers?{params}").get_data(
                     as_text=True)
                 server_keys = re.findall(r'data-group-key="([^"]+)"', server_html)
-                mirror_keys = _mirror_offer_keys(page, mode, sort_key, sort_dir, fee_on)
+                mirror_keys = _mirror_offer_keys(
+                    page, mode, sort_key, sort_dir, fee_on, providers)
                 assert mirror_keys == server_keys, (
                     f"состояние {params}: зеркало {mirror_keys} != сервер {server_keys}")
     print("offers modes mirror: OK")

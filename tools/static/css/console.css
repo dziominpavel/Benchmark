@@ -1664,8 +1664,272 @@ tr.is-reference td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   .method-page .about-table td:nth-child(4)::before { content: "Категория: "; color: var(--muted); }
 }
 
-/* страница предложений (`/offers`) */
-.offers-controls { margin: 12px 0; }
+/* страница предложений (`/offers`) — док фильтров (offers-filter-redesign) */
+.offers-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 12px 0 16px;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.offers-dock-main,
+.offers-dock-refine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.offers-dock-refine {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+/* нативные input остаются источником значения и ловят фокус/клавиатуру */
+.offers-modes input,
+.offers-chip input,
+.offers-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.offers-modes {
+  display: inline-flex;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  background: var(--surface-2);
+  border-radius: var(--r-pill);
+  flex: none;
+}
+
+.offers-mode-seg {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.offers-mode-seg:hover { color: var(--text); }
+.offers-mode-seg:has(input:checked) {
+  background: var(--accent-strong);
+  color: var(--on-accent);
+}
+.offers-mode-seg:has(input:focus-visible),
+.offers-chip:has(input:focus-visible),
+.offers-switch:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.offers-seg-count,
+.offers-chip-count {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  opacity: .75;
+}
+
+.offers-search { flex: 1 1 160px; min-width: 140px; max-width: 360px; }
+.offers-search input[type="search"] {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.offers-count {
+  margin: 0 0 0 auto;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.offers-refine-label {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.offers-gateways {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.offers-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.offers-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.offers-chip:hover { color: var(--text); border-color: var(--border-strong); }
+.offers-chip:has(input:checked) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.offers-switches { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.offers-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 11px 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.offers-switch-track {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  transition: background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.offers-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.offers-switch:has(input:checked) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.offers-switch:has(input:checked) .offers-switch-track {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+.offers-switch:has(input:checked) .offers-switch-thumb {
+  transform: translateX(14px);
+  background: var(--on-accent);
+}
+
+/* кнопка «Применить» нужна только без JS: с прогрессивным улучшением
+   фильтры применяются сразу, поэтому скрываем её до включения скрипта */
+.offers-apply { display: none; align-self: flex-start; }
+
+.offers-active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+.offers-active[hidden] { display: none; }
+
+.offers-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--text);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.offers-active-chip:hover { border-color: var(--accent); }
+.offers-active-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.offers-chip-x { font-size: var(--fs-md); line-height: 1; color: var(--muted); }
+.offers-reset {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.offers-reset:hover { color: var(--text); }
+.offers-note { margin: 0 0 var(--sp-3); }
+
+@media (max-width: 639px) {
+  .offers-controls { padding: var(--sp-3); }
+  .offers-dock-main, .offers-dock-refine { gap: var(--sp-2); }
+  .offers-modes { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .offers-mode-seg { min-width: 0; flex-direction: column; gap: 0; padding: 6px 4px; white-space: normal; text-align: center; line-height: 1.2; font-size: var(--fs-xs); }
+  .offers-search { flex: 1 1 100%; max-width: none; }
+  .offers-count { margin-left: 0; }
+  .offers-gateways { flex: 1 1 100%; flex-wrap: wrap; }
+  .offers-chip-row { flex-wrap: nowrap; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .offers-chip-row::-webkit-scrollbar { display: none; }
+  .offers-switches { flex: 1 1 100%; }
+  .offers-reset { margin-left: 0; }
+}
+
 .offer-badge { display: inline-block; padding: 1px 7px; margin: 0 4px 2px 0; border: 1px solid var(--border); border-radius: 10px; font-size: 12px; white-space: nowrap; }
 .offer-badge-free { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .offer-badge-new { font-weight: 700; }

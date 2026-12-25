@@ -2024,6 +2024,65 @@ def test_offers_modes():
         print("offers modes: OK")
 
 
+def test_offers_filter_dock():
+    """Док фильтров `/offers` (change offers-filter-redesign): сегменты со
+    счётчиками пулов, режимные счётчики шлюзов, мультивыбор provider
+    (объединение), активные чипы, сброс с сохранением сортировки."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+
+        root = client.get("/offers").get_data(as_text=True)
+        assert "<select name=\"provider\"" not in root, "селект шлюза заменён чипами"
+        for mode, total in (("my", 2), ("free", 1), ("all", 4)):
+            assert f'data-mode-count="{mode}">{total}<' in root, mode
+        assert 'data-provider-count="openrouter">2<' in root
+        assert 'data-provider-count="vercel">1<' in root
+        assert 'data-offers-full="0"' in root
+        assert 'data-offers-mode="my"' in root
+        facets = json.loads(re.search(
+            r'data-offers-facets="([^"]+)"', root).group(1).replace("&#34;", '"'))
+        assert facets["all"]["total"] == 4 and facets["all"]["providers"]["openrouter"] == 4, facets
+        assert facets["all"]["providers"]["vercel"] == 1, facets
+        assert 'name="sort" value="personal"' in root
+
+        free_html = client.get("/offers?mode=free").get_data(as_text=True)
+        assert 'data-provider-count="openrouter">1<' in free_html
+        assert 'data-provider-count="vercel">0<' in free_html
+
+        # Легаси одной ссылкиprovider и новый повторяющийся параметр.
+        single = client.get("/offers?mode=all&provider=vercel").get_data(as_text=True)
+        assert _offer_keys(single) == ["alpha"], _offer_keys(single)
+        assert 'value="vercel" checked' in single
+
+        multi = client.get(
+            "/offers?mode=all&provider=openrouter&provider=vercel").get_data(as_text=True)
+        assert _offer_keys(multi) == ["freebie", "cheap", "alpha", "beta"], _offer_keys(multi)
+        assert 'value="openrouter" checked' in multi and 'value="vercel" checked' in multi
+        # Ссылка сортировки сохраняет оба выбранных шлюза.
+        assert "provider=openrouter&amp;provider=vercel" in multi
+        # Активный чип снимает только один шлюз, сброс держит режим и сортировку.
+        assert 'data-offers-remove="provider" data-offers-value="vercel"' in multi
+        assert 'data-offers-remove="provider" data-offers-value="openrouter"' in multi
+        reset = re.search(r'href="([^"]+)" data-offers-reset', multi).group(1)
+        assert "mode=all" in reset and "sort=price" in reset, reset
+        assert "provider=" not in reset and "q=" not in reset, reset
+
+        q_multi = client.get(
+            "/offers?mode=my&q=alpha&offers=1&fee=1").get_data(as_text=True)
+        assert 'data-offers-remove="q"' in q_multi
+        assert 'data-offers-remove="offers"' in q_multi
+        assert 'data-offers-remove="fee"' in q_multi
+        assert "Поиск: «alpha»" in q_multi
+        assert 'hidden' not in re.search(
+            r'<div class="offers-active"[^>]*>', q_multi).group(0)
+
+        bogus_provider = client.get(
+            "/offers?mode=all&provider=unknown").get_data(as_text=True)
+        assert _offer_keys(bogus_provider) == ["freebie", "cheap", "alpha", "beta"]
+        print("offers filter dock: OK")
+
+
 def test_routers_page():
     """Страница «Шлюзы» (change offers-board-modes-gateways): секции по
     классам биллинга, метрики подключённых из снапшота, комиссия,
@@ -2121,6 +2180,7 @@ if __name__ == "__main__":
     test_board_pagination()
     test_mobile_rating_card_grid()
     test_offers_modes()
+    test_offers_filter_dock()
     test_routers_page()
     test_providers_hub()
     print("\nALL DATA CACHE TESTS PASSED")

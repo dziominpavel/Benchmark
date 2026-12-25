@@ -1707,25 +1707,37 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
   <p class="section-tabs"><a href="/offers" class="is-active" aria-current="page">Цены</a><a href="/routers">Список провайдеров</a></p>
   <p class="method-lead">Модели главной доски с лучшими маршрутами у шлюзов-агрегаторов, бесплатные доступы и полный каталог цен — на текущий момент. Цены обновляются ежедневно по каталогам провайдеров; строка показывает лучший доступ, остальные шлюзы раскрываются в строке.</p>
   {% if fetched_label %}<p class="hint">Данные на {{ fetched_label }} · обновляются ежедневно</p>{% endif %}
-  <form class="controls offers-controls" method="get" action="/offers" id="offers-form">
-    <label class="filter-label">Поиск <input type="search" name="q" value="{{ q }}" placeholder="имя модели"></label>
-    <label><input type="radio" name="mode" value="my"{{ ' checked' if mode == 'my' }}> Мои модели</label>
-    <label><input type="radio" name="mode" value="free"{{ ' checked' if mode == 'free' }}> Бесплатные</label>
-    <label><input type="radio" name="mode" value="all"{{ ' checked' if mode == 'all' }}> Все каталоги</label>
-    <label class="filter-label">Шлюз
-      <select name="provider">
-        <option value="">Все</option>
-        {% for p in providers %}<option value="{{ p.key }}"{{ ' selected' if provider == p.key }}>{{ p.label }}</option>{% endfor %}
-      </select>
-    </label>
-    <label><input type="checkbox" name="offers" value="1"{{ ' checked' if offers_only }}> Только предложения</label>
-    <label><input type="checkbox" name="fee" value="1"{{ ' checked' if fee_on }}> Цена с комиссией</label>
+  <form class="controls offers-controls" method="get" action="/offers" id="offers-form" data-offers-mode="{{ mode }}" data-offers-full="{{ '1' if mode == 'all' else '0' }}" data-offers-facets="{{ facets_json }}">
+    <div class="offers-dock-main">
+      <div class="offers-modes" role="radiogroup" aria-label="Режим каталога">
+        {% for m in modes %}<label class="offers-mode-seg"><input type="radio" name="mode" value="{{ m.key }}"{{ ' checked' if mode == m.key }}><span>{{ m.label }}</span><span class="offers-seg-count" data-mode-count="{{ m.key }}">{{ facets[m.key].total }}</span></label>{% endfor %}
+      </div>
+      <label class="offers-search"><span class="visually-hidden">Поиск по имени модели</span><input type="search" name="q" value="{{ q }}" placeholder="Поиск модели" autocomplete="off"></label>
+      <p class="offers-count" id="offers-count" aria-live="polite">Показано {{ shown }} из {{ total }}</p>
+    </div>
+    <div class="offers-dock-refine">
+      <div class="offers-gateways" role="group" aria-labelledby="offers-gateways-label">
+        <span class="offers-refine-label" id="offers-gateways-label">Шлюзы</span>
+        <div class="offers-chip-row">
+          {% for p in providers %}<label class="offers-chip"><input type="checkbox" name="provider" value="{{ p.key }}"{{ ' checked' if p.key in provider_list }}><span class="offers-chip-label">{{ p.label }}</span><span class="offers-chip-count" data-provider-count="{{ p.key }}">{{ facets[mode].providers[p.key] }}</span></label>{% endfor %}
+        </div>
+      </div>
+      <div class="offers-switches">
+        <label class="offers-switch"><input type="checkbox" name="offers" value="1"{{ ' checked' if offers_only }}><span class="offers-switch-track" aria-hidden="true"><span class="offers-switch-thumb"></span></span><span>Только предложения</span></label>
+        <label class="offers-switch"><input type="checkbox" name="fee" value="1"{{ ' checked' if fee_on }}><span class="offers-switch-track" aria-hidden="true"><span class="offers-switch-thumb"></span></span><span>Цена с комиссией</span></label>
+      </div>
+    </div>
     <input type="hidden" name="sort" value="{{ sort }}">
     <input type="hidden" name="dir" value="{{ sort_dir }}">
-    <button class="btn btn-sm" type="submit">Применить</button>
+    <noscript><style>.offers-apply { display: inline-flex; }</style></noscript>
+    <button class="btn btn-sm offers-apply" type="submit">Применить</button>
+    <div class="offers-active" id="offers-active" data-offers-active{{ ' hidden' if not active_filters }}>
+      <span class="offers-refine-label">Выбрано</span>
+      {% for f in active_filters %}<a class="offers-active-chip" href="{{ f.url }}" data-offers-remove="{{ f.key }}"{% if f.value %} data-offers-value="{{ f.value }}"{% endif %}><span class="offers-active-chip-text">{{ f.label }}</span><span class="offers-chip-x" aria-hidden="true">×</span></a>{% endfor %}
+      <a class="offers-reset" href="{{ reset_url }}" data-offers-reset>Сбросить фильтры</a>
+    </div>
   </form>
-  <p class="hint" id="offers-count">Показано {{ shown }} из {{ total }}</p>
-  {% if mode == 'my' and has_data %}<p class="hint">Моделей доски без доступного маршрута: {{ board_without }} из {{ board_total }}</p>{% endif %}
+  {% if mode == 'my' and has_data %}<p class="hint offers-note">Моделей доски без доступного маршрута: {{ board_without }} из {{ board_total }}</p>{% endif %}
   {% if read_only() %}<p class="hint" id="offers-hidden-line" hidden>Скрыто моделей: <span id="offers-hidden-count">0</span> · <label><input type="checkbox" id="offers-show-hidden"> Показать скрытые</label></p>{% endif %}
   {% if rows %}
   <div class="table-wrap">
@@ -2513,10 +2525,13 @@ def _offers_sort_state(args, mode: str) -> dict:
         raw_dir = args.get("dir", "")
         if raw_dir in ("asc", "desc"):
             direction = raw_dir
-    base = {
-        k: v for k, v in args.items()
-        if k not in ("sort", "dir") and v
-    }
+    # Повторяющийся provider должен сохраняться целиком: args.items()
+    # оставил бы только последнее значение.
+    base = {}
+    for param, values in args.lists():
+        if param in ("sort", "dir") or not any(values):
+            continue
+        base[param] = values if len(values) > 1 else values[0]
 
     def sort_url(col: str) -> str:
         if col == key:
@@ -2552,27 +2567,95 @@ def offers_page():
         # Легаси: старая ссылка с free=1 ведёт в бесплатный режим.
         mode = "free" if request.args.get("free") == "1" else "my"
     q = request.args.get("q", "").strip().lower()
-    provider = request.args.get("provider", "")
+    provider_list = []
+    for raw in request.args.getlist("provider"):
+        if raw in provider_offers.PROVIDER_LABELS and raw not in provider_list:
+            provider_list.append(raw)
     free_only = request.args.get("free") == "1"
     offers_only = request.args.get("offers") == "1"
     sort_ctx = _offers_sort_state(request.args, mode)
     sort, sort_dir = sort_ctx["sort"], sort_ctx["sort_dir"]
 
-    rows = rows_all
-    if mode == "my":
-        rows = [r for r in rows
-                if r.get("board_slug") and r.get("board_personal") is not None]
-    elif mode == "free":
-        rows = [r for r in rows if r["is_free"]]
+    # Счётчики для всех трёх режимов и всех шлюзов считаются из одного
+    # уже загруженного пула групп: они нужны сегментам и чипам dok-а,
+    # включая режимы, чьи строки не отрендерены на этой странице.
+    mode_pools = {
+        "my": [r for r in rows_all
+               if r.get("board_slug") and r.get("board_personal") is not None],
+        "free": [r for r in rows_all if r["is_free"]],
+        "all": rows_all,
+    }
+    facets = {
+        key: {
+            "total": len(pool),
+            "providers": {
+                pkey: sum(1 for r in pool if pkey in r["providers"])
+                for pkey in provider_offers.PROVIDERS
+            },
+        }
+        for key, pool in mode_pools.items()
+    }
+    rows = mode_pools[mode]
     pool_total = len(rows)
-    if provider:
-        rows = [r for r in rows if provider in r["providers"]]
+    if provider_list:
+        rows = [r for r in rows
+                if any(p in r["providers"] for p in provider_list)]
     if free_only:
         rows = [r for r in rows if r["is_free"]]
     if offers_only:
         rows = [r for r in rows if r["is_offer"]]
     if q:
         rows = [r for r in rows if q in _offer_search_text(r)]
+
+    # URL применённых фильтров и полного сброса: режим и сортировка
+    # сохраняются, снимается только один выбранный фильтр.
+    current_params = {"mode": [mode], "sort": [sort], "dir": [sort_dir]}
+    if q:
+        current_params["q"] = [request.args.get("q", "")]
+    if provider_list:
+        current_params["provider"] = list(provider_list)
+    if offers_only:
+        current_params["offers"] = ["1"]
+    if fee_on:
+        current_params["fee"] = ["1"]
+
+    def offers_url(params: dict) -> str:
+        pairs = [(key, value)
+                 for key, values in params.items() for value in values]
+        return url_for("offers_page") + ("?" + urlencode(pairs) if pairs else "")
+
+    active_filters = []
+    if q:
+        active_filters.append({
+            "key": "q", "value": "",
+            "label": "Поиск: «" + request.args.get("q", "") + "»",
+            "url": offers_url({k: v for k, v in current_params.items() if k != "q"}),
+        })
+    for pkey in provider_list:
+        active_filters.append({
+            "key": "provider", "value": pkey,
+            "label": provider_offers.PROVIDER_LABELS[pkey],
+            "url": offers_url({
+                k: ([x for x in v if x != pkey] if k == "provider" else v)
+                for k, v in current_params.items()
+            }),
+        })
+    if offers_only:
+        active_filters.append({
+            "key": "offers", "value": "",
+            "label": "Только предложения",
+            "url": offers_url({k: v for k, v in current_params.items() if k != "offers"}),
+        })
+    if fee_on:
+        active_filters.append({
+            "key": "fee", "value": "",
+            "label": "Цена с комиссией",
+            "url": offers_url({k: v for k, v in current_params.items() if k != "fee"}),
+        })
+    reset_url = offers_url({
+        k: v for k, v in current_params.items()
+        if k in ("mode", "sort", "dir")
+    })
 
     def _price(r):
         if fee_on:
@@ -2617,11 +2700,17 @@ def offers_page():
         has_data=bool(snapshot and snapshot.get("providers")),
         fetched_label=_snapshot_date_label((snapshot or {}).get("fetched_at")),
         q=request.args.get("q", ""),
-        provider=provider,
+        provider_list=provider_list,
         free_only=free_only,
         offers_only=offers_only,
         mode=mode,
         fee_on=fee_on,
+        modes=[{"key": key, "label": label} for key, label in (
+            ("my", "Мои модели"), ("free", "Бесплатные"), ("all", "Все каталоги"))],
+        facets=facets,
+        facets_json=json.dumps(facets, sort_keys=True),
+        active_filters=active_filters,
+        reset_url=reset_url,
         sort=sort,
         sort_dir=sort_dir,
         sort_url=sort_ctx["sort_url"],

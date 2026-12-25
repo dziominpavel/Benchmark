@@ -311,6 +311,12 @@ def test_perf_budgets() -> None:
         _, dt = _timed(lambda: client.get("/offers"))
         _check("предложения «Мои модели», повторный запрос", dt, BUDGET_TYPICAL)
 
+        # Мультивыбор шлюзов и счётчики всех пулов не выводят /offers из бюджета.
+        resp, dt = _timed(
+            lambda: client.get("/offers?mode=all&provider=openrouter&provider=vercel"))
+        assert resp.status_code == 200, f"GET /offers (2 provider) → {resp.status_code}"
+        _check("предложения с двумя шлюзами", dt, BUDGET_PAGE)
+
         resp, dt = _timed(lambda: client.get("/routers"))
         assert resp.status_code == 200, f"GET /routers → {resp.status_code}"
         _check("страница шлюзов", dt, BUDGET_TYPICAL)
