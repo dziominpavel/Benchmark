@@ -25,6 +25,8 @@
   var hiddenLine = document.getElementById("offers-hidden-line");
   var hiddenCountEl = document.getElementById("offers-hidden-count");
   var showHiddenInput = document.getElementById("offers-show-hidden");
+  var tableWrap = document.getElementById("offers-table-wrap");
+  var emptyState = root.querySelector("[data-offers-empty]");
   var qInput = form.querySelector('[name="q"]');
   var feeInput = form.querySelector('[name="fee"]');
   var offersInput = form.querySelector('[name="offers"]');
@@ -428,6 +430,8 @@
       if (ok) shown += 1;
     });
     if (count) count.textContent = "Показано " + shown + " из " + poolTotal;
+    if (tableWrap) tableWrap.hidden = shown === 0;
+    if (emptyState) emptyState.hidden = shown !== 0;
     if (hiddenLine) hiddenLine.hidden = hiddenSet.size === 0;
     if (hiddenCountEl) hiddenCountEl.textContent = String(hiddenSet.size);
     syncHideButtons();

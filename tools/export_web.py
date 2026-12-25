@@ -279,9 +279,10 @@ def build_models_island(index_data: dict, island_id: str) -> str:
 
 def build_meta_island(index_data: dict, island_id: str) -> str:
     """JSON-остров метаданных снимка для зеркального экспорта (U4 ревью):
-    fetched_at и версии — структурированно, не регэкспом из текста."""
-    external = index_data.get("external") or {}
-    payload = external_rating.section_meta(external)
+    fetched_at/checked_at и версии — структурированно, не регэкспом из текста.
+    Даты берутся из свежего снимка (server._fresh_snapshot_meta): неизменённый
+    sync индекс не пересобирает, и checked_at в секции индекса отстаёт."""
+    payload = server._fresh_snapshot_meta(index_data)
     payload["sort_defaults"] = dict(server.RATING_SORT_DEFAULTS)
     payload["ext_keys"] = dict(
         zip(external_rating.EXTERNAL_SORT_KEYS, ("p", "c", "k", "g", "pr", "tp"), strict=True)

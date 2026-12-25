@@ -531,6 +531,34 @@ def _external_section(index_data: dict, ids: list[str], snapshot=None) -> dict:
     )
 
 
+def _fresh_snapshot_meta(index_data: dict) -> dict:
+    """Метаданные снимка для шаблонов — из СВЕЖЕГО снимка (stat-кэш по
+    mtime), а не из секции индекса: неизменённый sync обновляет только
+    checked_at и индекс не пересобирает (checked_at вне external_digest),
+    поэтому в секции индекса дата проверки может отставать. Числа
+    продолжают браться из секции — они из дайджеста и не меняются."""
+    section = _external_section(
+        index_data, list((index_data.get("models") or {}).keys())
+    )
+    meta = section_meta(section)
+    try:
+        snap = _load_snapshot_cached()
+    except Exception:  # noqa: BLE001 - метаданные не должны ломать доску
+        return meta
+    if snap:
+        fresh = section_meta({
+            "fetched_at": snap.get("fetched_at"),
+            "checked_at": snap.get("checked_at"),
+            "arena_fetched_at": meta.get("arena_fetched_at"),
+            "aa_index_version": snap.get("aa_index_version") or meta.get("aa_index_version"),
+        })
+        # Только если это тот же снимок по данным (дайджест совпадает с
+        # секцией косвенно: fetched_at/версия те же) — берём свежий checked_at.
+        if fresh.get("fetched_at") == meta.get("fetched_at"):
+            return fresh
+    return meta
+
+
 def rating_selection(index_data: dict, query: str) -> dict:
     """Пул рейтинга — общий конвейер страницы и экспорта.
 
@@ -611,7 +639,7 @@ def rating_selection(index_data: dict, query: str) -> dict:
     return {
         "models_pool": pool,
         "models_visible": models_visible,
-        "external_meta": section_meta(ext_section),
+        "external_meta": _fresh_snapshot_meta(index_data),
         "medals": medals,
     }
 
@@ -770,19 +798,25 @@ def _snapshot_age_seconds(fetched_at: str | None, now: datetime | None = None) -
     return (current - fetched).total_seconds()
 
 
-def _snapshot_is_stale(fetched_at: str | None, now: datetime | None = None) -> bool:
-    """Снимок не обновлялся дольше недельного цикла sync: AA, по-видимому,
-    остановил приём (смена версии индекса или формата страниц) — на доске
-    нужен явный сигнал администратору, а не молчаливая дата."""
-    age = _snapshot_age_seconds(fetched_at, now=now)
+def _check_is_stale(checked_at: str | None, now: datetime | None = None) -> bool:
+    """Последней проверки AA не было дольше окна: синхронизация мёртва
+    (смена версии индекса/формата, падение workflow) — на доске нужен
+    явный сигнал администратору, а не молчаливая дата. Считается от
+    checked_at (последний успешный sync, даже без изменений данных),
+    НЕ от fetched_at: AA может днями не публиковать новые цифры при
+    живой синхронизации."""
+    age = _snapshot_age_seconds(checked_at, now=now)
     return age is None or age > SNAPSHOT_STALE_DAYS * 86400
 
 
+# Совместимость: старое имя живёт как алиас (вызывается из тестов/шаблонов).
+_snapshot_is_stale = _check_is_stale
+
+
 def _snapshot_aging_label(fetched_at: str | None, now: datetime | None = None) -> str:
-    """Янтарная приписка возраста снимка: пусто до 4 дней и когда уже
-    действует красная плашка (>8 дней)."""
+    """Янтарная приписка возраста ДАННЫХ (от fetched_at): пусто до 4 дней."""
     age = _snapshot_age_seconds(fetched_at, now=now)
-    if age is None or age > SNAPSHOT_STALE_DAYS * 86400:
+    if age is None:
         return ""
     days = int(age // 86400)
     if days < SNAPSHOT_AGING_DAYS:
@@ -1360,9 +1394,9 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
   {% if finish %}
   <div class="finish-headrow">
     <h1>Рейтинг моделей</h1>
-    {% if snapshot_date_label %}<span class="finish-date">Снимок AA · <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% if snapshot_aging_label %} <span class="snapshot-aging">{{ snapshot_aging_label }}</span>{% endif %}{% if aa_index_version %} · {{ index_name }} v{{ aa_index_version }}{% endif %}</span>{% endif %}
+    {% if snapshot_date_label %}<span class="finish-date">Данные AA · <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% if snapshot_dates_differ %} · проверка <time datetime="{{ external_meta.checked_at[:10] }}">{{ snapshot_check_label }}</time>{% endif %}{% if snapshot_aging_label %} <span class="snapshot-aging">{{ snapshot_aging_label }}</span>{% endif %}{% if aa_index_version %} · {{ index_name }} v{{ aa_index_version }}{% endif %}</span>{% endif %}
   </div>
-  {% if snapshot_stale %}<div class="alert alert-error" role="alert">Данные не обновлялись с <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time> — синхронизация AA, по-видимому, остановлена. Требуется ручное вмешательство.</div>{% endif %}
+  {% if snapshot_stale %}<div class="alert alert-error" role="alert">Синхронизация AA не проверяла данные с <time datetime="{{ external_meta.checked_at[:10] }}">{{ snapshot_check_label }}</time> — Требуется ручное вмешательство.</div>{% endif %}
   <section class="finish-hero" aria-label="Лидер рейтинга">
     <div class="finish-hero-top">
       <div class="finish-hero-id">
@@ -1419,7 +1453,7 @@ INDEX_TEMPLATE = """{% extends "shell.html" %}
 
   <div class="controls">
     <div class="stats stats-summary"{% if not read_only() %} data-live-count{% endif %}>
-      Моделей: <span{% if not read_only() %} data-live-count-value{% endif %}>{{ filtered_count }}</span><span data-stats-tail> · Обновлено: {{ updated }}</span>
+      Моделей: <span{% if not read_only() %} data-live-count-value{% endif %}>{{ filtered_count }}</span>
     </div>
     {% if not read_only() %}
     <span class="visually-hidden" data-live-status role="status" aria-live="polite"></span>
@@ -1664,7 +1698,7 @@ METHODOLOGY_TEMPLATE = """{% extends "shell.html" %}
   Сейчас таких моделей {{ rated_count }}. Остальные подтянутся автоматически,
   когда AA добавит недостающие оценки.</p>
 
-  <p class="hint">Снимок AA{% if snapshot_date_label %} от <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% endif %} · {{ index_name }} v{{ aa_index_version }}</p>
+  <p class="hint">Данные AA{% if snapshot_date_label %} от <time datetime="{{ external_meta.fetched_at[:10] }}">{{ snapshot_date_label }}</time>{% endif %}{% if snapshot_dates_differ %} · последняя проверка <time datetime="{{ external_meta.checked_at[:10] }}">{{ snapshot_check_label }}</time>{% endif %} · {{ index_name }} v{{ aa_index_version }}</p>
 </div>
 {% endblock %}
 """
@@ -1738,12 +1772,12 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
     </div>
   </form>
   {% if mode == 'my' and has_data %}<p class="hint offers-note">Моделей доски без доступного маршрута: {{ board_without }} из {{ board_total }}</p>{% endif %}
-  {% if read_only() %}<p class="hint" id="offers-hidden-line" hidden>Скрыто моделей: <span id="offers-hidden-count">0</span> · <label><input type="checkbox" id="offers-show-hidden"> Показать скрытые</label></p>{% endif %}
+  <p class="hint" id="offers-hidden-line" hidden>Скрыто моделей: <span id="offers-hidden-count">0</span> · <label><input type="checkbox" id="offers-show-hidden"> Показать скрытые</label></p>
   {% if rows %}
-  <div class="table-wrap">
+  <div class="table-wrap" id="offers-table-wrap"{% if not shown %} hidden{% endif %}>
   <table class="about-table offers-table" id="offers-table">
     <thead><tr>
-      <th scope="col" data-sort-col="name"{% if sort == 'name' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link" href="{{ sort_url('name') }}" title="Сортировать по имени">Модель{% if sort == 'name' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+      <th scope="col" data-sort-col="name"{% if sort == 'name' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link" href="{{ sort_url('name') }}" title="Сортировать по имени">Модель{% if sort == 'name' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a> <span class="offer-ext offer-ext-legend" title="↗ — у модели есть страница на шлюзе с лучшей ценой" aria-hidden="true">↗</span></th>
       <th scope="col" data-sort-col="personal" class="num-col"{% if sort == 'personal' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link" href="{{ sort_url('personal') }}" title="Сортировать по итоговому баллу">Итоговый балл{% if sort == 'personal' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
       <th scope="col">Лучший доступ</th>
       <th scope="col" data-sort-col="price" class="num-col"{% if sort == 'price' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link" href="{{ sort_url('price') }}" title="Сортировать по blended-цене">Blended $/1M{% if sort == 'price' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
@@ -1752,9 +1786,9 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
     </tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr class="offer-row" data-group-key="{{ r.key }}" data-name="{{ r.search_text }}" data-title="{{ r.title_lower }}" data-free="{{ '1' if r.is_free else '0' }}" data-offer="{{ '1' if r.is_offer else '0' }}" data-providers="{{ r.provider_keys }}" data-price="{{ r.best_blended }}" data-price-fee="{{ r.effective_blended }}" data-best="{{ r.best_provider }}" data-best-fee="{{ r.effective_provider }}" data-best-label="{{ r.catalog_best_label }}" data-best-label-fee="{{ r.effective_best_label }}" data-price-label="{{ r.catalog_price_label }}" data-price-label-fee="{{ r.effective_price_label }}" data-breakdown="{{ r.catalog_breakdown }}" data-breakdown-fee="{{ r.effective_breakdown }}" data-discount="{{ r.discount_pct_raw }}" data-board="{{ r.board_slug or '' }}" data-personal="{{ r.board_personal if r.board_personal is not none else '' }}" data-rank="{{ r.board_rank if r.board_rank is not none else '' }}" data-paid="{{ r.paid_blended if r.paid_blended is not none else '' }}" data-board-price="{{ r.board_price if r.board_price is not none else '' }}">
-        <td>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}{% if read_only() %}<button type="button" class="row-action-btn hide-model-btn offer-hide-btn" data-hide-offer="{{ r.key }}" aria-label="Скрыть модель {{ r.name }}" data-tip="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>{% endif %}{% if r.other_providers %}
-          <details class="offer-more"><summary>ещё {{ r.other_providers|length }} шлюз.</summary><ul>{% if r.effective_provider != r.best_provider %}<li class="offer-catalog-best-li" data-provider="{{ r.best_provider }}" hidden>{{ r.catalog_best_label }} — {{ r.catalog_price_label }} <span class="hint">(каталоговая цена)</span></li>{% endif %}{% for p in r.other_providers %}<li data-provider="{{ p.key }}">{{ p.label }} — {{ p.blended_label }} <span class="hint">({{ p.id }})</span></li>{% endfor %}</ul></details>{% endif %}
+      <tr class="offer-row"{% if not r.matches %} hidden{% endif %} data-group-key="{{ r.key }}" data-name="{{ r.search_text }}" data-title="{{ r.title_lower }}" data-free="{{ '1' if r.is_free else '0' }}" data-offer="{{ '1' if r.is_offer else '0' }}" data-providers="{{ r.provider_keys }}" data-price="{{ r.best_blended }}" data-price-fee="{{ r.effective_blended }}" data-best="{{ r.best_provider }}" data-best-fee="{{ r.effective_provider }}" data-best-label="{{ r.catalog_best_label }}" data-best-label-fee="{{ r.effective_best_label }}" data-price-label="{{ r.catalog_price_label }}" data-price-label-fee="{{ r.effective_price_label }}" data-breakdown="{{ r.catalog_breakdown }}" data-breakdown-fee="{{ r.effective_breakdown }}" data-discount="{{ r.discount_pct_raw }}" data-board="{{ r.board_slug or '' }}" data-personal="{{ r.board_personal if r.board_personal is not none else '' }}" data-rank="{{ r.board_rank if r.board_rank is not none else '' }}" data-paid="{{ r.paid_blended if r.paid_blended is not none else '' }}" data-board-price="{{ r.board_price if r.board_price is not none else '' }}">
+        <td>{% if r.url %}<a class="offer-model-link" href="{{ r.url }}" target="_blank" rel="noopener" title="Страница модели на {{ r.url_provider }}">{{ r.name }}<span class="offer-ext" aria-hidden="true">↗</span></a>{% else %}<span class="offer-model-name">{{ r.name }}</span>{% endif %}<button type="button" class="row-action-btn hide-model-btn offer-hide-btn" data-hide-offer="{{ r.key }}" aria-label="Скрыть модель {{ r.name }}" data-tip="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>{% if r.other_providers %}
+          <details class="offer-more"><summary>{{ r.other_providers_label }}</summary><ul>{% if r.effective_provider != r.best_provider %}<li class="offer-catalog-best-li" data-provider="{{ r.best_provider }}" hidden>{{ r.catalog_best_label }} — {{ r.catalog_price_label }} <span class="hint">(каталоговая цена)</span></li>{% endif %}{% for p in r.other_providers %}<li data-provider="{{ p.key }}">{% if p.url %}<a class="offer-more-link" href="{{ p.url }}" target="_blank" rel="noopener" title="Страница модели на {{ p.label }}">{{ p.label }} — {{ p.blended_label }} <span class="hint">({{ p.id }})</span><span class="offer-ext" aria-hidden="true">↗</span></a>{% else %}{{ p.label }} — {{ p.blended_label }} <span class="hint">({{ p.id }})</span>{% endif %}</li>{% endfor %}</ul></details>{% endif %}
         </td>
         <td class="offer-score-cell">{% if r.board_personal is not none %}<span class="offer-score">{{ r.score_label }}</span>{% if r.rank_label %} <span class="offer-rank" title="Место на главной доске">{{ r.rank_label }}</span>{% endif %}{% else %}<span class="hint">—</span>{% endif %}</td>
         <td class="offer-best">{{ r.best_label_display }}</td>
@@ -1766,8 +1800,9 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
     </tbody>
   </table>
   </div>
-  {% elif has_data %}
-  <p class="empty-state">Ничего не нашлось по выбранным фильтрам.</p>
+  {% endif %}
+  {% if has_data %}
+  <p class="empty-state" data-offers-empty{% if shown %} hidden{% endif %}>Ничего не нашлось по выбранным фильтрам.</p>
   {% else %}
   <p class="empty-state">Данные предложений ещё не синхронизированы. Загляните позже — каталоги шлюзов обновляются ежедневно.</p>
   {% endif %}
@@ -2041,7 +2076,7 @@ def model_page(model_id: str):
     all_ids = list(models.keys())
     full_section = _external_section(index_data, all_ids, _snapshot)
     detail["external"] = full_section["models"].get(model_id)
-    external_meta = section_meta(full_section)
+    external_meta = _fresh_snapshot_meta(index_data)
     external_evals = snapshot_entry_for(model_id, _snapshot).get(
         "evaluations", {}
     )
@@ -2238,14 +2273,19 @@ def leaderboard():
         models_pool=models_pool,
         filtered_count=len(models_visible),
         medals=medals,
-        updated=index_data.get("updated", ""),
         error=request.args.get("error", ""),
         success=request.args.get("success", ""),
         search_query=query,
         about_block=ABOUT_BLOCK,
         finish=finish,
         snapshot_date_label=_snapshot_date_label(external_meta.get("fetched_at")),
-        snapshot_stale=_snapshot_is_stale(external_meta.get("fetched_at")),
+        snapshot_check_label=_snapshot_date_label(external_meta.get("checked_at")),
+        snapshot_dates_differ=bool(
+            _snapshot_date_label(external_meta.get("checked_at"))
+            and _snapshot_date_label(external_meta.get("checked_at"))
+            != _snapshot_date_label(external_meta.get("fetched_at"))
+        ),
+        snapshot_stale=_check_is_stale(external_meta.get("checked_at")),
         snapshot_aging_label=_snapshot_aging_label(external_meta.get("fetched_at")),
         aa_index_version=(
             external_meta.get("aa_index_version") or EXPECTED_AA_INDEX_VERSION
@@ -2270,7 +2310,7 @@ def methodology_page():
     full_section = _external_section(
         index_data, list(index_data.get("models", {}).keys())
     )
-    external_meta = section_meta(full_section)
+    external_meta = _fresh_snapshot_meta(index_data)
     benchmarks = []
     for key, (label, desc, url, cat) in BENCHMARK_META.items():
         weight = PERSONAL_WEIGHTS[key]
@@ -2298,6 +2338,12 @@ def methodology_page():
         categories=categories,
         external_meta=external_meta,
         snapshot_date_label=_snapshot_date_label(external_meta.get("fetched_at")),
+        snapshot_check_label=_snapshot_date_label(external_meta.get("checked_at")),
+        snapshot_dates_differ=bool(
+            _snapshot_date_label(external_meta.get("checked_at"))
+            and _snapshot_date_label(external_meta.get("checked_at"))
+            != _snapshot_date_label(external_meta.get("fetched_at"))
+        ),
         rated_count=len(rated_model_ids(full_section.get("models", {}))),
         aa_index_version=(
             external_meta.get("aa_index_version") or EXPECTED_AA_INDEX_VERSION
@@ -2398,6 +2444,19 @@ def _offer_breakdown(entry: dict) -> str:
     ))
 
 
+def _plural_providers(n: int) -> str:
+    """«1 провайдер», «2 провайдера», «7 провайдеров» для свёрнутого списка."""
+    n10 = n % 10
+    n100 = n % 100
+    if n10 == 1 and n100 != 11:
+        word = "провайдер"
+    elif 2 <= n10 <= 4 and not 12 <= n100 <= 14:
+        word = "провайдера"
+    else:
+        word = "провайдеров"
+    return f"ещё {n} {word}"
+
+
 def _offer_row_view(row: dict, fees=None, fee_on=False) -> dict:
     fees = fees or {}
     catalog_best = row["providers"][row["best_provider"]]
@@ -2413,6 +2472,7 @@ def _offer_row_view(row: dict, fees=None, fee_on=False) -> dict:
             "key": pkey,
             "label": provider_offers.PROVIDER_LABELS.get(pkey, pkey),
             "id": entry["id"],
+            "url": entry.get("url"),
             "blended_label": _offer_price_label(entry["blended"]),
         })
 
@@ -2440,6 +2500,11 @@ def _offer_row_view(row: dict, fees=None, fee_on=False) -> dict:
         "name": row["name"],
         "title_lower": str(row["name"]).lower(),
         "url": row["url"],
+        "url_provider": (
+            provider_offers.PROVIDER_LABELS.get(row["best_provider"], row["best_provider"])
+            if row.get("url") else None
+        ),
+        "other_providers_label": _plural_providers(len(others)),
         "is_free": row["is_free"],
         "is_offer": row["is_offer"],
         "is_new": row["is_new"],
@@ -2595,17 +2660,26 @@ def offers_page():
         }
         for key, pool in mode_pools.items()
     }
-    rows = mode_pools[mode]
-    pool_total = len(rows)
-    if provider_list:
-        rows = [r for r in rows
-                if any(p in r["providers"] for p in provider_list)]
-    if free_only:
-        rows = [r for r in rows if r["is_free"]]
-    if offers_only:
-        rows = [r for r in rows if r["is_offer"]]
-    if q:
-        rows = [r for r in rows if q in _offer_search_text(r)]
+    # В DOM отдаётся весь пул текущего режима: сервер лишь прячет несовпавшие
+    # строки атрибутом hidden (так серверная GET-фильтрация работает без JS),
+    # а клиентский слой может снять фильтр без перезагрузки. Иначе очистка
+    # поиска, пришедшего в URL (?q=...), не вернула бы скрытые сервером строки.
+    pool_rows = mode_pools[mode]
+    pool_total = len(pool_rows)
+
+    def matches_filters(row: dict) -> bool:
+        if provider_list and not any(p in row["providers"] for p in provider_list):
+            return False
+        if free_only and not row["is_free"]:
+            return False
+        if offers_only and not row["is_offer"]:
+            return False
+        if q and q not in _offer_search_text(row):
+            return False
+        return True
+
+    shown = sum(1 for r in pool_rows if matches_filters(r))
+    rows = pool_rows
 
     # URL применённых фильтров и полного сброса: режим и сортировка
     # сохраняются, снимается только один выбранный фильтр.
@@ -2696,7 +2770,8 @@ def offers_page():
 
     return OFFERS_TEMPLATE.render(
         settings_panel=True,
-        rows=[_offer_row_view(r, fees, fee_on) for r in rows],
+        rows=[{**_offer_row_view(r, fees, fee_on), "matches": matches_filters(r)}
+              for r in rows],
         has_data=bool(snapshot and snapshot.get("providers")),
         fetched_label=_snapshot_date_label((snapshot or {}).get("fetched_at")),
         q=request.args.get("q", ""),
@@ -2718,7 +2793,7 @@ def offers_page():
         board_without=board_without,
         providers=[{"key": key, "label": provider_offers.PROVIDER_LABELS[key]}
                    for key in provider_offers.PROVIDERS],
-        shown=len(rows),
+        shown=shown,
         total=pool_total,
         subscriptions=subscriptions,
     )

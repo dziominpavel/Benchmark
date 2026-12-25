@@ -459,11 +459,13 @@ def test_requests_do_not_reread_journal():
 
 def test_snapshot_staleness():
     now = server.datetime(2026, 12, 20, tzinfo=server.timezone.utc)
-    assert not server._snapshot_is_stale("2026-12-19T00:00:00+00:00", now=now)
-    assert server._snapshot_is_stale("2026-12-11T00:00:00+00:00", now=now)
-    assert server._snapshot_is_stale(None, now=now)
-    assert server._snapshot_is_stale("junk", now=now)
-    # Янтарная приписка: пусто до 4 дней, «N дн.» при 4–8, пусто при красной плашке.
+    # Протухание — от даты ПРОВЕРКИ (checked_at): старая проверка = мёртвый sync.
+    assert not server._check_is_stale("2026-12-19T00:00:00+00:00", now=now)
+    assert server._check_is_stale("2026-12-11T00:00:00+00:00", now=now)
+    assert server._check_is_stale(None, now=now)
+    assert server._check_is_stale("junk", now=now)
+    assert server._snapshot_is_stale is server._check_is_stale  # алиас старого имени
+    # Янтарная приписка — возраст ДАННЫХ (fetched_at): пусто до 4 дней, далее «N дн.» без верхней границы.
     fetched = "2026-12-16T00:00:00+00:00"
     utc = server.timezone.utc
     assert server._snapshot_aging_label(
@@ -473,18 +475,20 @@ def test_snapshot_staleness():
     assert server._snapshot_aging_label(
         fetched, now=server.datetime(2026, 12, 24, tzinfo=utc)) == "8 дн. без обновления"
     assert server._snapshot_aging_label(
-        fetched, now=server.datetime(2026, 12, 25, tzinfo=utc)) == ""
+        fetched, now=server.datetime(2026, 12, 25, tzinfo=utc)) == "9 дн. без обновления"
     with _temp_storage():
         server.app.config["TESTING"] = True
         client = server.app.test_client()
-        saved = server._snapshot_is_stale
+        saved = server._check_is_stale
         try:
-            server._snapshot_is_stale = lambda fetched_at, now=None: True
+            server._check_is_stale = lambda checked_at, now=None: True
+            server._snapshot_is_stale = server._check_is_stale
             home = client.get("/").get_data(as_text=True)
             assert "Требуется ручное вмешательство" in home, (
                 "нет баннера устаревшего снимка при остановленной синхронизации"
             )
         finally:
+            server._check_is_stale = saved
             server._snapshot_is_stale = saved
         saved_aging = server._snapshot_aging_label
         try:
@@ -831,7 +835,7 @@ def test_tables_scope_col():
 
 
 def test_summary_line():
-    """Единая сводка: только число оценённых моделей и дата обновления."""
+    """Единая сводка: только число оценённых моделей (даты AA — в шапке доски)."""
     with _temp_storage() as paths:
         server.app.config["TESTING"] = True
         client = server.app.test_client()
@@ -844,7 +848,7 @@ def test_summary_line():
         html = client.get("/").get_data(as_text=True)
         seg = segment(html)
         assert 'Моделей: <span data-live-count-value>2</span>' in seg, seg
-        assert "Обновлено:" in seg
+        assert "Обновлено:" not in seg, "дата сборки индекса не показывается в сводке"
         assert "Вердиктов" not in seg, seg
         assert "рематчей" not in seg, "рематчи в сводке не показываются"
         assert "Пары:" not in seg, seg
@@ -1952,8 +1956,17 @@ def test_progress_board_and_profile():
     print("progress board/profile: OK")
 
 
-def _offer_keys(html: str):
-    return re.findall(r'data-group-key="([^"]+)"', html)
+def _offer_keys(html: str, include_hidden: bool = False):
+    """Ключи строк таблицы /offers; по умолчанию только видимые (без hidden)."""
+    keys = []
+    for match in re.finditer(r'<tr class="offer-row"([^>]*)>', html):
+        attrs = match.group(1)
+        if not include_hidden and re.search(r'\bhidden\b', attrs):
+            continue
+        key = re.search(r'data-group-key="([^"]+)"', attrs)
+        if key:
+            keys.append(key.group(1))
+    return keys
 
 
 def test_offers_modes():
@@ -2021,7 +2034,50 @@ def test_offers_modes():
             r'data-group-key="alpha".*?</tr>', fee_html, re.S).group(0)
         assert "Vercel AI Gateway" in alpha_row, "с комиссией лучший — Vercel"
         assert "OpenRouter" in my_html.split('data-group-key="alpha"')[1].split("</tr>")[0]
+        assert "ещё 1 провайдер" in all_html, "склонение в свёрнутом списке провайдеров"
         print("offers modes: OK")
+
+
+def test_offers_model_links():
+    """Имена моделей на /offers одного шрифта; ↗ отличает кликабельные,
+    ссылки в выпадайке сохраняют приглушённый стиль строки."""
+    assert server._plural_providers(1) == "ещё 1 провайдер"
+    assert server._plural_providers(2) == "ещё 2 провайдера"
+    assert server._plural_providers(7) == "ещё 7 провайдеров"
+    assert server._plural_providers(11) == "ещё 11 провайдеров"
+    assert server._plural_providers(21) == "ещё 21 провайдер"
+    with _temp_storage() as paths:
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        snap = json.loads(paths["offers_snapshot"].read_text(encoding="utf-8"))
+        for pkey, host in (("openrouter", "https://openrouter.ai"),
+                           ("vercel", "https://vercel.com/ai-gateway/models")):
+            for rec in snap["providers"][pkey]["models"]:
+                if rec["id"] == "lab/alpha":
+                    rec["url"] = f"{host}/{rec['id']}"
+        saved = provider_offers.load_snapshot
+        try:
+            provider_offers.load_snapshot = lambda path=None: snap
+            html = client.get("/offers?mode=all").get_data(as_text=True)
+            alpha_row = re.search(
+                r'data-group-key="alpha".*?</tr>', html, re.S).group(0)
+            beta_row = re.search(
+                r'data-group-key="beta".*?</tr>', html, re.S).group(0)
+            assert 'class="offer-model-link" href="https://openrouter.ai/lab/alpha"' in alpha_row
+            assert '<span class="offer-ext" aria-hidden="true">↗</span>' in alpha_row
+            assert 'class="offer-model-name">Beta</span>' in beta_row, beta_row
+            assert "offer-model-link" not in beta_row
+            css = (Path(server.__file__).parent / "static/css/console.css").read_text(encoding="utf-8")
+            assert ".offer-model-link, .offer-model-name { color: var(--accent); text-decoration: none; }" in css, \
+                "жёлтый акцент должен быть у имён и со ссылкой, и без неё"
+            assert ".offer-model-name { color: var(--text)" not in css, \
+                "некликабельные имена не должны выпадать из жёлтого формата"
+            assert 'class="offer-more-link" href="https://vercel.com/ai-gateway/models/lab/alpha"' in alpha_row
+            assert 'offer-ext-legend' in html, "легенда ↗ в шапке колонки"
+            assert "шлюз." not in html, "старый счётчик «ещё N шлюз.» убран"
+        finally:
+            provider_offers.load_snapshot = saved
+    print("offers model links: OK")
 
 
 def test_offers_filter_dock():
@@ -2053,6 +2109,9 @@ def test_offers_filter_dock():
         # Легаси одной ссылкиprovider и новый повторяющийся параметр.
         single = client.get("/offers?mode=all&provider=vercel").get_data(as_text=True)
         assert _offer_keys(single) == ["alpha"], _offer_keys(single)
+        assert _offer_keys(single, include_hidden=True) == [
+            "freebie", "cheap", "alpha", "beta"
+        ], "весь пул режима в DOM — фильтр шлюза снимается без перезагрузки"
         assert 'value="vercel" checked' in single
 
         multi = client.get(
@@ -2081,6 +2140,63 @@ def test_offers_filter_dock():
             "/offers?mode=all&provider=unknown").get_data(as_text=True)
         assert _offer_keys(bogus_provider) == ["freebie", "cheap", "alpha", "beta"]
         print("offers filter dock: OK")
+
+
+def test_offers_search_clear_keeps_pool():
+    """Очистка поиска на /offers без перезагрузки: в DOM весь пул текущего
+    режима, несовпавшие строки скрыты hidden (серверная GET-фильтрация без JS
+    работает), поэтому клиент возвращает все строки после очистки поля."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+
+        filtered = client.get("/offers?mode=all&q=alpha").get_data(as_text=True)
+        assert _offer_keys(filtered) == ["alpha"], _offer_keys(filtered)
+        assert _offer_keys(filtered, include_hidden=True) == [
+            "freebie", "cheap", "alpha", "beta"
+        ], "в DOM должен остаться весь пул режима для снятия фильтра"
+        assert 'id="offers-table-wrap"' in filtered
+        assert re.search(r'data-offers-empty[^>]*\bhidden\b', filtered), \
+            "пустое состояние скрыто, когда есть совпадения"
+
+        empty = client.get("/offers?mode=my&q=no-such-model").get_data(as_text=True)
+        assert _offer_keys(empty) == [], _offer_keys(empty)
+        assert _offer_keys(empty, include_hidden=True) == ["alpha", "beta"]
+        empty_tag = re.search(
+            r'<p class="empty-state" data-offers-empty[^>]*>', empty).group(0)
+        assert "hidden" not in empty_tag, "пустое состояние видно без JS"
+        wrap_tag = re.search(
+            r'<div class="table-wrap" id="offers-table-wrap"[^>]*>', empty).group(0)
+        assert "hidden" in wrap_tag, "таблица скрыта при нулевом результате"
+
+        plain = client.get("/offers?mode=all").get_data(as_text=True)
+        assert _offer_keys(plain) == ["freebie", "cheap", "alpha", "beta"]
+        assert 'class="offer-row" hidden' not in plain
+        assert re.search(r'data-offers-empty[^>]*\bhidden\b', plain)
+        print("offers search clear keeps pool: OK")
+
+
+def test_offers_hide_controls_live():
+    """Скрытие моделей на /offers доступно и в живой консоли, не только в
+    слепке: кнопка в строке, строка счётчика скрытых и показ скрытых."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        html = client.get("/offers?mode=all").get_data(as_text=True)
+        assert 'id="offers-hidden-line"' in html
+        assert 'id="offers-hidden-count"' in html
+        assert 'id="offers-show-hidden"' in html
+        alpha_row = re.search(
+            r'data-group-key="alpha".*?</tr>', html, re.S).group(0)
+        assert 'data-hide-offer="alpha"' in alpha_row
+        assert 'class="row-action-btn hide-model-btn offer-hide-btn"' in alpha_row
+        assert 'aria-label="Скрыть модель Alpha"' in alpha_row
+        css = (Path(server.__file__).parent / "static/css/console.css").read_text(
+            encoding="utf-8")
+        assert "body[data-mirror-root] .offer-hide-btn" not in css, \
+            "кнопка скрытия не должна быть mirror-only"
+        assert ".offer-hide-btn { display: inline-flex;" in css
+        print("offers hide controls live: OK")
 
 
 def test_routers_page():
@@ -2180,7 +2296,10 @@ if __name__ == "__main__":
     test_board_pagination()
     test_mobile_rating_card_grid()
     test_offers_modes()
+    test_offers_model_links()
     test_offers_filter_dock()
+    test_offers_search_clear_keeps_pool()
+    test_offers_hide_controls_live()
     test_routers_page()
     test_providers_hub()
     print("\nALL DATA CACHE TESTS PASSED")

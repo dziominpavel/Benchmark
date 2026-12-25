@@ -12,7 +12,7 @@ Capability `external-rating` отвечает за автоматический 
 
 Система SHALL синхронизировать данные Artificial Analysis инструментом
 `tools/sync_aa.py` в коммитящийся файл `data/external/aa_snapshot.json`.
-Снапшот SHALL содержать `fetched_at`, `aa_index_version` принятой
+Снапшот SHALL содержать `fetched_at`, `checked_at`, `aa_index_version` принятой
 версии (закреплённой или подтверждённой патч-версии той же корзины),
 источник и по каждой fetched-модели: выбранный effort,
 официальный Intelligence Index и полный набор подоценок корзины этой
@@ -42,6 +42,19 @@ Progress-only запись без подоценок вместо останов
 - **WHEN** источник отдаёт валидные данные моделей одной версии индекса
 - **THEN** `data/external/aa_snapshot.json` заменяется новым снимком с актуальным `fetched_at`, код возврата равен 0
 - **AND** каждая модель с полным набором подоценок корзины присутствует в реестре с id = slug
+
+#### Scenario: Дата проверки при неизменённых данных
+
+- **WHEN** успешный sync с `--skip-if-unchanged` получает те же оценки, цены и версию, что в прошлом снимке
+- **THEN** снимок обновляет только `checked_at` (момент этой проверки); `fetched_at`, модели и история SHALL NOT измениться
+- **AND** `external_digest` SHALL NOT измениться (checked_at вне дайджеста)
+- **AND** код возврата равен 0
+
+#### Scenario: Расписание синхронизации
+
+- **WHEN** workflow sync-external запускается по расписанию
+- **THEN** cron SHALL быть дневным по времени владельца: первый запуск до 08:00 и последний после 01:00 по времени Минска (UTC+3), ночью между ними запусков нет
+- **AND** всего SHALL быть четыре запуска в сутки
 
 #### Scenario: Невалидный ответ сохраняет старый снапшот
 
@@ -208,7 +221,7 @@ AA Coding Index SHALL вычисляться по весам: FrontierCode 36, T
 
 ### Requirement: Секция внешнего рейтинга в index.json
 
-Секция `external` SHALL нести `weights_fingerprint`, `aa_index_version`, `price_blend_version`, `fetched_at`, `arena_fetched_at` и карту моделей: `personal`, категории, `aa_index`, `effort_used`, `briefcase_norm`, `price`, `pricing`, `progress_index`, `progress_index_version`, поля Arena (см. «Компонента Arena WebDev»); замороженным по AA — `frozen`, `last_seen_at`, свою версию AA, при фиксации `personal_fixed=true`. Строится офлайн из снапшотов и реестра; нет снапшота — null-поля его контура.
+Секция `external` SHALL нести `weights_fingerprint`, `aa_index_version`, `price_blend_version`, `fetched_at`, `checked_at`, `arena_fetched_at` и карту моделей: `personal`, категории, `aa_index`, `effort_used`, `briefcase_norm`, `price`, `pricing`, `progress_index`, `progress_index_version`, поля Arena (см. «Компонента Arena WebDev»); замороженным по AA — `frozen`, `last_seen_at`, свою версию AA, при фиксации `personal_fixed=true`. Строится офлайн из снапшотов и реестра; нет снапшота — null-поля его контура. `checked_at` SHALL отсутствовать при отсутствии снимка (null); у снимков без поля — равен `fetched_at`.
 
 #### Scenario: Генерация без сети
 
@@ -269,6 +282,7 @@ AA Coding Index SHALL вычисляться по весам: FrontierCode 36, T
 
 - **WHEN** sync с `--skip-if-unchanged` находит снимок без изменений
 - **THEN** число строк истории не меняется
+- **AND** снимок обновляет только `checked_at`
 
 #### Scenario: Остановленный sync историю не трогает
 

@@ -1587,11 +1587,19 @@ def main(argv: list[str] | None = None) -> int:
             _fentry.setdefault("progress_index_version", None)
 
     fetched_at = datetime.now(timezone.utc).isoformat()
+    # checked_at — момент последней успешной проверки AA (конец этого
+    # прогона). Пишется в снимок при каждом успешном sync, включая
+    # неизменённый (`--skip-if-unchanged`): отличает «проверено сегодня,
+    # AA молчит» от «синхронизация мертва» на доске. В сравнении
+    # неизменности (snapshot_unchanged), истории и дайджесте не участвует —
+    # см. external_rating.external_digest (без checked_at) и D-check ниже.
+    checked_at = fetched_at
     try:
         payload = build_snapshot(entries, fetched_at)
     except ValueError as exc:
         print(f"ERROR: невалидный снапшот:\n{exc}", file=sys.stderr)
         return 1
+    payload["checked_at"] = checked_at
     fetched_models = {
         slug: payload["models"][slug] for slug in entries
     }
@@ -1643,6 +1651,15 @@ def main(argv: list[str] | None = None) -> int:
         f"кандидатов проверено: {candidates_checked}, ожидают: {candidates_waiting}"
     )
     if args.skip_if_unchanged and snapshot_unchanged:
+        # Оценки те же — обновляем только checked_at (дата последней
+        # проверки): доска показывает «проверено», история и fetched_at
+        # не трогаются, индекс не пересобирается дайджестом (см. D-check).
+        prev_checked = (prev_snapshot or {}).get("checked_at")
+        if prev_checked != checked_at:
+            prev_payload = dict(prev_snapshot or {})
+            prev_payload["checked_at"] = checked_at
+            write_json_atomic(args.snapshot, prev_payload, sort_keys=True, trailing_newline=True, mkdir=True)
+            print(f"дата проверки обновлена: checked_at {checked_at} ({stats_line})")
         if registry_changed or candidates_changed:
             print(f"без изменений оценок: снимок не перезаписан ({stats_line})")
         else:

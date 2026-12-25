@@ -914,13 +914,35 @@ def canonical_bytes(raw: bytes) -> bytes:
     return raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
 
 
-def hash_file_into(hasher, path: Path, *, canonical: bool = False) -> None:
+def _digest_bytes_no_checked(raw: bytes) -> bytes:
+    """Байты для дайджеста снимка AA: checked_at (дата последней проверки)
+    исключён — успешный неизменённый sync обновляет только её, и индекс
+    при этом пересобираться НЕ должен. Поле удаляется из распарсенного
+    JSON; битый JSON или не-объект — байты как есть (дайджест меняется
+    на любом изменении, как раньше)."""
+    if not raw or b'"checked_at"' not in raw:
+        return canonical_bytes(raw)
+    try:
+        obj = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return canonical_bytes(raw)
+    if not isinstance(obj, dict) or "checked_at" not in obj:
+        return canonical_bytes(raw)
+    obj = {k: v for k, v in obj.items() if k != "checked_at"}
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True).encode("utf-8")
+
+
+def hash_file_into(hasher, path: Path, *, canonical: bool = False,
+                   exclude_checked=False) -> None:
     """Обновляет хэшер содержимым файла; отсутствующий — пустой сегмент."""
     try:
         data = path.read_bytes()
     except OSError:
         data = b""
-    hasher.update(canonical_bytes(data) if canonical else data)
+    if exclude_checked:
+        hasher.update(_digest_bytes_no_checked(data))
+    else:
+        hasher.update(canonical_bytes(data) if canonical else data)
 
 
 def file_sha256(path: Path, *, canonical: bool = False) -> str:
@@ -941,9 +963,10 @@ def digest_bytes(data: bytes) -> str:
 
 
 def digest_bytes_pair(aa_bytes: bytes, arena_bytes: bytes) -> str:
-    """sha256 канонических байтов пары снапшотов (AA, Arena) с разделителем."""
+    """sha256 канонических байтов пары снапшотов (AA, Arena) с разделителем.
+    checked_at AA-снапшота в дайджест не входит (дата проверки — не данные)."""
     h = hashlib.sha256()
-    h.update(canonical_bytes(aa_bytes or b""))
+    h.update(_digest_bytes_no_checked(aa_bytes or b""))
     h.update(b"\n")
     h.update(canonical_bytes(arena_bytes or b""))
     return h.hexdigest()
@@ -963,6 +986,8 @@ def external_digest(
     Отсутствующий файл — пустой сегмент. Результат мемо по stat-ключу
     (путь, размер, mtime_ns): дайджест входит в ключ мемо доски и
     пересчёт содержимого на каждый запрос — чистый оверхед.
+    checked_at AA-снапшота в дайджест не входит: неизменённый sync
+    обновляет только её, а индекс при этом не пересобирается.
     """
     aa_path = snapshot_path or SNAPSHOT_PATH
     arena_path = arena_snapshot_path or ARENA_SNAPSHOT_PATH
@@ -979,7 +1004,7 @@ def external_digest(
     if hit is not None and hit[0] == cache_key:
         return hit[1]
     h = hashlib.sha256()
-    hash_file_into(h, aa_path, canonical=True)
+    hash_file_into(h, aa_path, canonical=True, exclude_checked=True)
     h.update(b"\n")
     hash_file_into(h, arena_path, canonical=True)
     value = h.hexdigest()
@@ -1108,10 +1133,14 @@ def snapshot_entry_for(model_id: str, snapshot: dict | None) -> dict:
 
 def section_meta(section: dict) -> dict:
     """Публичные метаданные снимка для шаблонов и экспортов:
-    только fetched_at и версия AA (служебный отпечаток весов остаётся
-    внутри секции индекса)."""
+    fetched_at (последнее изменение данных AA), checked_at (последний
+    успешный sync — даже без изменений; у снимков до введения поля равен
+    fetched_at) и версия AA. Служебный отпечаток весов остаётся внутри
+    секции индекса."""
+    fetched_at = section.get("fetched_at")
     return {
-        "fetched_at": section.get("fetched_at"),
+        "fetched_at": fetched_at,
+        "checked_at": section.get("checked_at") or fetched_at,
         "arena_fetched_at": section.get("arena_fetched_at"),
         "aa_index_version": section.get("aa_index_version"),
     }
@@ -1156,6 +1185,7 @@ def build_external_section(model_ids, snapshot: dict | None, arena_snapshot: dic
         "aa_index_version": None,
         "price_blend_version": PRICE_BLEND_VERSION,
         "fetched_at": None,
+        "checked_at": None,
         "arena_fetched_at": None,
         "models": {},
     }
@@ -1164,6 +1194,11 @@ def build_external_section(model_ids, snapshot: dict | None, arena_snapshot: dic
         return section
     section["aa_index_version"] = snapshot.get("aa_index_version")
     section["fetched_at"] = snapshot.get("fetched_at")
+    # checked_at — последняя успешная проверка (даже без изменений данных);
+    # у снимков до введения поля совпадает с fetched_at. В external_digest
+    # не входит (генерируется из canonical-bytes снапшотов — digest_bytes_pair
+    # обязан исключать checked_at, см. sync-check поля ниже).
+    section["checked_at"] = snapshot.get("checked_at") or snapshot.get("fetched_at")
     section["arena_fetched_at"] = (arena_snapshot or {}).get("fetched_at")
     snap_models = snapshot.get("models", {})
     arena_models = (arena_snapshot or {}).get("models", {}) or {}

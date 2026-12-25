@@ -1290,6 +1290,16 @@ def _mirror_offer_keys(page_html, mode, sort_key, sort_dir, fee_on=False,
     return [d["data-group-key"] for d in pool]
 
 
+def _server_visible_offer_keys(page_html):
+    """Видимые строки ответа сервера: скрытые фильтром (`hidden`) пропускаются."""
+    keys = []
+    for attrs in re.findall(r'<tr class="offer-row"([^>]*)>', page_html):
+        if re.search(r'\bhidden\b', attrs):
+            continue
+        keys.append(re.search(r'data-group-key="([^"]+)"', attrs).group(1))
+    return keys
+
+
 def test_offers_modes_mirror():
     """Режимы предложений в слепке (change offers-board-modes-gateways):
     экспорт отдаёт все строки mode=all, offers.js воспроизводит те же
@@ -1343,7 +1353,7 @@ def test_offers_modes_mirror():
                           + "".join(f"&provider={p}" for p in providers))
                 server_html = client.get(f"/offers?{params}").get_data(
                     as_text=True)
-                server_keys = re.findall(r'data-group-key="([^"]+)"', server_html)
+                server_keys = _server_visible_offer_keys(server_html)
                 mirror_keys = _mirror_offer_keys(
                     page, mode, sort_key, sort_dir, fee_on, providers)
                 assert mirror_keys == server_keys, (

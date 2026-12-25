@@ -470,6 +470,32 @@ def _weekly_entry(history: list, now: datetime) -> dict | None:
     return best
 
 
+# Приоритет источника подписи группы: человекочитаемые имена Vercel/OpenRouter
+# не зависят от того, кто сейчас дешевле (цена и ссылка остаются от лучшего).
+NAME_PRIORITY = (
+    "vercel", "openrouter", "novita", "kilo", "opencode", "nous",
+    "requesty", "deepinfra",
+)
+# «Qwen: Qwen4 Max» → «Qwen4 Max»: убираем дублирующий префикс бренда
+# у Kilo/OpenRouter/Nous, не трогая «Google: Gemma ...» (бренд ≠ модель).
+_BRAND_PREFIX_RE = re.compile(r"^([A-Za-z0-9.]+):\s+(?=\1)", re.I)
+
+
+def clean_model_name(name: str) -> str:
+    """Каноническое написание подписи: без повтора бренда после двоеточия."""
+    return _BRAND_PREFIX_RE.sub("", str(name or "").strip())
+
+
+def canonical_name(by_provider: dict) -> str:
+    """Имя группы по приоритету NAME_PRIORITY, с фолбэком на лучшего по цене."""
+    for pkey in NAME_PRIORITY:
+        entry = by_provider.get(pkey)
+        if isinstance(entry, dict) and entry.get("name"):
+            return clean_model_name(entry["name"])
+    fallback = min(by_provider.values(), key=lambda e: e["blended"])
+    return clean_model_name(fallback.get("name") or fallback.get("id"))
+
+
 def build_groups(snapshot, history=None, now: datetime | None = None) -> list[dict]:
     """Строки страницы из снапшота: группировка, blended, бейджи предложений."""
     if not isinstance(snapshot, dict):
@@ -525,7 +551,9 @@ def build_groups(snapshot, history=None, now: datetime | None = None) -> list[di
         )
         rows.append({
             "key": key,
-            "name": best["name"],
+            # Подпись — каноническая (не плавает за лучшей ценой); цена,
+            # best_provider и url по-прежнему от лучшего по каталогу.
+            "name": canonical_name(by_provider),
             "id": best["id"],
             "url": best["url"],
             "best_provider": best["provider"],

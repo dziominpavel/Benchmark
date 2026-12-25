@@ -678,7 +678,11 @@ def test_sync_review_fixes():
             assert code == 0, err
             assert "без изменений оценок" in out, out
             assert "New Name" in (tmp_path / "models.yaml").read_text(encoding="utf-8")
-            assert (tmp_path / "aa_snapshot.json").read_text(encoding="utf-8") == snap_before
+            # Снимок целиком не переписан: обновился только checked_at.
+            _sb = json.loads(snap_before)
+            _sa = json.loads((tmp_path / "aa_snapshot.json").read_text(encoding="utf-8"))
+            assert _sa["models"] == _sb["models"] and _sa["fetched_at"] == _sb["fetched_at"], _sa
+            assert _sa.get("checked_at"), _sa
 
         # --- D4: правка реестра во время sync -> exit 1, снимка нет
         with tempfile.TemporaryDirectory() as tmp:
@@ -1017,15 +1021,20 @@ def test_history_and_freeze_sync():
         assert snap2["models"]["slug-a"]["aa_index"] == 62
         assert len(hist_path.read_text(encoding="utf-8").strip().splitlines()) == 2
 
-        # повторный sync с --skip-if-unchanged: снимок и история не меняются
-        before = snap_path.read_bytes()
-        code, _, _ = run_sync(
+        # повторный sync с --skip-if-unchanged: обновляется только checked_at;
+        # fetched_at, модели и история не меняются
+        prev_snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        code, out, _ = run_sync(
             tmp_path,
             {"slug-a": _page_for_score(62), "slug-b": http_error(404)},
             "--skip-if-unchanged",
         )
-        assert code == 0
-        assert snap_path.read_bytes() == before
+        assert code == 0, out
+        now_snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        assert now_snap["fetched_at"] == prev_snap["fetched_at"], now_snap
+        assert now_snap["models"] == prev_snap["models"], now_snap
+        assert now_snap.get("checked_at"), now_snap
+        assert "дата проверки обновлена" in out, out
         assert len(hist_path.read_text(encoding="utf-8").strip().splitlines()) == 2
 
         # модель вернулась в AA — заморозка снята
@@ -1330,7 +1339,8 @@ def test_sync_discovery_new_model_and_rename():
 
 
 def test_external_digest_crlf_canonical():
-    """Дайджест не зависит от CRLF/LF: Windows working tree vs Linux CI."""
+    """Дайджест не зависит от CRLF/LF: Windows working tree vs Linux CI.
+    checked_at (дата проверки) в дайджест не входит."""
     import tempfile
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -1342,6 +1352,15 @@ def test_external_digest_crlf_canonical():
         assert external_digest(snap_lf) == external_digest(snap_crlf)
         snap_crlf.write_bytes(b'{"models": {"x": {}}}\r\n')
         assert external_digest(snap_lf) != external_digest(snap_crlf)
+        # Только checked_at отличается — дайджест тот же (индекс не перестраивается).
+        snap_a = tmp_path / "snap_a.json"
+        snap_b = tmp_path / "snap_b.json"
+        snap_a.write_bytes(b'{"checked_at": "2026-12-24T00:00:00+00:00", "fetched_at": "2026-12-24T00:00:00+00:00", "models": {}}\n')
+        snap_b.write_bytes(b'{"checked_at": "2026-12-25T00:00:00+00:00", "fetched_at": "2026-12-24T00:00:00+00:00", "models": {}}\n')
+        assert external_digest(snap_a) == external_digest(snap_b), "checked_at попал в дайджест"
+        # Реальное изменение данных дайджест меняет.
+        snap_b.write_bytes(b'{"checked_at": "2026-12-25T00:00:00+00:00", "fetched_at": "2026-12-25T00:00:00+00:00", "models": {}}\n')
+        assert external_digest(snap_a) != external_digest(snap_b)
     print("external_digest CRLF canonical: OK")
 
 

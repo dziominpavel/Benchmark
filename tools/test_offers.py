@@ -250,6 +250,42 @@ def test_grouping():
     print("grouping: OK")
 
 
+def test_canonical_name():
+    """Подпись группы по приоритету источников, не по лучшей цене:
+    цена и ссылка остаются от лучшего, «Qwen: Qwen…» без повтора бренда."""
+    assert po.clean_model_name("Qwen: Qwen4 35B A3B") == "Qwen4 35B A3B"
+    assert po.clean_model_name("Google: Gemma 4 31B") == "Google: Gemma 4 31B"
+    by_provider = {
+        "deepinfra": {"name": "Qwen4-Max", "blended": 0.75},
+        "openrouter": {"name": "Qwen: Qwen4 Max", "blended": 0.76},
+        "vercel": {"name": "Qwen 4 Max", "blended": 1.175},
+    }
+    assert po.canonical_name(by_provider) == "Qwen 4 Max"
+    assert po.canonical_name({
+        "requesty": {"name": "qwen3.8-flash-next", "blended": 0.125}
+    }) == "qwen3.8-flash-next"
+
+    deep = _rec("Qwen/Qwen4-Max", 0.75)
+    deep["name"] = "Qwen4-Max"
+    or_rec = _rec("qwen/qwen4-max", 0.76)
+    or_rec["name"] = "Qwen: Qwen4 Max"
+    or_rec["url"] = "https://openrouter.ai/qwen/qwen4-max"
+    vercel = po.parse_vercel([{
+        "id": "alibaba/qwen4-max", "name": "Qwen 4 Max", "type": "language",
+        "pricing": {"input": "0.000001175", "output": "0.000001175"},
+    }])[0]
+    rows = po.build_groups({"providers": {
+        "deepinfra": {"models": [deep]},
+        "openrouter": {"models": [or_rec]},
+        "vercel": {"models": [vercel]},
+    }})
+    row = rows[0]
+    assert row["name"] == "Qwen 4 Max", row
+    assert row["best_provider"] == "deepinfra", row
+    assert row["url"] is None, "ссылка остаётся от лучшего (DeepInfra), не подтягивается"
+    print("canonical name: OK")
+
+
 def test_detector_boundaries():
     snapshot = {"providers": {"nous": {"models": [
         _rec("lab/model-9pct", 91.0, list_price=100.0),
@@ -501,6 +537,7 @@ if __name__ == "__main__":
     test_adapters_units_and_tiers()
     test_blended_no_cache()
     test_grouping()
+    test_canonical_name()
     test_detector_boundaries()
     test_sync_resilience()
     test_subscription_active_filter()

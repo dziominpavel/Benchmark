@@ -3,10 +3,13 @@ name: sync-external
 # Четырёхкратная в сутки синхронизация снапшота Artificial Analysis (capability
 # external-rating, change benchmark-v2-personal-index). Провайдер фазы 1 —
 # публичные страницы моделей AA, ключ не нужен; секрет/доступы не используются.
-# Коммит — только если данные источника изменились (sync_aa.py
+# Коммит данных — только если данные источника изменились (sync_aa.py
 # --skip-if-unchanged сравнивает модели и версию индекса, fetched_at не в счёт):
 # пересобирается index.json, коммитятся снапшот, история и индекс вместе
 # (change v2-mirror-freshness — свежесть зеркала без ручной перегенерации).
+# Успешный неизменённый прогон обновляет только checked_at снапшота
+# (дата последней проверки) — лёгкий коммит без пересборки индекса;
+# checked_at вне external_digest, поэтому индекс не «устаревает».
 # Изменилось только состояние кандидатов (aa_candidates.json) — оно
 # коммитится отдельно, без пересборки индекса и оповещения витрины.
 # Обнаружение новых моделей — инкрементное: невиданные slug'и и должные
@@ -17,11 +20,13 @@ name: sync-external
 
 on:
   schedule:
-    # 05:42/11:42/17:42/23:42 UTC = 08:42/14:42/20:42/02:42 (Минск, UTC+3).
-    # Один прогон — ~100 страниц моделей последовательно + датасет Progress;
-    # concurrency ниже не даёт прогонам накладываться. Коммит — только при
-    # изменениях данных (см. шаг ниже), пустые прогоны дёшевы.
-    - cron: "42 5,11,17,23 * * *"
+    # 04:42/10:42/16:42/22:42 UTC = 07:42/13:42/19:42/01:42 (Минск, UTC+3):
+    # первый прогон — до пробуждения владельца, последний — после отхода
+    # ко сну; ночь между 01:42 и 07:42 пропускается (AA в это время новых
+    # цифр, как правило, не публикует). Один прогон — ~100 страниц моделей
+    # последовательно + датасет Progress; concurrency ниже не даёт прогонам
+    # накладываться. Коммит данных — только при изменениях (см. шаг ниже).
+    - cron: "42 4,10,16,22 * * *"
   workflow_dispatch:
 
 permissions:
@@ -69,21 +74,40 @@ jobs:
         id: commit
         run: |
           echo "pushed=false" >> "$GITHUB_OUTPUT"
+          echo "pushed_data=false" >> "$GITHUB_OUTPUT"
           aa_changed="$(git status --porcelain -- data/external/aa_snapshot.json data/external/aa_history.jsonl data/models.yaml)"
           arena_changed="$(git status --porcelain -- data/external/arena_webdev_snapshot.json data/external/arena_webdev_history.jsonl)"
-          data_changed="${aa_changed}${arena_changed}"
+          # «Данные изменились» = история выросла или реестр/Arena
+          # изменились. Один лишь checked_at (дата проверки при
+          # неизменённых оценках) историей не сопровождается и данными
+          # не считается: при реальных изменениях append_history_if_changed
+          # всегда дописывает строку.
+          hist_changed="$(git status --porcelain -- data/external/aa_history.jsonl)"
+          reg_changed="$(git status --porcelain -- data/models.yaml)"
+          snap_changed="$(git status --porcelain -- data/external/aa_snapshot.json)"
+          data_changed=""
+          if [ -n "$hist_changed" ] || [ -n "$reg_changed" ] || [ -n "$arena_changed" ]; then
+            data_changed="1"
+          fi
+          checked_only_changed=""
+          if [ -z "$data_changed" ] && [ -n "$snap_changed" ]; then
+            checked_only_changed="1"
+          fi
           cand_changed="$(git status --porcelain -- data/external/aa_candidates.json)"
-          if [ -z "$data_changed" ] && [ -z "$cand_changed" ]; then
+          if [ -z "$data_changed" ] && [ -z "$cand_changed" ] && [ -z "$checked_only_changed" ]; then
             echo "Снапшот, история, кандидаты и реестр не изменились — коммит не нужен."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -z "$data_changed" ]; then
-            echo "Изменились только кандидаты — коммит без пересборки индекса и оповещения витрины."
-            git add data/external/aa_candidates.json
-            git commit -m "chore(external): обновить состояние кандидатов AA"
+            # Только кандидаты и/или дата проверки — без пересборки индекса;
+            # витрину дёргаем (дата проверки должна дойти до сайта).
+            echo "Изменились только кандидаты и/или дата проверки — коммит без пересборки индекса."
+            git add -A data/external data/models.yaml
+            git commit -m "chore(external): обновить дату проверки AA и состояние кандидатов"
             git push
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           uv run python tools/elo.py
@@ -98,6 +122,7 @@ jobs:
           git commit -m "$msg"
           git push
           echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "pushed_data=true" >> "$GITHUB_OUTPUT"
       - name: Явное оповещение витрины после push бота
         # Push с GITHUB_TOKEN не запускает другие workflow по событию push,
         # поэтому notify-store дёргаем dispatch'ом вместо надежды на событие (D10).
