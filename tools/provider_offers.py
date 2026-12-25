@@ -22,14 +22,18 @@ EXTERNAL_DIR = BASE_DIR / "data" / "external"
 SNAPSHOT_PATH = EXTERNAL_DIR / "offers_snapshot.json"
 HISTORY_PATH = EXTERNAL_DIR / "offers_history.jsonl"
 SUBSCRIPTIONS_PATH = EXTERNAL_DIR / "subscription_offers.json"
+GATEWAY_REGISTRY_PATH = EXTERNAL_DIR / "gateway_registry.json"
 
-PROVIDERS = ("vercel", "openrouter", "kilo", "opencode", "nous")
+PROVIDERS = ("vercel", "openrouter", "kilo", "opencode", "nous", "requesty", "deepinfra", "novita")
 PROVIDER_LABELS = {
     "vercel": "Vercel AI Gateway",
     "openrouter": "OpenRouter",
     "kilo": "Kilo Code",
     "opencode": "OpenCode Zen",
     "nous": "Nous Portal",
+    "requesty": "Requesty",
+    "deepinfra": "DeepInfra",
+    "novita": "Novita AI",
 }
 PROVIDER_ENDPOINTS = {
     "vercel": "https://ai-gateway.vercel.sh/v1/models",
@@ -37,7 +41,36 @@ PROVIDER_ENDPOINTS = {
     "kilo": "https://ai-gateway.kilo.ai/api/v1/models",
     "opencode": "https://opencode.ai/zen/v1/models",
     "nous": "https://inference-api.nousresearch.com/v1/models",
+    "requesty": "https://router.requesty.ai/v1/models",
+    "deepinfra": "https://api.deepinfra.com/v1/openai/models",
+    "novita": "https://api.novita.ai/openai/v1/models",
 }
+
+# Алиасы «ключ группы шлюзов → slug модели главной доски» (change
+# offers-board-modes-gateways, D3): явный курируемый список поверх прямого
+# совпадения group_key == slug. Автоматическое сходство имён не используется:
+# запись добавляется только когда имя и провайдер группы однозначно указывают
+# на модель доски. Словарь обязан быть инъективным (две группы не ведут в
+# один slug) — это пинит тест в test_offers.py.
+BOARD_ALIASES = {
+    "claude-haiku-4-5": "claude-4-5-haiku",
+    "mistral-5-flash": "mistral-5-0-flash",
+    "mistral-5-nano": "mistral-5-0-nano",
+    "amazon-ergo-1-0": "amazon-ergo",
+    "hy4": "tencent-hy4",
+    "hy4-flash": "tencent-hy4-flash",
+    "beam": "reflection-beam",
+}
+
+# Псевдо-записи самих роутеров (бесплатный/авто-роутер шлюза): не модели,
+# групп не порождают ни в одном режиме (D4). Сид — по аудиту живого
+# снапшота; прочие авто-роутеры с отрицательной ценой отсекаются раньше,
+# валидацией цен в парсерах.
+PSEUDO_ROUTER_RECORDS = frozenset({
+    ("openrouter", "openrouter/free"),
+    ("kilo", "kilo-auto/free"),
+    ("kilo", "openrouter/free"),
+})
 
 # Минимальный процент скидки/снижения, с которого запись считается предложением.
 # Эпсилон — чтобы ровно 10% не терялось из-за float-представления.
@@ -233,12 +266,148 @@ def parse_opencode(data) -> list[dict]:
     return records
 
 
+def _requesty_base_id(model_id: str) -> str:
+    """Базовый id Requesty без регионального суффикса `@us-east-1` и т. п."""
+    return re.sub(r"@[^/]+$", "", model_id)
+
+
+def parse_requesty(data) -> list[dict]:
+    """Каталог Requesty: публичный, без ключа; цены за токен в тирах
+    `pricing` (берётся тир с наименьшим порогом) или верхнеуровневыми
+    полями. Одна модель повторяется у разных апстримов и в региональных
+    вариантах — на группу остаётся самый дешёвый вариант с базовым id
+    без региона. Текстовый выход — `api == "chat"` и
+    `supports_output_text is True`."""
+    records_by_key: dict[str, dict] = {}
+    if not isinstance(data, list):
+        return []
+    known_bases = {
+        _requesty_base_id(m["id"]) for m in data
+        if isinstance(m, dict) and isinstance(m.get("id"), str)
+    }
+    for m in data:
+        if not isinstance(m, dict):
+            continue
+        if m.get("api") != "chat" or m.get("supports_output_text") is not True:
+            continue
+        model_id = m.get("id")
+        if not isinstance(model_id, str):
+            continue
+        base_id = _requesty_base_id(model_id)
+        if base_id.endswith((":batch", "-batch")):
+            continue
+        is_fast = base_id.endswith((":fast", "-fast"))
+        if is_fast:
+            stem = base_id[:-len("-fast")] if base_id.endswith("-fast") \
+                else base_id[:-len(":fast")]
+            if stem in known_bases:
+                continue
+        tiers = m.get("pricing") if isinstance(m.get("pricing"), list) else []
+        tier = None
+        dict_tiers = [t for t in tiers if isinstance(t, dict)]
+        if dict_tiers:
+            tier = min(dict_tiers,
+                       key=lambda t: t.get("prompt_tokens_threshold") or 0)
+        src = tier or m
+        rec = _record(
+            base_id,
+            m.get("model_canonical_name") or base_id,
+            _per_1m(src.get("input_price"), per_token=True),
+            _per_1m(src.get("output_price"), per_token=True),
+            _per_1m(src.get("cached_price"), per_token=True),
+        )
+        if rec is None:
+            continue
+        key = group_key(base_id)
+        prev = records_by_key.get(key)
+        if prev is None or record_blended(rec) < record_blended(prev):
+            records_by_key[key] = rec
+    return list(records_by_key.values())
+
+
+def parse_deepinfra(data) -> list[dict]:
+    """Каталог DeepInfra: публичный; цены — `metadata.pricing` уже в
+    USD/1M (НЕ умножать); текстовые чат-модели помечены тегом `chat`
+    в `metadata.tags` (эмбеддинги/TTS/картинки тега не имеют)."""
+    records = []
+    if not isinstance(data, list):
+        return records
+    for m in data:
+        if not isinstance(m, dict) or not isinstance(m.get("id"), str):
+            continue
+        metadata = m.get("metadata") or {}
+        if "chat" not in (metadata.get("tags") or []):
+            continue
+        pricing = metadata.get("pricing") or {}
+        rec = _record(
+            m["id"],
+            m["id"].rsplit("/", 1)[-1],
+            _per_1m(pricing.get("input_tokens"), per_token=False),
+            _per_1m(pricing.get("output_tokens"), per_token=False),
+            _per_1m(pricing.get("cache_read_tokens"), per_token=False),
+        )
+        if rec is not None:
+            records.append(rec)
+    return records
+
+
+def parse_novita(data) -> list[dict]:
+    """Каталог Novita AI: публичный; цены уже в USD/1M
+    (`pricing.*.price_per_m_decimal`), `origin_*` — list-цена источника
+    (скидка видна напрямую). Текстовый выход — `output_modalities`
+    содержит text; записи без prompt-цены отсекаются как невалидные."""
+    records = []
+    if not isinstance(data, list):
+        return records
+    known_ids = {m.get("id") for m in data
+                 if isinstance(m, dict) and isinstance(m.get("id"), str)}
+
+    def dec(block, key):
+        return _per_1m((block or {}).get(key), per_token=False)
+
+    for m in data:
+        if not isinstance(m, dict):
+            continue
+        if not _is_text_output(m.get("output_modalities")):
+            continue
+        model_id = m.get("id")
+        if not isinstance(model_id, str):
+            continue
+        if model_id.endswith((":batch", "-batch")):
+            continue
+        if model_id.endswith((":fast", "-fast")):
+            stem = model_id[:-len("-fast")] if model_id.endswith("-fast") \
+                else model_id[:-len(":fast")]
+            if stem in known_ids:
+                continue
+        pricing = m.get("pricing") or {}
+        prompt = pricing.get("prompt") or {}
+        completion = pricing.get("completion") or {}
+        cache = pricing.get("input_cache_read") or {}
+        rec = _record(
+            model_id,
+            m.get("display_name") or m.get("title"),
+            dec(prompt, "price_per_m_decimal"),
+            dec(completion, "price_per_m_decimal"),
+            dec(cache, "price_per_m_decimal"),
+            list_input=dec(prompt, "origin_price_per_m_decimal"),
+            list_output=dec(completion, "origin_price_per_m_decimal"),
+            list_cache_read=dec(cache, "origin_price_per_m_decimal"),
+        )
+        if rec is not None:
+            records.append(rec)
+    return records
+
+
 PARSERS = {
     "vercel": parse_vercel,
     "openrouter": parse_openrouter,
     "kilo": parse_kilo,
     "opencode": parse_opencode,
     "nous": parse_nous,
+    "requesty": parse_requesty,
+    "deepinfra": parse_deepinfra,
+    "novita": parse_novita,
 }
 
 
@@ -319,6 +488,8 @@ def build_groups(snapshot, history=None, now: datetime | None = None) -> list[di
         for record in _block_models(providers.get(provider_key)):
             if not isinstance(record, dict) or not isinstance(record.get("id"), str):
                 continue
+            if (provider_key, record["id"]) in PSEUDO_ROUTER_RECORDS:
+                continue
             try:
                 blended = record_blended(record)
             except (KeyError, TypeError):
@@ -362,6 +533,10 @@ def build_groups(snapshot, history=None, now: datetime | None = None) -> list[di
             "best_input": best["input"],
             "best_output": best["output"],
             "best_cache_read": best["cache_read"],
+            "paid_blended": min(
+                (e["blended"] for e in by_provider.values() if e["blended"] > 0),
+                default=None,
+            ),
             "is_free": is_free,
             "discount_pct": discount if (discount is not None and discount > 0) else None,
             "drop_pct": drop if (drop is not None and drop > 0) else None,
@@ -371,6 +546,46 @@ def build_groups(snapshot, history=None, now: datetime | None = None) -> list[di
         })
     rows.sort(key=lambda r: (r["best_blended"], str(r["name"]).lower()))
     return rows
+
+
+def board_slug_for_key(key: str, board_slugs) -> str | None:
+    """Slug доски для ключа группы: алиас, иначе прямое совпадение, иначе None."""
+    alias = BOARD_ALIASES.get(key)
+    if alias is not None:
+        return alias if alias in board_slugs else None
+    return key if key in board_slugs else None
+
+
+def annotate_board(rows: list[dict], board_by_slug: dict) -> list[dict]:
+    """Проставить каждой группе её модель доски (или None).
+
+    `board_by_slug`: slug → {"personal": float|None, "rank": int|None,
+    "price": float|None} — проекция пула доски от вызывающей стороны
+    (сервер), модуль остаётся чистым от серверного индекса.
+    """
+    slugs = set(board_by_slug)
+    for row in rows:
+        slug = board_slug_for_key(row["key"], slugs)
+        row["board_slug"] = slug
+        info = board_by_slug.get(slug) if slug else None
+        row["board_personal"] = info.get("personal") if info else None
+        row["board_rank"] = info.get("rank") if info else None
+        row["board_price"] = info.get("price") if info else None
+    return rows
+
+
+def effective_best(row: dict, fees: dict) -> tuple[dict, float]:
+    """Лучший маршрут с комиссией пополнения: (запись, эффективная blended).
+
+    Комиссия — процент наценки к покупке кредитов (`fee_pct` реестра
+    шлюзов); провайдер без заданной комиссии считается без наценки.
+    """
+    def effective(entry):
+        fee = fees.get(entry["provider"]) or 0.0
+        return entry["blended"] * (1.0 + float(fee) / 100.0)
+
+    best = min(row["providers"].values(), key=effective)
+    return best, effective(best)
 
 
 def load_snapshot(path=None) -> dict | None:
@@ -427,3 +642,30 @@ def active_subscription_offers(entries, today: date | None = None) -> list[dict]
                 continue
         active.append(entry)
     return active
+
+
+def load_gateway_registry(path=None) -> list[dict]:
+    """Курируемый реестр шлюзов или [] (файла нет / битый JSON / не список).
+
+    Синк этот файл не пишет (как и `load_subscription_offers`): записи —
+    словари с key/label/url/class; не-словарные элементы отбрасываются.
+    """
+    try:
+        data = json.loads(Path(path or GATEWAY_REGISTRY_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [e for e in data if isinstance(e, dict)]
+
+
+def gateway_fees(entries) -> dict:
+    """key шлюза → fee_pct (только заданные числа; None/отсутствие — пропуск)."""
+    fees = {}
+    for entry in entries or []:
+        fee = entry.get("fee_pct")
+        if isinstance(fee, bool) or not isinstance(fee, (int, float)):
+            continue
+        if math.isfinite(float(fee)):
+            fees[entry.get("key")] = float(fee)
+    return fees

@@ -1348,28 +1348,6 @@ ABOUT_BLOCK = _about_block_html()
 INDEX_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}Benchmark{% endblock %}
 {% block body_attrs %}{% if not read_only() %} data-live-search="local" data-live-param="q"{% endif %}{% endblock %}
-{% block header_settings %}{% if read_only() %}
-    <div class="client-settings header-settings" data-client-settings>
-      <button type="button" class="btn btn-secondary header-settings-btn" data-settings-toggle aria-expanded="false" aria-controls="client-settings-panel"><svg class="header-settings-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="header-settings-label">Настройки</span> <span class="client-settings-count" data-hidden-count hidden></span></button>
-      <div class="client-settings-panel" id="client-settings-panel" data-settings-panel hidden>
-        <div class="client-settings-label">Скрытые модели</div>
-        <ul class="client-settings-list" data-hidden-list></ul>
-        <p class="hint" data-hidden-empty>Скрытых моделей нет.</p>
-        <div class="client-settings-label">Цены на доске</div>
-        <label class="client-settings-check"><input type="checkbox" data-price-col-toggle="price1m" checked> Цена за 1M токенов ($/1M)</label>
-        <label class="client-settings-check"><input type="checkbox" data-price-col-toggle="pricetask" checked> Цена за задачу ($/task)</label>
-        <div class="client-settings-label">Ось X графика</div>
-        {% set _task_axis_ok = finish and finish.charts and finish.charts.scatter and finish.charts.scatter.task_count >= 2 %}
-        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="per1m" checked> Цена за 1M токенов — все модели</label>
-        <label class="client-settings-check"><input type="radio" name="scatter-axis" value="task"{% if not _task_axis_ok %} disabled{% endif %}> Цена за задачу — модели с данными{% if not _task_axis_ok %} (пока N/A){% endif %}</label>
-        <div class="client-settings-actions">
-          <button type="button" class="btn btn-secondary btn-sm" data-show-all-hidden>Показать все скрытые</button>
-          <button type="button" class="btn btn-secondary btn-sm" data-reset-prefs>Сбросить настройки</button>
-        </div>
-        <span class="visually-hidden" role="status" aria-live="polite" data-prefs-status></span>
-      </div>
-    </div>
-{% endif %}{% endblock %}
 {% block content %}
 {% macro score_bar(value, color) %}
 <span class="score-bar" style="--bar-color: {{ color }}" aria-hidden="true"><span class="score-fill" style="--score: {{ score_pct(value) }}%"></span></span>
@@ -1722,45 +1700,54 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
 {% block title %}Предложения — Benchmark{% endblock %}
 {% block nav_attrs %}{% endblock %}
 {% block brand_back %}<a class="brand-back" href="/" data-brand-back aria-label="Назад" title="Назад"><svg class="brand-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="brand-back-label">Назад</span></a>{% endblock %}
-{% block nav_offers_attrs %} class="is-active" aria-current="page"{% endblock %}
+{% block nav_providers_attrs %} class="is-active" aria-current="page"{% endblock %}
 {% block content %}
 <div class="offers-page" id="offers-root">
   <h1>Предложения</h1>
-  <p class="method-lead">Бесплатные и самые выгодные языковые модели у ваших шлюзов — на текущий момент. Цены обновляются ежедневно по каталогам провайдеров; строка модели показывает самый дешёвый доступ, остальные шлюзы раскрываются в строке.</p>
+  <p class="section-tabs"><a href="/offers" class="is-active" aria-current="page">Цены</a><a href="/routers">Список провайдеров</a></p>
+  <p class="method-lead">Модели главной доски с лучшими маршрутами у шлюзов-агрегаторов, бесплатные доступы и полный каталог цен — на текущий момент. Цены обновляются ежедневно по каталогам провайдеров; строка показывает лучший доступ, остальные шлюзы раскрываются в строке.</p>
   {% if fetched_label %}<p class="hint">Данные на {{ fetched_label }} · обновляются ежедневно</p>{% endif %}
   <form class="controls offers-controls" method="get" action="/offers" id="offers-form">
     <label class="filter-label">Поиск <input type="search" name="q" value="{{ q }}" placeholder="имя модели"></label>
+    <label><input type="radio" name="mode" value="my"{{ ' checked' if mode == 'my' }}> Мои модели</label>
+    <label><input type="radio" name="mode" value="free"{{ ' checked' if mode == 'free' }}> Бесплатные</label>
+    <label><input type="radio" name="mode" value="all"{{ ' checked' if mode == 'all' }}> Все каталоги</label>
     <label class="filter-label">Шлюз
       <select name="provider">
         <option value="">Все</option>
         {% for p in providers %}<option value="{{ p.key }}"{{ ' selected' if provider == p.key }}>{{ p.label }}</option>{% endfor %}
       </select>
     </label>
-    <label><input type="checkbox" name="free" value="1"{{ ' checked' if free_only }}> Только бесплатные</label>
     <label><input type="checkbox" name="offers" value="1"{{ ' checked' if offers_only }}> Только предложения</label>
-    <label class="filter-label">Сортировка
-      <select name="sort">
-        <option value="price"{{ ' selected' if sort == 'price' }}>Сначала дешевле</option>
-        <option value="discount"{{ ' selected' if sort == 'discount' }}>Сначала большая скидка</option>
-      </select>
-    </label>
+    <label><input type="checkbox" name="fee" value="1"{{ ' checked' if fee_on }}> Цена с комиссией</label>
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <input type="hidden" name="dir" value="{{ sort_dir }}">
     <button class="btn btn-sm" type="submit">Применить</button>
   </form>
   <p class="hint" id="offers-count">Показано {{ shown }} из {{ total }}</p>
+  {% if mode == 'my' and has_data %}<p class="hint">Моделей доски без доступного маршрута: {{ board_without }} из {{ board_total }}</p>{% endif %}
   {% if read_only() %}<p class="hint" id="offers-hidden-line" hidden>Скрыто моделей: <span id="offers-hidden-count">0</span> · <label><input type="checkbox" id="offers-show-hidden"> Показать скрытые</label></p>{% endif %}
   {% if rows %}
   <div class="table-wrap">
   <table class="about-table offers-table" id="offers-table">
-    <thead><tr><th scope="col">Модель</th><th scope="col">Лучший доступ</th><th scope="col">Blended $/1M</th><th scope="col">Вход / выход / кэш</th><th scope="col">Предложение</th></tr></thead>
+    <thead><tr>
+      <th scope="col" data-sort-col="name"{% if sort == 'name' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link" href="{{ sort_url('name') }}" title="Сортировать по имени">Модель{% if sort == 'name' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+      <th scope="col" data-sort-col="personal" class="num-col"{% if sort == 'personal' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link" href="{{ sort_url('personal') }}" title="Сортировать по итоговому баллу">Итоговый балл{% if sort == 'personal' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+      <th scope="col">Лучший доступ</th>
+      <th scope="col" data-sort-col="price" class="num-col"{% if sort == 'price' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link" href="{{ sort_url('price') }}" title="Сортировать по blended-цене">Blended $/1M{% if sort == 'price' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+      <th scope="col">Вход / выход / кэш</th>
+      <th scope="col" data-sort-col="discount"{% if sort == 'discount' %} aria-sort="{{ 'ascending' if sort_dir == 'asc' else 'descending' }}"{% endif %}><a class="sort-link" href="{{ sort_url('discount') }}" title="Сортировать по размеру скидки">Предложение{% if sort == 'discount' %}<span class="sort-arrow" aria-hidden="true">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}</a></th>
+    </tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr class="offer-row" data-group-key="{{ r.key }}" data-name="{{ r.search_text }}" data-free="{{ '1' if r.is_free else '0' }}" data-offer="{{ '1' if r.is_offer else '0' }}" data-providers="{{ r.provider_keys }}" data-price="{{ r.best_blended }}" data-discount="{{ r.discount_pct_raw }}">
+      <tr class="offer-row" data-group-key="{{ r.key }}" data-name="{{ r.search_text }}" data-title="{{ r.title_lower }}" data-free="{{ '1' if r.is_free else '0' }}" data-offer="{{ '1' if r.is_offer else '0' }}" data-providers="{{ r.provider_keys }}" data-price="{{ r.best_blended }}" data-price-fee="{{ r.effective_blended }}" data-best="{{ r.best_provider }}" data-best-fee="{{ r.effective_provider }}" data-best-label="{{ r.catalog_best_label }}" data-best-label-fee="{{ r.effective_best_label }}" data-price-label="{{ r.catalog_price_label }}" data-price-label-fee="{{ r.effective_price_label }}" data-breakdown="{{ r.catalog_breakdown }}" data-breakdown-fee="{{ r.effective_breakdown }}" data-discount="{{ r.discount_pct_raw }}" data-board="{{ r.board_slug or '' }}" data-personal="{{ r.board_personal if r.board_personal is not none else '' }}" data-rank="{{ r.board_rank if r.board_rank is not none else '' }}" data-paid="{{ r.paid_blended if r.paid_blended is not none else '' }}" data-board-price="{{ r.board_price if r.board_price is not none else '' }}">
         <td>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}{% if read_only() %}<button type="button" class="row-action-btn hide-model-btn offer-hide-btn" data-hide-offer="{{ r.key }}" aria-label="Скрыть модель {{ r.name }}" data-tip="Скрыть модель"><svg class="hide-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>{% endif %}{% if r.other_providers %}
-          <details class="offer-more"><summary>ещё {{ r.other_providers|length }} шлюз.</summary><ul>{% for p in r.other_providers %}<li>{{ p.label }} — {{ p.blended_label }} <span class="hint">({{ p.id }})</span></li>{% endfor %}</ul></details>{% endif %}
+          <details class="offer-more"><summary>ещё {{ r.other_providers|length }} шлюз.</summary><ul>{% if r.effective_provider != r.best_provider %}<li class="offer-catalog-best-li" data-provider="{{ r.best_provider }}" hidden>{{ r.catalog_best_label }} — {{ r.catalog_price_label }} <span class="hint">(каталоговая цена)</span></li>{% endif %}{% for p in r.other_providers %}<li data-provider="{{ p.key }}">{{ p.label }} — {{ p.blended_label }} <span class="hint">({{ p.id }})</span></li>{% endfor %}</ul></details>{% endif %}
         </td>
-        <td>{{ r.best_label }}</td>
-        <td>{{ r.price_label }}</td>
-        <td>{{ r.breakdown }}</td>
+        <td class="offer-score-cell">{% if r.board_personal is not none %}<span class="offer-score">{{ r.score_label }}</span>{% if r.rank_label %} <span class="offer-rank" title="Место на главной доске">{{ r.rank_label }}</span>{% endif %}{% else %}<span class="hint">—</span>{% endif %}</td>
+        <td class="offer-best">{{ r.best_label_display }}</td>
+        <td><span class="offer-price-value">{{ r.price_label_display }}</span>{% if r.saving_label %} <span class="hint offer-saving">({{ r.saving_label }})</span>{% endif %}</td>
+        <td class="offer-breakdown">{{ r.breakdown_display }}</td>
         <td>{% if r.is_free %}<span class="offer-badge offer-badge-free">FREE</span>{% endif %}{% if r.discount_pct %}<span class="offer-badge">скидка {{ r.discount_pct }}%</span>{% endif %}{% if r.drop_pct %}<span class="offer-badge">подешевело на {{ r.drop_pct }}% за неделю</span>{% endif %}{% if r.is_new %}<span class="offer-badge offer-badge-new">новое</span>{% endif %}</td>
       </tr>
     {% endfor %}
@@ -1772,7 +1759,7 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
   {% else %}
   <p class="empty-state">Данные предложений ещё не синхронизированы. Загляните позже — каталоги шлюзов обновляются ежедневно.</p>
   {% endif %}
-  <p class="hint">Blended — средневзвешенная цена за 1M токенов (кэш : вход : выход = 7:2:1), как в колонке «$/1M» главной доски. Бесплатные модели могут иметь рейт-лимиты источника. Batch- и fast-тарифы, региональные цены и не-текстовые модели в список не попадают.</p>
+  <p class="hint">Blended — средневзвешенная цена за 1M токенов (кэш : вход : выход = 7:2:1), как в колонке «$/1M» главной доски. Бесплатные модели могут иметь рейт-лимиты источника. Batch- и fast-тарифы, региональные цены и не-текстовые модели в список не попадают. Переключатель «Цена с комиссией» пересчитывает лучшего шлюза с комиссией пополнения из реестра шлюзов.</p>
   <h2>Подписки и промо</h2>
   {% if subscriptions %}
   {% for s in subscriptions %}
@@ -1781,6 +1768,59 @@ OFFERS_TEMPLATE = """{% extends "shell.html" %}
   {% else %}
   <p class="hint">Активных подписочных промо сейчас нет.</p>
   {% endif %}
+</div>
+{% endblock %}
+"""
+
+
+PROVIDERS_TEMPLATE = """{% extends "shell.html" %}
+{% block title %}Провайдеры — Benchmark{% endblock %}
+{% block nav_attrs %}{% endblock %}
+{% block brand_back %}<a class="brand-back" href="/" data-brand-back aria-label="Назад" title="Назад"><svg class="brand-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="brand-back-label">Назад</span></a>{% endblock %}
+{% block nav_providers_attrs %} class="is-active" aria-current="page"{% endblock %}
+{% block content %}
+<div class="providers-page" id="providers-root">
+  <h1>Провайдеры</h1>
+  <p class="method-lead">Цены моделей и список шлюзов, через которые их можно купить: подключённые к ежедневному синку цен, пополняемые без синка, self-hosted и умные роутеры.</p>
+  <section class="card">
+    <h2><a href="/offers">Цены и предложения</a></h2>
+    <p>Лучшие маршруты к моделям главной доски у шлюзов-агрегаторов: Personal, лучший шлюз и цена по нему, бесплатные доступы и полный каталог. Цены обновляются ежедневно по каталогам провайдеров.</p>
+    {% if stats %}<p class="hint">{{ stats.prices_line }}</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2><a href="/routers">Список провайдеров</a></h2>
+    <p>Реестр шлюзов по классам биллинга: подключённые к синку с метриками покрытия доски и комиссией пополнения, пополняемые без синка, self-hosted на свои ключи и умные роутеры.</p>
+    {% if stats %}<p class="hint">{{ stats.providers_line }}</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
+"""
+
+
+ROUTERS_TEMPLATE = """{% extends "shell.html" %}
+{% block title %}Шлюзы — Benchmark{% endblock %}
+{% block nav_attrs %}{% endblock %}
+{% block brand_back %}<a class="brand-back" href="/" data-brand-back aria-label="Назад" title="Назад"><svg class="brand-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="brand-back-label">Назад</span></a>{% endblock %}
+{% block nav_providers_attrs %} class="is-active" aria-current="page"{% endblock %}
+{% block content %}
+<div class="routers-page" id="routers-root">
+  <h1>Список провайдеров</h1>
+  <p class="section-tabs"><a href="/offers">Цены</a><a href="/routers" class="is-active" aria-current="page">Список провайдеров</a></p>
+  <p class="method-lead">Куда можно пополнить счёт и пользоваться моделями: шлюзы, подключённые к ежедневному синку цен, пополняемые без синка, self-hosted прокси на свои ключи и умные роутеры, выбирающие модель на запрос. Цены подключённых шлюзов — на странице «Предложения».</p>
+  {% if not has_data %}<p class="hint">Снапшот предложений ещё не синхронизирован — метрики подключённых шлюзов появятся после первой синхронизации.</p>{% endif %}
+  {% for section in sections %}
+  <h2>{{ section.heading }}</h2>
+  {% for e in section.entries %}
+  <section class="card gateway-card" data-gateway-key="{{ e.key }}" data-gateway-class="{{ e.class }}">
+    <h3>{% if e.url %}<a href="{{ e.url }}" target="_blank" rel="noopener">{{ e.label }}</a>{% else %}{{ e.label }}{% endif %}</h3>
+    {% if e.class_badge %}<p class="hint">{{ e.class_badge }}</p>{% endif %}
+    {% if e.metrics %}<p>{{ e.metrics }}</p>{% endif %}
+    {% if e.fee_line %}<p class="hint">{{ e.fee_line }}</p>{% endif %}
+    {% if e.free_note %}<p class="hint">Бесплатно: {{ e.free_note }}</p>{% endif %}
+    {% if e.note %}<p>{{ e.note }}</p>{% endif %}
+  </section>
+  {% endfor %}
+  {% endfor %}
 </div>
 {% endblock %}
 """
@@ -1964,6 +2004,8 @@ COMPARE_TEMPLATE = app.jinja_env.from_string(COMPARE_TEMPLATE)
 METHODOLOGY_TEMPLATE = app.jinja_env.from_string(METHODOLOGY_TEMPLATE)
 CHANGELOG_TEMPLATE = app.jinja_env.from_string(CHANGELOG_TEMPLATE)
 OFFERS_TEMPLATE = app.jinja_env.from_string(OFFERS_TEMPLATE)
+ROUTERS_TEMPLATE = app.jinja_env.from_string(ROUTERS_TEMPLATE)
+PROVIDERS_TEMPLATE = app.jinja_env.from_string(PROVIDERS_TEMPLATE)
 
 
 # ─── Routes ─────────────────────────────────────────────────────────
@@ -2180,6 +2222,7 @@ def leaderboard():
         _m["in_page"] = _m["id"] in _page_ids
 
     return INDEX_TEMPLATE.render(
+        settings_panel=True,
         models_pool=models_pool,
         filtered_count=len(models_visible),
         medals=medals,
@@ -2332,22 +2375,58 @@ def _offer_search_text(row: dict) -> str:
     return " ".join(parts).lower()
 
 
-def _offer_row_view(row: dict) -> dict:
+def _offer_breakdown(entry: dict) -> str:
+    cache = entry.get("cache_read")
+    if cache is None:
+        cache = entry.get("input")
+    return " / ".join((
+        _offer_price_label(entry.get("input")),
+        _offer_price_label(entry.get("output")),
+        _offer_price_label(cache),
+    ))
+
+
+def _offer_row_view(row: dict, fees=None, fee_on=False) -> dict:
+    fees = fees or {}
+    catalog_best = row["providers"][row["best_provider"]]
+    eff_entry, eff_blended = provider_offers.effective_best(row, fees)
+    display_entry = eff_entry if fee_on else catalog_best
+    display_price = eff_blended if fee_on else row["best_blended"]
+
     others = []
     for pkey, entry in sorted(row["providers"].items(), key=lambda kv: kv[1]["blended"]):
         if pkey == row["best_provider"]:
             continue
         others.append({
+            "key": pkey,
             "label": provider_offers.PROVIDER_LABELS.get(pkey, pkey),
             "id": entry["id"],
             "blended_label": _offer_price_label(entry["blended"]),
         })
-    cache = row["best_cache_read"]
-    if cache is None:
-        cache = row["best_input"]
+
+    saving_label = None
+    board_price = row.get("board_price")
+    if board_price and float(board_price) > 0:
+        pct = (float(board_price) - display_price) / float(board_price) * 100.0
+        if pct > 0.05:
+            saving_label = f"на {_offer_pct_label(pct)}% дешевле доски"
+        elif pct < -0.05:
+            saving_label = f"на {_offer_pct_label(-pct)}% дороже доски"
+
+    personal = row.get("board_personal")
+    rank = row.get("board_rank")
+    personal_label = None
+    score_label = None
+    rank_label = None
+    if personal is not None:
+        personal_label = f"{float(personal):.1f}" + (f" · №{rank}" if rank else "")
+        score_label = f"{float(personal):.1f}"
+        rank_label = f"№{rank}" if rank else None
+
     return {
         "key": row["key"],
         "name": row["name"],
+        "title_lower": str(row["name"]).lower(),
         "url": row["url"],
         "is_free": row["is_free"],
         "is_offer": row["is_offer"],
@@ -2357,17 +2436,96 @@ def _offer_row_view(row: dict) -> dict:
         "drop_pct": _offer_pct_label(row["drop_pct"]),
         "search_text": _offer_search_text(row),
         "provider_keys": " ".join(row["providers"].keys()),
+        "best_provider": row["best_provider"],
+        "effective_provider": eff_entry["provider"],
         "best_blended": row["best_blended"],
-        "best_label": provider_offers.PROVIDER_LABELS.get(
+        "effective_blended": eff_blended,
+        "catalog_best_label": provider_offers.PROVIDER_LABELS.get(
             row["best_provider"], row["best_provider"]),
-        "price_label": _offer_price_label(row["best_blended"]),
-        "breakdown": " / ".join((
-            _offer_price_label(row["best_input"]),
-            _offer_price_label(row["best_output"]),
-            _offer_price_label(cache),
-        )),
+        "effective_best_label": provider_offers.PROVIDER_LABELS.get(
+            eff_entry["provider"], eff_entry["provider"]),
+        "catalog_price_label": _offer_price_label(row["best_blended"]),
+        "effective_price_label": _offer_price_label(eff_blended),
+        "catalog_breakdown": _offer_breakdown(catalog_best),
+        "effective_breakdown": _offer_breakdown(eff_entry),
+        "best_label_display": provider_offers.PROVIDER_LABELS.get(
+            display_entry["provider"], display_entry["provider"]),
+        "price_label_display": _offer_price_label(display_price),
+        "breakdown_display": _offer_breakdown(display_entry),
+        "board_slug": row.get("board_slug"),
+        "board_personal": personal,
+        "board_rank": rank,
+        "board_price": board_price,
+        "personal_label": personal_label,
+        "score_label": score_label,
+        "rank_label": rank_label,
+        "saving_label": saving_label,
+        "paid_blended": row.get("paid_blended"),
         "other_providers": others,
     }
+
+
+def _board_projection():
+    """slug → {personal, rank, price} по пулу rating_selection + число оценённых.
+
+    Общий конвейер главной доски; битый индекс не должен ронять страницы,
+    которым доска нужна лишь для join (возвращается пустая проекция).
+    """
+    board_by_slug = {}
+    rated_total = 0
+    try:
+        pool = rating_selection(ensure_index(), "")["models_pool"]
+    except Exception:
+        pool = []
+    for m in pool:
+        board_by_slug[m["id"]] = {
+            "personal": m.get("ext_personal"),
+            "rank": m.get("rank"),
+            "price": m.get("ext_price"),
+        }
+        if m.get("ext_personal") is not None:
+            rated_total += 1
+    return board_by_slug, rated_total
+
+
+def _offers_sort_state(args, mode: str) -> dict:
+    """Сортировка страницы предложений: ключ, направление и `sort_url(col)`.
+
+    Колонки-заголовки работают как на доске: клик по активной колонке
+    переворачивает направление, по новой — берёт дефолтное для колонки.
+    Старые значения `sort` для совместимости понимаются как ключ+направление.
+    """
+    legacy = {
+        "personal": ("personal", "desc"),
+        "price": ("price", "asc"),
+        "price-desc": ("price", "desc"),
+        "discount": ("discount", "desc"),
+        "paid": ("paid", "desc"),
+        "name": ("name", "asc"),
+    }
+    mode_defaults = {"my": ("personal", "desc"),
+                     "free": ("paid", "desc"),
+                     "all": ("price", "asc")}
+    raw_sort = args.get("sort", "")
+    key, direction = mode_defaults[mode]
+    if raw_sort in legacy:
+        key, direction = legacy[raw_sort]
+        raw_dir = args.get("dir", "")
+        if raw_dir in ("asc", "desc"):
+            direction = raw_dir
+    base = {
+        k: v for k, v in args.items()
+        if k not in ("sort", "dir") and v
+    }
+
+    def sort_url(col: str) -> str:
+        if col == key:
+            next_dir = "asc" if direction == "desc" else "desc"
+        else:
+            next_dir = "asc" if col in ("name", "price") else "desc"
+        return url_for("offers_page", **base, sort=col, dir=next_dir)
+
+    return {"sort": key, "sort_dir": direction, "sort_url": sort_url}
 
 
 @app.route("/offers")
@@ -2377,13 +2535,36 @@ def offers_page():
         provider_offers.build_groups(snapshot, provider_offers.load_history())
         if snapshot else []
     )
+    fees = provider_offers.gateway_fees(provider_offers.load_gateway_registry())
+    fee_on = request.args.get("fee") == "1"
+
+    # Join с доской — общий конвейер rating_selection через _board_projection.
+    board_by_slug, rated_total = _board_projection()
+    provider_offers.annotate_board(rows_all, board_by_slug)
+    matched_rated = {
+        r["board_slug"] for r in rows_all
+        if r.get("board_slug") and r.get("board_personal") is not None
+    }
+    board_without = max(rated_total - len(matched_rated), 0)
+
+    mode = request.args.get("mode", "")
+    if mode not in ("my", "free", "all"):
+        # Легаси: старая ссылка с free=1 ведёт в бесплатный режим.
+        mode = "free" if request.args.get("free") == "1" else "my"
     q = request.args.get("q", "").strip().lower()
     provider = request.args.get("provider", "")
     free_only = request.args.get("free") == "1"
     offers_only = request.args.get("offers") == "1"
-    sort = request.args.get("sort", "price")
+    sort_ctx = _offers_sort_state(request.args, mode)
+    sort, sort_dir = sort_ctx["sort"], sort_ctx["sort_dir"]
 
     rows = rows_all
+    if mode == "my":
+        rows = [r for r in rows
+                if r.get("board_slug") and r.get("board_personal") is not None]
+    elif mode == "free":
+        rows = [r for r in rows if r["is_free"]]
+    pool_total = len(rows)
     if provider:
         rows = [r for r in rows if provider in r["providers"]]
     if free_only:
@@ -2392,9 +2573,35 @@ def offers_page():
         rows = [r for r in rows if r["is_offer"]]
     if q:
         rows = [r for r in rows if q in _offer_search_text(r)]
-    if sort == "discount":
-        rows = sorted(rows, key=lambda r: (-(r["discount_pct"] or 0.0),
-                                           r["best_blended"]))
+
+    def _price(r):
+        if fee_on:
+            return provider_offers.effective_best(r, fees)[1]
+        return r["best_blended"]
+
+    reverse = sort_dir == "desc"
+
+    if sort == "personal":
+        rows = sorted(rows, key=lambda r: (str(r["name"]).lower(), _price(r)))
+        present = [r for r in rows if r.get("board_personal") is not None]
+        missing = [r for r in rows if r.get("board_personal") is None]
+        present.sort(key=lambda r: r["board_personal"], reverse=reverse)
+        rows = present + missing
+    elif sort == "paid":
+        rows = sorted(rows, key=lambda r: (str(r["name"]).lower(), _price(r)))
+        present = [r for r in rows if r.get("paid_blended") is not None]
+        missing = [r for r in rows if r.get("paid_blended") is None]
+        present.sort(key=lambda r: r["paid_blended"], reverse=True)
+        rows = present + missing
+    elif sort == "discount":
+        rows = sorted(rows, key=lambda r: (_price(r), str(r["name"]).lower()))
+        rows.sort(key=lambda r: r.get("discount_pct") or 0.0, reverse=reverse)
+    elif sort == "name":
+        rows = sorted(rows, key=lambda r: _price(r))
+        rows.sort(key=lambda r: str(r["name"]).lower(), reverse=reverse)
+    else:  # price
+        rows = sorted(rows, key=lambda r: str(r["name"]).lower())
+        rows.sort(key=_price, reverse=reverse)
 
     subscriptions = []
     for entry in provider_offers.active_subscription_offers(
@@ -2405,19 +2612,150 @@ def offers_page():
         })
 
     return OFFERS_TEMPLATE.render(
-        rows=[_offer_row_view(r) for r in rows],
+        settings_panel=True,
+        rows=[_offer_row_view(r, fees, fee_on) for r in rows],
         has_data=bool(snapshot and snapshot.get("providers")),
         fetched_label=_snapshot_date_label((snapshot or {}).get("fetched_at")),
         q=request.args.get("q", ""),
         provider=provider,
         free_only=free_only,
         offers_only=offers_only,
+        mode=mode,
+        fee_on=fee_on,
         sort=sort,
+        sort_dir=sort_dir,
+        sort_url=sort_ctx["sort_url"],
+        board_total=rated_total,
+        board_without=board_without,
         providers=[{"key": key, "label": provider_offers.PROVIDER_LABELS[key]}
                    for key in provider_offers.PROVIDERS],
         shown=len(rows),
-        total=len(rows_all),
+        total=pool_total,
         subscriptions=subscriptions,
+    )
+
+
+def _gateway_sections(entries, groups, rated_total, has_data):
+    """Секции страницы «Шлюзы» по классам биллинга + метрики подключённых.
+
+    Метрики считаются из текущего снапшота и доски при рендере, а не
+    хранятся в реестре: покрытие (модели доски с маршрутом у шлюза),
+    бесплатные маршруты (группы с нулевой ценой именно у него) и число
+    моделей доски, где он даёт каталожно лучшую цену.
+    """
+    def metrics_for(key):
+        if not has_data:
+            return None
+        covered = {
+            r["board_slug"] for r in groups
+            if r.get("board_slug") and r.get("board_personal") is not None
+            and key in r["providers"]
+        }
+        free_routes = sum(
+            1 for r in groups
+            if key in r["providers"] and r["providers"][key]["blended"] == 0)
+        cheapest = sum(
+            1 for r in groups
+            if r.get("board_slug") and r.get("board_personal") is not None
+            and r["best_provider"] == key)
+        return (f"Моделей доски с маршрутом: {len(covered)} из {rated_total} · "
+                f"бесплатных маршрутов: {free_routes} · "
+                f"лучшая цена на доске: {cheapest}")
+
+    sections_def = [
+        ("Подключённые к ежедневному синку цен", lambda c: c == "synced"),
+        ("Можно пополнить счёт (синк цен не подключён)",
+         lambda c: c not in ("synced", "self_hosted", "smart_router")),
+        ("Self-hosted: свои ключи провайдеров", lambda c: c == "self_hosted"),
+        ("Умные роутеры: выбор модели на запрос", lambda c: c == "smart_router"),
+    ]
+    class_badges = {"topup": "агрегатор", "host": "хостер моделей"}
+    out = []
+    for heading, pred in sections_def:
+        views = []
+        for e in entries:
+            cls = e.get("class") or ""
+            if not pred(cls):
+                continue
+            fee_pct = e.get("fee_pct")
+            if isinstance(fee_pct, bool) or not isinstance(fee_pct, (int, float)):
+                fee_pct = None
+            if fee_pct is not None:
+                fee_line = f"Комиссия пополнения: {'%g' % fee_pct}%"
+                if e.get("fee_note"):
+                    fee_line += f" — {e['fee_note']}"
+            elif e.get("fee_note"):
+                fee_line = e["fee_note"]
+            elif cls in ("synced", "topup", "host"):
+                fee_line = "Комиссия пополнения: не опубликована"
+            else:
+                fee_line = None
+            views.append({
+                "key": e.get("key") or "",
+                "label": e.get("label") or e.get("key") or "",
+                "url": e.get("url"),
+                "class": cls,
+                "class_badge": class_badges.get(cls),
+                "metrics": metrics_for(e.get("key")) if cls == "synced" else None,
+                "fee_line": fee_line,
+                "free_note": e.get("free_note"),
+                "note": e.get("note"),
+            })
+        if views:
+            out.append({"heading": heading, "entries": views})
+    return out
+
+
+@app.route("/providers")
+def providers_page():
+    """Хаб раздела «Провайдеры»: две карточки-подстраницы (цены и список)
+    с живой статистикой из снапшота и реестра."""
+    entries = provider_offers.load_gateway_registry()
+    snapshot = provider_offers.load_snapshot()
+    stats = None
+    if snapshot and snapshot.get("providers"):
+        groups = provider_offers.build_groups(
+            snapshot, provider_offers.load_history())
+        board_by_slug, rated_total = _board_projection()
+        provider_offers.annotate_board(groups, board_by_slug)
+        matched = len({
+            r["board_slug"] for r in groups
+            if r.get("board_slug") and r.get("board_personal") is not None
+        })
+        free_count = sum(1 for r in groups if r["is_free"])
+        synced = sum(1 for e in entries if e.get("class") == "synced")
+        fetched = _snapshot_date_label(snapshot.get("fetched_at"))
+        stats = {
+            "prices_line": (
+                f"Моделей доски с маршрутом: {matched} из {rated_total} · "
+                f"бесплатных доступов: {free_count}"
+                + (f" · данные на {fetched}" if fetched else "")),
+            "providers_line": (
+                f"Подключено к синку цен: {synced} · всего в реестре: {len(entries)}"),
+        }
+    else:
+        stats = {
+            "prices_line": "Снапшот предложений ещё не синхронизирован — загляните позже.",
+            "providers_line": f"Всего в реестре: {len(entries)}.",
+        }
+    return PROVIDERS_TEMPLATE.render(stats=stats, settings_panel=True)
+
+
+@app.route("/routers")
+def routers_page():
+    entries = provider_offers.load_gateway_registry()
+    snapshot = provider_offers.load_snapshot()
+    has_data = bool(snapshot and snapshot.get("providers"))
+    groups = (
+        provider_offers.build_groups(snapshot, provider_offers.load_history())
+        if snapshot else []
+    )
+    board_by_slug, rated_total = _board_projection()
+    provider_offers.annotate_board(groups, board_by_slug)
+    return ROUTERS_TEMPLATE.render(
+        settings_panel=True,
+        sections=_gateway_sections(entries, groups, rated_total, has_data),
+        has_data=has_data,
     )
 
 

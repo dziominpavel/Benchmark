@@ -175,7 +175,7 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 
 [hidden] { display: none !important; }
 
@@ -378,6 +378,34 @@ h2 { font-size: var(--fs-lg); font-weight: 700; }
 }
 
 .site-nav a.is-active {
+  color: var(--text);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.section-tabs {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+  margin: 0 0 var(--sp-3);
+}
+
+.section-tabs a {
+  text-decoration: none;
+  color: var(--muted);
+  font-size: var(--fs-base);
+  padding: 7px 12px;
+  border-radius: var(--r-pill);
+  transition: color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.section-tabs a:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.section-tabs a.is-active {
   color: var(--text);
   background: var(--surface-2);
   font-weight: 600;
@@ -1641,6 +1669,21 @@ tr.is-reference td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .offer-badge { display: inline-block; padding: 1px 7px; margin: 0 4px 2px 0; border: 1px solid var(--border); border-radius: 10px; font-size: 12px; white-space: nowrap; }
 .offer-badge-free { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .offer-badge-new { font-weight: 700; }
+
+/* Ячейка «Итоговый балл» на странице предложений: балл крупно, место
+   на доске — мелкой приглушённой пилюлей рядом (ревью: читаемость). */
+.offer-score-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.offer-score { font-weight: 700; font-size: var(--fs-lg); }
+.offer-rank {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: 12px;
+  vertical-align: middle;
+}
 .offer-more summary { cursor: pointer; color: var(--muted); }
 .offer-more ul { margin: 4px 0 0; padding-left: 18px; }
 .offer-hide-btn { margin-left: 8px; vertical-align: middle; }

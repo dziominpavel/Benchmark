@@ -8,6 +8,8 @@ test_perf.py — бюджетные замеры консоли на целев�
   * главная и переключение фильтров — ≤0.5 с;
   * повторные запросы без изменения данных — в тех же бюджетах;
   * страница модели — ≤1 с;
+  * предложения (режим «Мои модели» поверх доски на 1000 моделей) и
+    страница шлюзов — в бюджетах страницы/типичном;
   * пересчёт `data/index.json` — ≤1 с;
   * `elo.run_check()` (актуальность индекса) — ≤0.5 с.
 
@@ -38,6 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import data_cache
 import external_rating
 import elo
+import provider_offers
 import server
 
 N_MODELS = 1000
@@ -127,6 +130,34 @@ def _arena_snapshot_text(ids):
     }, ensure_ascii=False)
 
 
+def _offers_snapshot_text() -> str:
+    """Снапшот предложений поверх синтетической доски (perf-0000/0001)."""
+    def rec(mid, price):
+        return {"id": mid, "name": mid, "input": price, "output": price,
+                "cache_read": price, "list_input": None, "list_output": None,
+                "list_cache_read": None, "url": None}
+    stamp = "2026-12-11T00:00:00+00:00"
+    return json.dumps({
+        "fetched_at": stamp,
+        "providers": {
+            "openrouter": {"fetched_at": stamp, "models": [
+                rec("lab/perf-0000", 1.0), rec("lab/perf-0001", 2.0),
+                rec("lab/freebie", 0.0)]},
+            "vercel": {"fetched_at": stamp, "models": [
+                rec("lab/perf-0000", 1.04)]},
+        },
+    }, ensure_ascii=False)
+
+
+def _gateway_registry_text() -> str:
+    return json.dumps([
+        {"key": "openrouter", "label": "OpenRouter",
+         "url": "https://openrouter.ai", "class": "synced", "fee_pct": 5.5,
+         "fee_note": "5.5%", "fee_source": "fixture", "free_note": None,
+         "note": "fixture"},
+    ], ensure_ascii=False)
+
+
 @contextmanager
 def _perf_storage():
     """tmp-хранилище на целевом масштабе с подменой путей elo/server/lookups."""
@@ -139,10 +170,18 @@ def _perf_storage():
             "snapshot": tmp / "aa_snapshot.json",
             "arena_snapshot": tmp / "arena_snapshot.json",
             "index": tmp / "index.json",
+            "offers_snapshot": tmp / "offers_snapshot.json",
+            "offers_history": tmp / "offers_history.jsonl",
+            "gateway_registry": tmp / "gateway_registry.json",
+            "subscriptions": tmp / "subscription_offers.json",
         }
         _write(paths["models"], _models_yaml(ids))
         _write(paths["snapshot"], _snapshot_text(ids))
         _write(paths["arena_snapshot"], _arena_snapshot_text(ids))
+        _write(paths["offers_snapshot"], _offers_snapshot_text())
+        _write(paths["offers_history"], "")
+        _write(paths["gateway_registry"], _gateway_registry_text())
+        _write(paths["subscriptions"], "[]\n")
 
         saved = {
             "elo.MODELS_PATH": elo.MODELS_PATH,
@@ -150,12 +189,20 @@ def _perf_storage():
             "external_rating.SNAPSHOT_PATH": external_rating.SNAPSHOT_PATH,
             "external_rating.ARENA_SNAPSHOT_PATH": external_rating.ARENA_SNAPSHOT_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
+            "provider_offers.SNAPSHOT_PATH": provider_offers.SNAPSHOT_PATH,
+            "provider_offers.HISTORY_PATH": provider_offers.HISTORY_PATH,
+            "provider_offers.GATEWAY_REGISTRY_PATH": provider_offers.GATEWAY_REGISTRY_PATH,
+            "provider_offers.SUBSCRIPTIONS_PATH": provider_offers.SUBSCRIPTIONS_PATH,
         }
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
         external_rating.SNAPSHOT_PATH = paths["snapshot"]
         external_rating.ARENA_SNAPSHOT_PATH = paths["arena_snapshot"]
         server.INDEX_PATH = paths["index"]
+        provider_offers.SNAPSHOT_PATH = paths["offers_snapshot"]
+        provider_offers.HISTORY_PATH = paths["offers_history"]
+        provider_offers.GATEWAY_REGISTRY_PATH = paths["gateway_registry"]
+        provider_offers.SUBSCRIPTIONS_PATH = paths["subscriptions"]
         data_cache.clear()
         try:
             yield paths
@@ -166,6 +213,10 @@ def _perf_storage():
             external_rating.SNAPSHOT_PATH = saved["external_rating.SNAPSHOT_PATH"]
             external_rating.ARENA_SNAPSHOT_PATH = saved["external_rating.ARENA_SNAPSHOT_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
+            provider_offers.SNAPSHOT_PATH = saved["provider_offers.SNAPSHOT_PATH"]
+            provider_offers.HISTORY_PATH = saved["provider_offers.HISTORY_PATH"]
+            provider_offers.GATEWAY_REGISTRY_PATH = saved["provider_offers.GATEWAY_REGISTRY_PATH"]
+            provider_offers.SUBSCRIPTIONS_PATH = saved["provider_offers.SUBSCRIPTIONS_PATH"]
 
 
 def _timed(fn, *args, **kwargs):
@@ -247,6 +298,22 @@ def test_perf_budgets() -> None:
         assert resp.status_code == 200, f"GET /model/perf-0000 → {resp.status_code}"
         assert "Итоговый балл" in html
         _check("страница модели, холодная", dt, BUDGET_PAGE)
+
+        # B2. Предложения поверх доски на 1000 моделей + страница шлюзов:
+        # join с доской идёт по мемо-индексу, снапшот предложений читается
+        # с диска на каждый запрос (как в проде).
+        resp, dt = _timed(lambda: client.get("/offers"))
+        html = resp.get_data(as_text=True)
+        assert resp.status_code == 200, f"GET /offers → {resp.status_code}"
+        assert 'data-group-key="perf-0000"' in html, "perf-0000 не попал в «Мои модели»"
+        _check("предложения «Мои модели» (доска 1000)", dt, BUDGET_PAGE)
+
+        _, dt = _timed(lambda: client.get("/offers"))
+        _check("предложения «Мои модели», повторный запрос", dt, BUDGET_TYPICAL)
+
+        resp, dt = _timed(lambda: client.get("/routers"))
+        assert resp.status_code == 200, f"GET /routers → {resp.status_code}"
+        _check("страница шлюзов", dt, BUDGET_TYPICAL)
 
         # C. Пересчёт индекса напрямую (генератор V2 без журнала).
         _, dt = _timed(lambda: elo.generate_index())

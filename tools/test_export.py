@@ -47,6 +47,7 @@ import data_cache
 import elo
 import export_web
 import external_rating
+import provider_offers
 import server
 
 MODELS_YAML = """\
@@ -178,6 +179,49 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def _offer_rec(model_id, name, price):
+    return {"id": model_id, "name": name, "input": price, "output": price,
+            "cache_read": price, "list_input": None, "list_output": None,
+            "list_cache_read": None, "url": None}
+
+
+def _offers_snapshot_fixture() -> str:
+    """Снапшот предложений: alpha/beta доски, freebie бесплатна вне доски,
+    cheap дешёвая вне доски, openrouter/free — псевдо-роутер (change
+    offers-board-modes-gateways)."""
+    stamp = "2026-12-11T00:00:00+00:00"
+    return json.dumps({
+        "fetched_at": stamp,
+        "providers": {
+            "openrouter": {"fetched_at": stamp, "models": [
+                _offer_rec("lab/alpha", "Alpha", 1.0),
+                _offer_rec("lab/beta", "Beta", 3.0),
+                _offer_rec("lab/freebie", "Freebie", 0.0),
+                _offer_rec("lab/cheap", "Cheap", 0.01),
+                _offer_rec("openrouter/free", "Free Models Router", 0.0),
+            ]},
+            "vercel": {"fetched_at": stamp, "models": [
+                _offer_rec("lab/alpha", "Alpha", 1.04),
+            ]},
+        },
+    }, ensure_ascii=False)
+
+
+def _gateway_registry_fixture() -> str:
+    return json.dumps([
+        {"key": "openrouter", "label": "OpenRouter", "url": "https://openrouter.ai",
+         "class": "synced", "fee_pct": 5.5, "fee_note": "5.5%",
+         "fee_source": "fixture", "free_note": None, "note": "fixture"},
+        {"key": "vercel", "label": "Vercel AI Gateway",
+         "url": "https://vercel.com/ai-gateway",
+         "class": "synced", "fee_pct": 0, "fee_note": "0%",
+         "fee_source": "fixture", "free_note": None, "note": "fixture"},
+        {"key": "litellm", "label": "LiteLLM", "url": "https://www.litellm.ai",
+         "class": "self_hosted", "fee_pct": None, "fee_note": None,
+         "fee_source": None, "free_note": None, "note": "fixture"},
+    ], ensure_ascii=False)
+
+
 @contextmanager
 def _temp_storage():
     """tmp-хранилище с подменой путей elo/server/lookups на время теста."""
@@ -188,9 +232,17 @@ def _temp_storage():
             "models": tmp / "models.yaml",
             "index": tmp / "index.json",
             "snapshot": tmp / "aa_snapshot.json",
+            "offers_snapshot": tmp / "offers_snapshot.json",
+            "offers_history": tmp / "offers_history.jsonl",
+            "gateway_registry": tmp / "gateway_registry.json",
+            "subscriptions": tmp / "subscription_offers.json",
         }
         _write(paths["models"], MODELS_YAML)
         _write(paths["snapshot"], _snapshot_fixture())
+        _write(paths["offers_snapshot"], _offers_snapshot_fixture())
+        _write(paths["offers_history"], "")
+        _write(paths["gateway_registry"], _gateway_registry_fixture())
+        _write(paths["subscriptions"], "[]\n")
 
         import external_rating as _er
         saved = {
@@ -198,11 +250,19 @@ def _temp_storage():
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
+            "provider_offers.SNAPSHOT_PATH": provider_offers.SNAPSHOT_PATH,
+            "provider_offers.HISTORY_PATH": provider_offers.HISTORY_PATH,
+            "provider_offers.GATEWAY_REGISTRY_PATH": provider_offers.GATEWAY_REGISTRY_PATH,
+            "provider_offers.SUBSCRIPTIONS_PATH": provider_offers.SUBSCRIPTIONS_PATH,
         }
         _er.SNAPSHOT_PATH = paths["snapshot"]
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
         server.INDEX_PATH = paths["index"]
+        provider_offers.SNAPSHOT_PATH = paths["offers_snapshot"]
+        provider_offers.HISTORY_PATH = paths["offers_history"]
+        provider_offers.GATEWAY_REGISTRY_PATH = paths["gateway_registry"]
+        provider_offers.SUBSCRIPTIONS_PATH = paths["subscriptions"]
         data_cache.clear()
         try:
             yield paths
@@ -212,6 +272,10 @@ def _temp_storage():
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
+            provider_offers.SNAPSHOT_PATH = saved["provider_offers.SNAPSHOT_PATH"]
+            provider_offers.HISTORY_PATH = saved["provider_offers.HISTORY_PATH"]
+            provider_offers.GATEWAY_REGISTRY_PATH = saved["provider_offers.GATEWAY_REGISTRY_PATH"]
+            provider_offers.SUBSCRIPTIONS_PATH = saved["provider_offers.SUBSCRIPTIONS_PATH"]
 
 
 @contextmanager
@@ -1021,7 +1085,7 @@ def test_client_settings_mirror():
             assert index.count("data-settings-toggle") == 1, \
                 "кнопка настроек слепка одна (change settings-toggle-in-header)"
             header_end = index.index("</header>")
-            assert index.index(">Предложения</a>") < \
+            assert index.index(">Провайдеры</a>") < \
                 index.index("data-settings-toggle") < \
                 index.index('id="theme-toggle"') < header_end, \
                 "кнопка настроек — в персональном кластере шапки у кнопки темы"
@@ -1050,11 +1114,16 @@ def test_client_settings_mirror():
                 encoding="utf-8")
             assert ">Главная</a>" in model_page, "крошки слепка не «Главная»"
             assert "data-settings-toggle" not in model_page, \
-                "кнопки настроек нет на странице модели слепка (только главная)"
+                "кнопки настроек нет на странице модели слепка"
             offers_page = (root / "offers" / "index.html").read_text(
                 encoding="utf-8")
-            assert "data-settings-toggle" not in offers_page, \
-                "кнопки настроек нет на странице предложений слепка (только главная)"
+            assert "data-settings-toggle" in offers_page, \
+                "кнопка настроек есть на странице предложений слепка (ревью)"
+            for section_page in ("providers", "routers"):
+                section_html = (root / section_page / "index.html").read_text(
+                    encoding="utf-8")
+                assert "data-settings-toggle" in section_html, \
+                    f"кнопка настроек есть на странице {section_page} слепка (ревью)"
             assert "../../static/js/client-prefs.js" in model_page
 
             assert "static/js/client-prefs.js" in export_web._MIRROR_ASSETS
@@ -1164,6 +1233,148 @@ def test_new_model_badge():
     print("new model badge: OK")
 
 
+def _mirror_offer_keys(page_html, mode, sort_key, sort_dir, fee_on=False):
+    """Симуляция offers.js на экспортированных строках: пул режима +
+    сортировка по data-атрибутам (парный контракт с сервером, D5)."""
+    rows = []
+    for attrs in re.findall(r'<tr class="offer-row"([^>]*)>', page_html):
+        rows.append(dict(re.findall(r'(data-[\w-]+)="([^"]*)"', attrs)))
+
+    def in_pool(d):
+        if mode == "all":
+            return True
+        if mode == "free":
+            return d.get("data-free") == "1"
+        return bool(d.get("data-board")) and d.get("data-personal", "") != ""
+
+    def price(d):
+        return float(d.get("data-price-fee") or 0) if fee_on \
+            else float(d.get("data-price") or 0)
+
+    def num(d, key):
+        v = d.get(key, "")
+        return float(v) if v != "" else None
+
+    pool = [d for d in rows if in_pool(d)]
+
+    def title(d):
+        return d.get("data-title", "")
+
+    rev = sort_dir == "desc"
+    if sort_key == "personal":
+        pool.sort(key=lambda d: (title(d), price(d)))
+        present = [d for d in pool if num(d, "data-personal") is not None]
+        missing = [d for d in pool if num(d, "data-personal") is None]
+        present.sort(key=lambda d: num(d, "data-personal"), reverse=rev)
+        pool = present + missing
+    elif sort_key == "paid":
+        pool.sort(key=lambda d: (title(d), price(d)))
+        present = [d for d in pool if num(d, "data-paid") is not None]
+        missing = [d for d in pool if num(d, "data-paid") is None]
+        present.sort(key=lambda d: num(d, "data-paid"), reverse=True)
+        pool = present + missing
+    elif sort_key == "discount":
+        pool.sort(key=lambda d: (price(d), title(d)))
+        pool.sort(key=lambda d: float(d.get("data-discount") or 0), reverse=rev)
+    elif sort_key == "name":
+        pool.sort(key=lambda d: (price(d), title(d)))
+        pool.sort(key=title, reverse=rev)
+    else:  # price
+        pool.sort(key=lambda d: (title(d), price(d)))
+        pool.sort(key=price, reverse=rev)
+    return [d["data-group-key"] for d in pool]
+
+
+def test_offers_modes_mirror():
+    """Режимы предложений в слепке (change offers-board-modes-gateways):
+    экспорт отдаёт все строки mode=all, offers.js воспроизводит те же
+    видимые ключи, что и сервер, при том же состоянии формы."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        with tempfile.TemporaryDirectory(prefix="bench_offers_modes_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            root = Path(out)
+            page = (root / "offers" / "index.html").read_text(encoding="utf-8")
+            keys_all = re.findall(r'data-group-key="([^"]+)"', page)
+            assert keys_all == ["freebie", "cheap", "alpha", "beta"], keys_all
+            assert 'data-group-key="free"' not in page, \
+                "псевдо-роутер не порождает группу в слепке"
+
+            offers_js = (root / "static" / "js" / "offers.js").read_text(
+                encoding="utf-8")
+            for marker in ("modeOf", "compareRows", "syncFeeCells",
+                           "SORT_DEFAULTS", "inPool", "syncFavoriteRows",
+                           "syncSortHeaders"):
+                assert marker in offers_js, f"offers.js: нет маркера {marker}"
+
+            states = [
+                ("my", "personal", "desc", False),
+                ("my", "price", "asc", False),
+                ("my", "personal", "desc", True),
+                ("free", "paid", "desc", False),
+                ("all", "price", "asc", False),
+                ("all", "price", "desc", False),
+                ("all", "discount", "desc", False),
+                ("all", "name", "asc", False),
+                ("all", "name", "desc", False),
+            ]
+            for mode, sort_key, sort_dir, fee_on in states:
+                params = (f"mode={mode}&sort={sort_key}&dir={sort_dir}"
+                          + ("&fee=1" if fee_on else ""))
+                server_html = client.get(f"/offers?{params}").get_data(
+                    as_text=True)
+                server_keys = re.findall(r'data-group-key="([^"]+)"', server_html)
+                mirror_keys = _mirror_offer_keys(page, mode, sort_key, sort_dir, fee_on)
+                assert mirror_keys == server_keys, (
+                    f"состояние {params}: зеркало {mirror_keys} != сервер {server_keys}")
+    print("offers modes mirror: OK")
+
+
+def test_routers_mirror_page():
+    """Страница шлюзов в слепке (change offers-board-modes-gateways):
+    routers/index.html в составе, карточки и метрики из фикстуры,
+    навигация «Шлюзы» с подсветкой только на своей странице."""
+    with _temp_storage():
+        with tempfile.TemporaryDirectory(prefix="bench_routers_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            root = Path(out)
+            page = (root / "routers" / "index.html").read_text(encoding="utf-8")
+            assert page.count("gateway-card") == 3, page.count("gateway-card")
+            assert "Подключённые к ежедневному синку цен" in page
+            assert "Self-hosted: свои ключи провайдеров" in page
+            assert "Моделей доски с маршрутом: 2 из 2" in page
+            assert ">Провайдеры</a>" in page
+            assert re.search(r'class="is-active"[^>]*>Провайдеры<', page), \
+                "в слепке подсвечен раздел «Провайдеры» на странице списка"
+            offers_page = (root / "offers" / "index.html").read_text(
+                encoding="utf-8")
+            assert ">Провайдеры</a>" in offers_page
+            assert re.search(r'class="is-active"[^>]*>Провайдеры<', offers_page), \
+                "подстраница цен в слепке подсвечивает раздел «Провайдеры»"
+            for host in ("openrouter.ai", "vercel.com", "www.litellm.ai"):
+                assert host in export_web._EXTERNAL_LINK_HOSTS, host
+    print("routers mirror page: OK")
+
+
+def test_providers_hub_mirror():
+    """Хаб раздела «Провайдеры» в слепке: providers/index.html с обеими
+    карточками и статистикой (change offers-board-modes-gateways, ревью)."""
+    with _temp_storage():
+        with tempfile.TemporaryDirectory(prefix="bench_providers_hub_") as out:
+            with _read_only():
+                assert export_web.main(["--out", out]) == 0
+            page = (Path(out) / "providers" / "index.html").read_text(
+                encoding="utf-8")
+            assert ">Цены и предложения</a>" in page
+            assert ">Список провайдеров</a>" in page
+            assert "Моделей доски с маршрутом: 2 из 2" in page
+            assert re.search(r'class="is-active"[^>]*>Провайдеры<', page)
+    print("providers hub mirror: OK")
+
+
 if __name__ == "__main__":
     test_read_only_two_modes()
     test_read_only_inert_controls()
@@ -1182,4 +1393,7 @@ if __name__ == "__main__":
     test_export_mobile_rating_card_grid()
     test_client_settings_mirror()
     test_new_model_badge()
+    test_offers_modes_mirror()
+    test_routers_mirror_page()
+    test_providers_hub_mirror()
     print("\nALL EXPORT TESTS PASSED")

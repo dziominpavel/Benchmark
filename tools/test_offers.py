@@ -6,6 +6,7 @@
 группировка, детектор на границах 10%, устойчивость синка, фильтр подписок.
 Рабочие data/external/offers_* не изменяются (только tmp).
 """
+import json
 import sys
 import tempfile
 from datetime import date, datetime, timezone
@@ -107,6 +108,79 @@ NOUS = [
 ]
 
 NOW = datetime(2026, 12, 14, tzinfo=timezone.utc)
+
+# Обрезанные живые записи каталогов фазы 2 (пробы 2026-12-25): Requesty —
+# дубли одной модели у апстримов и региональный вариант, тиры pricing,
+# настоящая grok-4-fast и не-текстовая запись; DeepInfra — $/1M в
+# metadata.pricing, эмбеддинг и модель без pricing.
+REQUESTY = [
+    {"id": "parasail/deepseek-v4.1-flash-1214", "api": "chat",
+     "supports_output_text": True, "model_canonical_name": "deepseek-v4.1-flash-1214",
+     "pricing": [{"prompt_tokens_threshold": 0, "input_price": 1.5e-07,
+                  "caching_price": 1.5e-07, "cached_price": 3e-09,
+                  "output_price": 6e-07}]},
+    {"id": "deepinfra/deepseek-v4.1-flash-1214", "api": "chat",
+     "supports_output_text": True, "model_canonical_name": "deepseek-v4.1-flash-1214",
+     "pricing": [{"prompt_tokens_threshold": 0, "input_price": 9.8e-08,
+                  "cached_price": 2.94e-09, "output_price": 2.94e-07}]},
+    {"id": "bedrock/gpt-6.3-astra@us-east-1", "api": "chat",
+     "supports_output_text": True, "model_canonical_name": "gpt-6.3-astra",
+     "pricing": [{"prompt_tokens_threshold": 0, "input_price": 8.8e-06,
+                  "caching_price": 1.1e-05, "cached_price": 4.4e-07,
+                  "output_price": 4.4e-05},
+                 {"prompt_tokens_threshold": 272000, "input_price": 1.76e-05,
+                  "caching_price": 2.2e-05, "cached_price": 8.8e-07,
+                  "output_price": 6.6e-05}]},
+    {"id": "azure/gpt-6.3-astra", "api": "chat",
+     "supports_output_text": True, "model_canonical_name": "gpt-6.3-astra",
+     "pricing": [{"prompt_tokens_threshold": 0, "input_price": 8.8e-06,
+                  "caching_price": 1.1e-05, "cached_price": 4.4e-07,
+                  "output_price": 4.4e-05}]},
+    {"id": "xai/grok-4-fast", "api": "chat",
+     "supports_output_text": True, "model_canonical_name": "grok-4-fast",
+     "pricing": [{"prompt_tokens_threshold": 0, "input_price": 2e-07,
+                  "output_price": 5e-07}]},
+    {"id": "google/nano-banana-2", "api": "chat",
+     "supports_output_text": False, "model_canonical_name": "nano-banana-2",
+     "pricing": [{"prompt_tokens_threshold": 0, "input_price": 1e-06,
+                  "output_price": 2e-06}]},
+]
+
+DEEPINFRA = [
+    {"id": "deepseek-ai/DeepSeek-R1-0528",
+     "metadata": {"tags": ["chat", "prompt_cache", "reasoning"],
+                  "pricing": {"input_tokens": 0.5, "output_tokens": 2.15,
+                              "cache_read_tokens": 0.35}}},
+    {"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+     "metadata": {"tags": ["chat", "vlm", "vision", "prompt_cache", "reasoning"],
+                  "pricing": {"input_tokens": 0.098, "output_tokens": 0.294,
+                              "cache_read_tokens": 0.00294}}},
+    {"id": "Qwen/Qwen3-Embedding-8B",
+     "metadata": {"tags": ["embed"],
+                  "pricing": {"input_tokens": 0.01, "output_tokens": 0}}},
+    {"id": "google/nano-banana-2", "metadata": {"tags": ["image-gen"]}},
+]
+
+NOVITA = [
+    {"id": "deepseek/deepseek-v4.1-flash-1214", "display_name": "DeepSeek V4.1 Flash 1214",
+     "output_modalities": ["text"],
+     "pricing": {"prompt": {"origin_price_per_m_decimal": "0.3",
+                           "price_per_m_decimal": "0.3"},
+                 "completion": {"origin_price_per_m_decimal": "1.2",
+                                "price_per_m_decimal": "1.2"},
+                 "input_cache_read": {"origin_price_per_m_decimal": "0.006",
+                                      "price_per_m_decimal": "0.006"}}},
+    {"id": "tencent/hy4", "display_name": "Hy4", "output_modalities": ["text"],
+     "pricing": {"prompt": {"origin_price_per_m_decimal": "0.834",
+                            "price_per_m_decimal": "0.417"},
+                 "completion": {"origin_price_per_m_decimal": "2.501",
+                                "price_per_m_decimal": "1.2505"},
+                 "input_cache_read": {"origin_price_per_m_decimal": "0.042",
+                                      "price_per_m_decimal": "0.021"}}},
+    {"id": "ming-image-0.1-design", "display_name": "Ming Image",
+     "output_modalities": ["text", "image", "video", "audio"],
+     "pricing": {"completion": {"price_per_m_decimal": "0.1"}}},
+]
 
 
 def _rec(model_id, price, list_price=None):
@@ -269,6 +343,160 @@ def test_subscription_active_filter():
     print("subscription active filter: OK")
 
 
+def test_board_aliases_and_annotate():
+    slugs = {"claude-4-5-haiku", "kimi-k3-2-flash", "plain-model"}
+    assert po.board_slug_for_key("plain-model", slugs) == "plain-model"
+    assert po.board_slug_for_key("claude-haiku-4-5", slugs) == "claude-4-5-haiku"
+    # Похожее имя без алиаса не связывается.
+    assert po.board_slug_for_key("kimi-k3", slugs) is None
+    assert po.board_slug_for_key("unknown-model", slugs) is None
+
+    rows = [{"key": "claude-haiku-4-5"}, {"key": "plain-model"}, {"key": "other"}]
+    board = {
+        "claude-4-5-haiku": {"personal": 5.6, "rank": 69, "price": 1.0},
+        "plain-model": {"personal": 40.0, "rank": 3, "price": 2.0},
+    }
+    po.annotate_board(rows, board)
+    assert rows[0]["board_slug"] == "claude-4-5-haiku"
+    assert rows[0]["board_personal"] == 5.6 and rows[0]["board_rank"] == 69
+    assert rows[1]["board_slug"] == "plain-model"
+    assert rows[2]["board_slug"] is None and rows[2]["board_personal"] is None
+
+    # Словарь инъективен, а все цели алиасов существуют в живом реестре.
+    assert len(set(po.BOARD_ALIASES.values())) == len(po.BOARD_ALIASES)
+    import re
+    registry = Path(po.BASE_DIR / "data" / "models.yaml").read_text(encoding="utf-8")
+    live_ids = set(re.findall(r"^\s*-\s*id:\s*(\S+)", registry, re.M))
+    assert set(po.BOARD_ALIASES.values()) <= live_ids, (
+        set(po.BOARD_ALIASES.values()) - live_ids)
+    print("board aliases and annotate: OK")
+
+
+def test_pseudo_router_excluded():
+    snapshot = {"providers": {
+        "openrouter": {"models": [
+            _rec("openrouter/free", 0.0),
+            _rec("lab/real-free", 0.0),
+        ]},
+        "kilo": {"models": [
+            _rec("kilo-auto/free", 0.0),
+            _rec("openrouter/free", 0.0),
+        ]},
+    }}
+    rows = {r["key"]: r for r in po.build_groups(snapshot, now=NOW)}
+    assert "free" not in rows, rows
+    assert rows["real"]["is_free"], rows["real"]
+    print("pseudo router excluded: OK")
+
+
+def test_paid_and_effective_best():
+    snapshot = {"providers": {
+        "openrouter": {"models": [_rec("lab/model-x", 1.0), _rec("lab/model-y", 0.0)]},
+        "vercel": {"models": [_rec("lab/model-x", 1.04), _rec("lab/model-y", 2.0)]},
+    }}
+    rows = {r["key"]: r for r in po.build_groups(snapshot, now=NOW)}
+    assert rows["model-x"]["paid_blended"] == 1.0
+    assert rows["model-y"]["paid_blended"] == 2.0  # платный аналог бесплатной
+
+    # Комиссия 5.5% у openrouter переворачивает лучшего: 1.0*1.055 > 1.04.
+    best, eff = po.effective_best(rows["model-x"], {"openrouter": 5.5, "vercel": 0.0})
+    assert best["provider"] == "vercel" and abs(eff - 1.04) < 1e-12, (best, eff)
+    # Без комиссии в словаре провайдер считается без наценки.
+    best, eff = po.effective_best(rows["model-x"], {})
+    assert best["provider"] == "openrouter" and eff == 1.0
+    print("paid analogue and effective best: OK")
+
+
+def test_gateway_registry_loader_and_fees():
+    import json as _json
+    with tempfile.TemporaryDirectory(prefix="bench_offers_") as tmp:
+        bad = Path(tmp) / "broken.json"
+        bad.write_text("{nope", encoding="utf-8")
+        assert po.load_gateway_registry(bad) == []
+        assert po.load_gateway_registry(Path(tmp) / "missing.json") == []
+        good = Path(tmp) / "registry.json"
+        good.write_text(_json.dumps([
+            {"key": "openrouter", "fee_pct": 5.5},
+            {"key": "vercel", "fee_pct": 0},
+            {"key": "nous", "fee_pct": None},
+            "junk",
+        ]), encoding="utf-8")
+        entries = po.load_gateway_registry(good)
+        assert [e["key"] for e in entries] == ["openrouter", "vercel", "nous"], entries
+        fees = po.gateway_fees(entries + [{"key": "bad", "fee_pct": "x"},
+                                          {"key": "bool", "fee_pct": True}])
+        assert fees == {"openrouter": 5.5, "vercel": 0.0}, fees
+    print("gateway registry loader and fees: OK")
+
+
+def test_new_gateway_adapters():
+    requesty = po.parse_requesty(REQUESTY)
+    by_group = {po.group_key(r["id"]): r for r in requesty}
+    # Дубли апстримов схлопнуты: остался самый дешёвый deepinfra-вариант,
+    # региональный bedrock и azure свелись к одному gpt-6.3-astra.
+    assert set(by_group) == {"deepseek-v4-1-flash-1214", "gpt-6-3-astra",
+                             "grok-4-fast"}, by_group
+    flash = by_group["deepseek-v4-1-flash-1214"]
+    assert flash["id"] == "deepinfra/deepseek-v4.1-flash-1214", flash
+    assert abs(flash["input"] - 0.098) < 1e-9, flash  # за токен × 1e6
+    assert abs(flash["output"] - 0.294) < 1e-9, flash
+    assert abs(flash["cache_read"] - 0.00294) < 1e-12, flash
+    astra = by_group["gpt-6-3-astra"]
+    assert "@" not in astra["id"], astra  # регион срезан с базового id
+    assert abs(astra["input"] - 8.8) < 1e-9, astra  # тир с порогом 0, не 272K
+
+    deepinfra = po.parse_deepinfra(DEEPINFRA)
+    by_id = {r["id"]: r for r in deepinfra}
+    assert set(by_id) == {"deepseek-ai/DeepSeek-R1-0528",
+                          "deepseek-ai/DeepSeek-V4.1-Flash-1214"}, by_id
+    r1 = by_id["deepseek-ai/DeepSeek-R1-0528"]
+    assert r1["input"] == 0.5 and r1["output"] == 2.15, r1  # $/1M уже, без ×1e6
+    assert r1["cache_read"] == 0.35, r1
+    # Кросс-проверка единиц: прямой DeepInfra и его же маршрут в Requesty
+    # дают ту же цену за 1M.
+    assert abs(by_id["deepseek-ai/DeepSeek-V4.1-Flash-1214"]["input"]
+               - flash["input"]) < 1e-12
+
+    novita = po.parse_novita(NOVITA)
+    nov_by_id = {r["id"]: r for r in novita}
+    assert set(nov_by_id) == {"deepseek/deepseek-v4.1-flash-1214",
+                              "tencent/hy4"}, nov_by_id
+    hy4 = nov_by_id["tencent/hy4"]
+    assert hy4["input"] == 0.417 and hy4["list_input"] == 0.834, hy4
+    assert hy4["output"] == 1.2505 and hy4["cache_read"] == 0.021, hy4
+    # Скидка 50% к origin попадает в детектор групп.
+    snap = {"providers": {"novita": {"models": novita}}}
+    rows = {r["key"]: r for r in po.build_groups(snap, now=NOW)}
+    assert rows["hy4"]["is_offer"] and abs(rows["hy4"]["discount_pct"] - 50.0) < 1e-9
+    print("new gateway adapters: OK")
+
+
+def test_sync_zero_records_keeps_previous():
+    """Пустой каталог после парсинга — сбой шлюза: прежний блок сохраняется,
+    снапшот не переписывается (правило «ноль = поломка», не пустой список)."""
+    with tempfile.TemporaryDirectory(prefix="bench_offers_") as tmp:
+        snap = Path(tmp) / "offers_snapshot.json"
+        hist = Path(tmp) / "offers_history.jsonl"
+        snap.write_text(json.dumps({"fetched_at": "2026-12-11T00:00:00+00:00",
+            "providers": {"requesty": {"fetched_at": "2026-12-11T00:00:00+00:00",
+                                       "models": [_rec("lab/old", 1.0)]}}}),
+            encoding="utf-8")
+        before = snap.read_text(encoding="utf-8")
+
+        def fake_fetch(provider_key, url):
+            return {"data": [{"id": "lab/image", "api": "chat",
+                              "supports_output_text": False,
+                              "pricing": [{"prompt_tokens_threshold": 0,
+                                           "input_price": 1e-06,
+                                           "output_price": 2e-06}]}]}
+
+        code = sync_offers.sync(fetch_fn=fake_fetch, providers=["requesty"],
+                                snapshot_path=snap, history_path=hist, now=NOW)
+        assert code == 1, code
+        assert snap.read_text(encoding="utf-8") == before
+    print("sync zero-records guard: OK")
+
+
 if __name__ == "__main__":
     test_adapters_units_and_tiers()
     test_blended_no_cache()
@@ -276,4 +504,10 @@ if __name__ == "__main__":
     test_detector_boundaries()
     test_sync_resilience()
     test_subscription_active_filter()
+    test_board_aliases_and_annotate()
+    test_pseudo_router_excluded()
+    test_paid_and_effective_best()
+    test_gateway_registry_loader_and_fees()
+    test_new_gateway_adapters()
+    test_sync_zero_records_keeps_previous()
     print("test_offers: ALL OK")

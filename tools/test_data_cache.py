@@ -72,6 +72,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import data_cache
 import elo
+import provider_offers
 import render_helpers
 import server
 
@@ -211,6 +212,49 @@ def _git(root: Path, *args: str) -> None:
     )
 
 
+def _offer_rec(model_id, name, price):
+    return {"id": model_id, "name": name, "input": price, "output": price,
+            "cache_read": price, "list_input": None, "list_output": None,
+            "list_cache_read": None, "url": None}
+
+
+def _offers_snapshot_fixture() -> str:
+    """Снапшот предложений: alpha/beta доски, freebie бесплатна вне доски,
+    cheap дешёвая вне доски, openrouter/free — псевдо-роутер (change
+    offers-board-modes-gateways)."""
+    stamp = "2026-12-11T00:00:00+00:00"
+    return json.dumps({
+        "fetched_at": stamp,
+        "providers": {
+            "openrouter": {"fetched_at": stamp, "models": [
+                _offer_rec("lab/alpha", "Alpha", 1.0),
+                _offer_rec("lab/beta", "Beta", 3.0),
+                _offer_rec("lab/freebie", "Freebie", 0.0),
+                _offer_rec("lab/cheap", "Cheap", 0.01),
+                _offer_rec("openrouter/free", "Free Models Router", 0.0),
+            ]},
+            "vercel": {"fetched_at": stamp, "models": [
+                _offer_rec("lab/alpha", "Alpha", 1.04),
+            ]},
+        },
+    }, ensure_ascii=False)
+
+
+def _gateway_registry_fixture() -> str:
+    return json.dumps([
+        {"key": "openrouter", "label": "OpenRouter", "url": "https://openrouter.ai",
+         "class": "synced", "fee_pct": 5.5, "fee_note": "5.5%",
+         "fee_source": "fixture", "free_note": None, "note": "fixture"},
+        {"key": "vercel", "label": "Vercel AI Gateway",
+         "url": "https://vercel.com/ai-gateway",
+         "class": "synced", "fee_pct": 0, "fee_note": "0%",
+         "fee_source": "fixture", "free_note": None, "note": "fixture"},
+        {"key": "litellm", "label": "LiteLLM", "url": "https://www.litellm.ai",
+         "class": "self_hosted", "fee_pct": None, "fee_note": None,
+         "fee_source": None, "free_note": None, "note": "fixture"},
+    ], ensure_ascii=False)
+
+
 @contextmanager
 def _temp_storage():
     """tmp-хранилище с подменой путей elo/server/lookups на время теста."""
@@ -222,9 +266,17 @@ def _temp_storage():
             "index": tmp / "index.json",
             "snapshot": tmp / "aa_snapshot.json",
             "arena_snapshot": tmp / "arena_snapshot.json",
+            "offers_snapshot": tmp / "offers_snapshot.json",
+            "offers_history": tmp / "offers_history.jsonl",
+            "gateway_registry": tmp / "gateway_registry.json",
+            "subscriptions": tmp / "subscription_offers.json",
         }
         _write(paths["models"], MODELS_YAML)
         _write(paths["snapshot"], _snapshot_fixture())
+        _write(paths["offers_snapshot"], _offers_snapshot_fixture())
+        _write(paths["offers_history"], "")
+        _write(paths["gateway_registry"], _gateway_registry_fixture())
+        _write(paths["subscriptions"], "[]\n")
 
         import external_rating as _er
         saved = {
@@ -233,12 +285,20 @@ def _temp_storage():
             "elo.MODELS_PATH": elo.MODELS_PATH,
             "elo.INDEX_PATH": elo.INDEX_PATH,
             "server.INDEX_PATH": server.INDEX_PATH,
+            "provider_offers.SNAPSHOT_PATH": provider_offers.SNAPSHOT_PATH,
+            "provider_offers.HISTORY_PATH": provider_offers.HISTORY_PATH,
+            "provider_offers.GATEWAY_REGISTRY_PATH": provider_offers.GATEWAY_REGISTRY_PATH,
+            "provider_offers.SUBSCRIPTIONS_PATH": provider_offers.SUBSCRIPTIONS_PATH,
         }
         _er.SNAPSHOT_PATH = paths["snapshot"]
         _er.ARENA_SNAPSHOT_PATH = paths["arena_snapshot"]
         elo.MODELS_PATH = paths["models"]
         elo.INDEX_PATH = paths["index"]
         server.INDEX_PATH = paths["index"]
+        provider_offers.SNAPSHOT_PATH = paths["offers_snapshot"]
+        provider_offers.HISTORY_PATH = paths["offers_history"]
+        provider_offers.GATEWAY_REGISTRY_PATH = paths["gateway_registry"]
+        provider_offers.SUBSCRIPTIONS_PATH = paths["subscriptions"]
         data_cache.clear()
         try:
             yield paths
@@ -249,6 +309,10 @@ def _temp_storage():
             elo.MODELS_PATH = saved["elo.MODELS_PATH"]
             elo.INDEX_PATH = saved["elo.INDEX_PATH"]
             server.INDEX_PATH = saved["server.INDEX_PATH"]
+            provider_offers.SNAPSHOT_PATH = saved["provider_offers.SNAPSHOT_PATH"]
+            provider_offers.HISTORY_PATH = saved["provider_offers.HISTORY_PATH"]
+            provider_offers.GATEWAY_REGISTRY_PATH = saved["provider_offers.GATEWAY_REGISTRY_PATH"]
+            provider_offers.SUBSCRIPTIONS_PATH = saved["provider_offers.SUBSCRIPTIONS_PATH"]
 
 
 def test_key_changes_per_file():
@@ -1888,6 +1952,142 @@ def test_progress_board_and_profile():
     print("progress board/profile: OK")
 
 
+def _offer_keys(html: str):
+    return re.findall(r'data-group-key="([^"]+)"', html)
+
+
+def test_offers_modes():
+    """Режимы /offers (change offers-board-modes-gateways): дефолт «Мои
+    модели» по Personal, «Все каталоги» по цене, «Бесплатные» и легаси
+    free=1, цена с комиссией меняет лучшего шлюза."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+
+        my_html = client.get("/offers").get_data(as_text=True)
+        assert _offer_keys(my_html) == ["alpha", "beta"], _offer_keys(my_html)
+        assert "Показано 2 из 2" in my_html
+        assert "Моделей доски без доступного маршрута: 0 из 2" in my_html
+        assert "№1" in my_html and "№2" in my_html, "место в доске рядом с баллом"
+        assert "offer-score" in my_html and "offer-rank" in my_html, \
+            "балл и место раздельными элементами (ревью)"
+        assert ">Итоговый балл" in my_html, "колонка названа «Итоговый балл», не Personal"
+        assert ">Personal<" not in my_html
+        assert 'value="my" checked' in my_html, "сегмент режима: выбраны «Мои модели»"
+        assert 'data-sort-col="personal" class="num-col" aria-sort="descending"' in my_html, \
+            "дефолт сортировки my — итоговый балл по убыванию, стрелка в заголовке"
+        assert 'name="sort" value="personal"' in my_html, "скрытое поле sort в форме"
+        assert "sort-link" in my_html and "sort-arrow" in my_html, \
+            "сортировка по клику на заголовке колонки, как на доске"
+        assert "<select name=\"sort\"" not in my_html, "отдельного select сортировки нет"
+
+        all_html = client.get("/offers?mode=all&sort=price").get_data(as_text=True)
+        assert _offer_keys(all_html) == ["freebie", "cheap", "alpha", "beta"], \
+            _offer_keys(all_html)
+        assert 'data-group-key="free"' not in all_html, "псевдо-роутер не порождает группу"
+
+        free_html = client.get("/offers?mode=free").get_data(as_text=True)
+        assert _offer_keys(free_html) == ["freebie"], _offer_keys(free_html)
+        legacy_html = client.get("/offers?free=1").get_data(as_text=True)
+        assert _offer_keys(legacy_html) == ["freebie"], "легаси free=1 ведёт в режим free"
+
+        bogus_html = client.get("/offers?mode=bogus").get_data(as_text=True)
+        assert _offer_keys(bogus_html) == ["alpha", "beta"], "неизвестный mode деградирует в my"
+
+        # Сортировки по цене по убыванию и по имени (ревью): новые параметры
+        # ?sort=price&dir=desc и совместимость со старыми значениями.
+        desc_html = client.get("/offers?mode=all&sort=price&dir=desc").get_data(as_text=True)
+        assert _offer_keys(desc_html) == ["beta", "alpha", "cheap", "freebie"], \
+            _offer_keys(desc_html)
+        legacy_desc = client.get("/offers?mode=all&sort=price-desc").get_data(as_text=True)
+        assert _offer_keys(legacy_desc) == ["beta", "alpha", "cheap", "freebie"], \
+            _offer_keys(legacy_desc)
+        name_html = client.get("/offers?mode=all&sort=name").get_data(as_text=True)
+        assert _offer_keys(name_html) == ["alpha", "beta", "cheap", "freebie"], \
+            _offer_keys(name_html)
+        name_desc = client.get("/offers?mode=all&sort=name&dir=desc").get_data(as_text=True)
+        assert _offer_keys(name_desc) == ["freebie", "cheap", "beta", "alpha"], \
+            _offer_keys(name_desc)
+        # Ссылка смены колонки сохраняет фильтры и переворачивает активную.
+        link_html = client.get("/offers?mode=all&sort=price&dir=asc&q=lab").get_data(as_text=True)
+        assert "sort=price&amp;dir=desc" in link_html, "клик по активной колонке переворачивает"
+        assert "mode=all" in link_html and "q=lab" in link_html, \
+            "ссылка сортировки сохраняет фильтры"
+
+        # Комиссия 5.5% у OpenRouter переворачивает лучшего для alpha:
+        # каталог — OpenRouter $1.00, с комиссией — Vercel $1.04 < $1.055.
+        fee_html = client.get("/offers?mode=my&fee=1").get_data(as_text=True)
+        alpha_row = re.search(
+            r'data-group-key="alpha".*?</tr>', fee_html, re.S).group(0)
+        assert "Vercel AI Gateway" in alpha_row, "с комиссией лучший — Vercel"
+        assert "OpenRouter" in my_html.split('data-group-key="alpha"')[1].split("</tr>")[0]
+        print("offers modes: OK")
+
+
+def test_routers_page():
+    """Страница «Шлюзы» (change offers-board-modes-gateways): секции по
+    классам биллинга, метрики подключённых из снапшота, комиссия,
+    подсветка навигации."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        resp = client.get("/routers")
+        assert resp.status_code == 200, resp.status_code
+        html = resp.get_data(as_text=True)
+        assert "Подключённые к ежедневному синку цен" in html
+        assert "Self-hosted: свои ключи провайдеров" in html
+        assert 'href="/providers" class="is-active"' in html, \
+            "подсветка раздела «Провайдеры» на странице списка"
+
+        def card(key):
+            return re.search(
+                rf'data-gateway-key="{key}"[^>]*>(.*?)</section>', html, re.S).group(1)
+
+        openrouter = card("openrouter")
+        assert "Моделей доски с маршрутом: 2 из 2" in openrouter, openrouter
+        assert "бесплатных маршрутов: 1" in openrouter, openrouter
+        assert "лучшая цена на доске: 2" in openrouter, openrouter
+        assert "Комиссия пополнения: 5.5%" in openrouter, openrouter
+
+        vercel = card("vercel")
+        assert "Моделей доски с маршрутом: 1 из 2" in vercel, vercel
+        assert "Комиссия пополнения: 0%" in vercel, vercel
+
+        # Self-hosted карточка — в своей секции, без метрик синка.
+        assert html.index("Self-hosted") < html.index('data-gateway-key="litellm"')
+        assert "Моделей доски" not in card("litellm")
+
+        offers_html = client.get("/offers").get_data(as_text=True)
+        assert 'href="/providers" class="is-active"' in offers_html, \
+            "подстраница цен подсвечивает раздел «Провайдеры»"
+        assert 'href="/routers">Список провайдеров</a>' in offers_html, \
+            "вкладка списка провайдеров на странице цен"
+        print("routers page: OK")
+
+
+def test_providers_hub():
+    """Хаб раздела «Провайдеры» (ревью-навигация): карточки подстраниц,
+    статистика из снапшота, один пункт меню подсвечен на всех трёх."""
+    with _temp_storage():
+        server.app.config["TESTING"] = True
+        client = server.app.test_client()
+        resp = client.get("/providers")
+        assert resp.status_code == 200, resp.status_code
+        html = resp.get_data(as_text=True)
+        assert 'href="/providers" class="is-active"' in html
+        assert 'href="/offers">Цены и предложения</a>' in html
+        assert 'href="/routers">Список провайдеров</a>' in html
+        assert "Моделей доски с маршрутом: 2 из 2" in html, html[:2000]
+        assert "Подключено к синку цен: 2" in html, html[:2000]
+        home_html = client.get("/").get_data(as_text=True)
+        assert ">Предложения</a>" not in home_html
+        assert ">Шлюзы</a>" not in home_html
+        assert ">Провайдеры</a>" in home_html
+        assert "data-settings-toggle" not in html, \
+            "в живой консоли кнопки настроек на хабе нет"
+        print("providers hub: OK")
+
+
 if __name__ == "__main__":
     test_key_changes_per_file()
     test_data_key_external_digest()
@@ -1920,4 +2120,7 @@ if __name__ == "__main__":
     test_aa_style_home_page()
     test_board_pagination()
     test_mobile_rating_card_grid()
+    test_offers_modes()
+    test_routers_page()
+    test_providers_hub()
     print("\nALL DATA CACHE TESTS PASSED")

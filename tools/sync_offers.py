@@ -116,7 +116,7 @@ def main(argv=None) -> int:
     parser.add_argument("--skip-if-unchanged", action="store_true",
                         help="не перезаписывать снапшот, если данные не изменились")
     parser.add_argument("--providers",
-                        help="запятая: подмножество шлюзов (по умолчанию все пять)")
+                        help="запятая: подмножество шлюзов (по умолчанию все из PROVIDERS)")
     parser.add_argument("--timeout", type=float, default=40.0)
     args = parser.parse_args(argv)
     providers = None

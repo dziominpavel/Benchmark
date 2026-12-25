@@ -38,7 +38,7 @@
   // в зеркале "/apps/<slug>/" — страницы ниже; главная сама есть корень.
   function appRootPath() {
     var path = location.pathname;
-    var markers = ['/model/', '/offers', '/methodology', '/changelog'];
+    var markers = ['/model/', '/offers', '/providers', '/routers', '/methodology', '/changelog'];
     for (var i = 0; i < markers.length; i++) {
       var pos = path.indexOf(markers[i]);
       if (pos >= 0) return path.slice(0, pos + 1);

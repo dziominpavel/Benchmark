@@ -1,0 +1,259 @@
+[
+  {
+    "key": "vercel",
+    "label": "Vercel AI Gateway",
+    "url": "https://vercel.com/ai-gateway",
+    "class": "synced",
+    "fee_pct": 0,
+    "fee_note": "Без наценки на токены; возможны платёжные сборы при пополнении",
+    "fee_source": "https://byoklist.com/guides/openrouter-alternatives (проверено 2026-12-25)",
+    "free_note": "Бесплатные маршруты в каталоге; часть моделей — с месячным кредитом",
+    "note": "Один из подключённых к ежедневному синку цен"
+  },
+  {
+    "key": "openrouter",
+    "label": "OpenRouter",
+    "url": "https://openrouter.ai",
+    "class": "synced",
+    "fee_pct": 5.5,
+    "fee_note": "5.5% при покупке кредитов (минимум $0.80); по крипте — 5%",
+    "fee_source": "https://byoklist.com/guides/openrouter-alternatives (проверено 2026-12-25)",
+    "free_note": "Варианты :free с рейт-лимитами; есть роутер openrouter/free",
+    "note": "Самый широкий каталог: 600+ моделей от 80+ провайдеров за одним ключом"
+  },
+  {
+    "key": "kilo",
+    "label": "Kilo Code Gateway",
+    "url": "https://kilo.ai",
+    "class": "synced",
+    "fee_pct": 0,
+    "fee_note": "Комиссии шлюза пока нет, цены — по ставкам провайдеров вышестоящего уровня",
+    "fee_source": "https://byoklist.com/guides/openrouter-alternatives (проверено 2026-12-25)",
+    "free_note": "Модели :free с рейт-лимитами (до 200 запросов/час с IP)",
+    "note": "Шлюз кодинг-агента Kilo Code; доступен любому OpenAI-совместимому клиенту"
+  },
+  {
+    "key": "opencode",
+    "label": "OpenCode Zen",
+    "url": "https://opencode.ai/zen",
+    "class": "synced",
+    "fee_pct": 4.6,
+    "fee_note": "Платёжный сбор 4.6% + $0.31 с каждой покупки кредитов; наценки сверх платёжных расходов нет",
+    "fee_source": "https://opencode.ai/docs/zen/ (проверено 2026-12-25)",
+    "free_note": "Бесплатные модели ограниченное время (Big Pickle, бесплатные варианты Zen)",
+    "note": "Модели продаются по себестоимости плюс платёжные сборы"
+  },
+  {
+    "key": "nous",
+    "label": "Nous Portal",
+    "url": "https://portal.nousresearch.com",
+    "class": "synced",
+    "fee_pct": null,
+    "fee_note": "Подписка Plus/Super/Ultra даёт +10% кредитов к цене плана; комиссия разового пополнения не опубликована и в эффективную цену не включается",
+    "fee_source": "https://portal.nousresearch.com (проверено 2026-12-25)",
+    "free_note": "Бесплатные модели на плане Free; скидки к list-ценам видны в самом каталоге",
+    "note": "Аккаунт Hermes Agent: модели, инструменты и облако одним балансом кредитов"
+  },
+  {
+    "key": "requesty",
+    "label": "Requesty",
+    "url": "https://requesty.ai",
+    "class": "synced",
+    "fee_pct": 5,
+    "fee_note": "5% на пополнение поверх цен провайдеров",
+    "fee_source": "https://byoklist.com/guides/openrouter-alternatives (проверено 2026-12-25)",
+    "free_note": "Бесплатные модели до 200 запросов/день без карты",
+    "note": "Ближайший аналог OpenRouter по форме: один ключ, 600+ моделей, фолбэки и лимиты на ключ; подключён к синку цен"
+  },
+  {
+    "key": "nanogpt",
+    "label": "NanoGPT",
+    "url": "https://nano-gpt.com",
+    "class": "topup",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Пополнение криптой/картой; публичный каталог без цен — синк не подключён"
+  },
+  {
+    "key": "aimlapi",
+    "label": "AI/ML API",
+    "url": "https://aimlapi.com",
+    "class": "topup",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Единый ключ на сотни моделей, включая uncensored-варианты; публичный каталог без цен — синк не подключён"
+  },
+  {
+    "key": "edenai",
+    "label": "Eden AI",
+    "url": "https://edenai.run",
+    "class": "topup",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Мультимодальные AI API одним ключом и одним балансом"
+  },
+  {
+    "key": "deepinfra",
+    "label": "DeepInfra",
+    "url": "https://deepinfra.com",
+    "class": "synced",
+    "fee_pct": null,
+    "fee_note": "Прямые цены хостинга без комиссии маршрутизатора",
+    "free_note": null,
+    "note": "Самые низкие цены на ряде открытых моделей (замеры по счетам); подключён к синку цен"
+  },
+  {
+    "key": "novita",
+    "label": "Novita AI",
+    "url": "https://novita.ai",
+    "class": "synced",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Дешёвый хостинг открытых моделей; подключён к синку цен по полному публичному каталогу API"
+  },
+  {
+    "key": "together",
+    "label": "Together AI",
+    "url": "https://together.ai",
+    "class": "host",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Хостинг открытых моделей, файнтюн и выделенные GPU; каталог требует API-ключ — синк не подключён"
+  },
+  {
+    "key": "fireworks",
+    "label": "Fireworks AI",
+    "url": "https://fireworks.ai",
+    "class": "host",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Хостинг открытых моделей и файнтюн; каталог требует API-ключ — синк не подключён"
+  },
+  {
+    "key": "groq",
+    "label": "Groq",
+    "url": "https://groq.com",
+    "class": "host",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": "Бесплатный Developers-план: до 100 запросов/день на gpt-oss",
+    "note": "Скорость первого токена на LPU; каталог требует ключ — синк не подключён"
+  },
+  {
+    "key": "cerebras",
+    "label": "Cerebras",
+    "url": "https://cerebras.ai",
+    "class": "host",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": "Пробный кредит $5 на 30 дней",
+    "note": "Самая низкая задержка инференса открытых моделей; каталог требует ключ — синк не подключён"
+  },
+  {
+    "key": "baseten",
+    "label": "Baseten",
+    "url": "https://baseten.co",
+    "class": "host",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Хостинг открытых моделей по низким ценам (в тройке самых дешёвых на gpt-oss-120b по замерам)"
+  },
+  {
+    "key": "huggingface",
+    "label": "Hugging Face Inference Providers",
+    "url": "https://huggingface.co",
+    "class": "host",
+    "fee_pct": 0,
+    "fee_note": "Цены провайдеров без наценки роутера",
+    "fee_source": "https://byoklist.com/guides/openrouter-alternatives (проверено 2026-12-25)",
+    "free_note": "PRO-аккаунт даёт $2/месяц на инференс",
+    "note": "Роутер router.huggingface.co к партнёрам; публичный каталог без цен — синк не подключён"
+  },
+  {
+    "key": "cloudflare",
+    "label": "Cloudflare Workers AI",
+    "url": "https://workers.cloudflare.com",
+    "class": "host",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": "Ежедневный бесплатный лимит нейронов на аккаунте",
+    "note": "Модели на краю сети Cloudflare; доступ по аккаунту и токену — синк не подключён"
+  },
+  {
+    "key": "litellm",
+    "label": "LiteLLM",
+    "url": "https://www.litellm.ai",
+    "class": "self_hosted",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Self-hosted прокси: 100+ провайдеров своими ключами, виртуальные ключи и бюджеты; пополнять нужно провайдеров, а не LiteLLM"
+  },
+  {
+    "key": "bifrost",
+    "label": "Bifrost (Maxim AI)",
+    "url": "https://github.com/maximhq/bifrost",
+    "class": "self_hosted",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Лёгкий self-hosted шлюз на Go с низкой задержкой; ключи провайдеров — свои"
+  },
+  {
+    "key": "portkey",
+    "label": "Portkey",
+    "url": "https://portkey.ai",
+    "class": "self_hosted",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Managed/self-hosted шлюз с guardrails и политиками; запросы идут своими ключами провайдеров"
+  },
+  {
+    "key": "openrouter-auto",
+    "label": "OpenRouter Auto / Free Models Router",
+    "url": "https://openrouter.ai",
+    "class": "smart_router",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": "openrouter/free сам выбирает доступную бесплатную модель",
+    "note": "Умный роутер: модель выбирается на каждый запрос, цена зависит от выбранной модели; псевдо-модели в каталоги цен не попадают"
+  },
+  {
+    "key": "kilo-auto",
+    "label": "Kilo Auto",
+    "url": "https://kilo.ai",
+    "class": "smart_router",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": "Есть бесплатный авто-режим",
+    "note": "Авто-выбор модели внутри шлюза Kilo; цена зависит от выбранной модели"
+  },
+  {
+    "key": "martian",
+    "label": "Martian Router",
+    "url": "https://withmartian.com",
+    "class": "smart_router",
+    "fee_pct": null,
+    "fee_note": "Оплата за запросы поверх цены модели (публично — $20 за 5000 запросов)",
+    "free_note": null,
+    "note": "Выбор модели по предсказанному качеству на запрос; независимые замеры экономии скромнее маркетинговых обещаний"
+  },
+  {
+    "key": "notdiamond",
+    "label": "NotDiamond",
+    "url": "https://notdiamond.ai",
+    "class": "smart_router",
+    "fee_pct": null,
+    "fee_note": null,
+    "free_note": null,
+    "note": "Не шлюз, а советчик «какую модель взять» на запрос; выбранную модель исполняет ваш клиент"
+  }
+]

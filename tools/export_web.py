@@ -111,6 +111,8 @@ def build_url_map(model_ids: list[str]) -> dict:
         "/": "index.html",
         "/methodology": "methodology/index.html",
         "/offers": "offers/index.html",
+        "/providers": "providers/index.html",
+        "/routers": "routers/index.html",
         "/changelog": "changelog/index.html",
         "/compare": "compare/index.html",
     }
@@ -352,6 +354,27 @@ _EXTERNAL_LINK_HOSTS = (
     "openrouter.ai",
     "cursor.com",
     "docs.devin.ai",
+    # Официальные сайты из реестра шлюзов (страница /routers) — навигация.
+    "kilo.ai",
+    "opencode.ai",
+    "portal.nousresearch.com",
+    "requesty.ai",
+    "nano-gpt.com",
+    "aimlapi.com",
+    "edenai.run",
+    "deepinfra.com",
+    "novita.ai",
+    "together.ai",
+    "fireworks.ai",
+    "groq.com",
+    "cerebras.ai",
+    "baseten.co",
+    "huggingface.co",
+    "workers.cloudflare.com",
+    "www.litellm.ai",
+    "portkey.ai",
+    "withmartian.com",
+    "notdiamond.ai",
 )
 
 
@@ -475,7 +498,9 @@ def _build(args: argparse.Namespace, out_root: Path) -> int:
         _write(f"model/{mid}/index.html", _fetch(client, f"/model/{mid}"))
 
     _write("methodology/index.html", _fetch(client, "/methodology"))
-    _write("offers/index.html", _fetch(client, "/offers"))
+    _write("offers/index.html", _fetch(client, "/offers?mode=all&sort=price"))
+    _write("providers/index.html", _fetch(client, "/providers"))
+    _write("routers/index.html", _fetch(client, "/routers"))
     _write("changelog/index.html", _fetch(client, "/changelog"))
     _write("compare/index.html", _fetch(client, "/compare"))
 
