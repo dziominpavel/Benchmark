@@ -1,7 +1,7 @@
 {
   "aa_index_version": "5.1.1",
-  "checked_at": "2026-12-25T13:45:29.433607+00:00",
-  "fetched_at": "2026-12-24T15:57:06.888713+00:00",
+  "checked_at": "2026-12-25T21:35:38.991105+00:00",
+  "fetched_at": "2026-12-25T21:35:38.991105+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -1130,6 +1130,24 @@
       },
       "progress_index": 319.85751173633,
       "progress_index_version": "1"
+    },
+    "ling-3-3-flash": {
+      "aa_index": 41,
+      "effort_used": "headline",
+      "evaluations": {
+        "aa_briefcase": 1633.0,
+        "automation_bench": 78.7,
+        "frontier_code": 23.9,
+        "frontier_physics": 1.4,
+        "gdp_pdf": 38.0,
+        "hle_diamond": 37.1,
+        "omniscience_accuracy": 34.03,
+        "omniscience_non_hallucination": 79.23,
+        "terminal_bench": 61.1,
+        "terminal_bench_science": 39.0
+      },
+      "progress_index": null,
+      "progress_index_version": null
     },
     "mimo-v2-6-flash": {
       "aa_index": 27,

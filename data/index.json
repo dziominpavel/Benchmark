@@ -1,7 +1,7 @@
 {
   "version": 3,
   "updated": "2026-12-25",
-  "external_digest": "e5b91e5c28d2a112bd6a16e044af65161a3abd03f2a402735d784ba74d1b0653",
+  "external_digest": "3cc022dd584d373e1c897c17010b43f5d0bc2c6c8bb6b07485169a0a663e4874",
   "models": {
     "amazon-ergo": {
       "name": "Amazon Ergo",
@@ -171,6 +171,10 @@
       "name": "Ling 3.2 Flash",
       "added": "2026-12-13"
     },
+    "ling-3-3-flash": {
+      "name": "Ling 3.3 Flash",
+      "added": "2026-12-25"
+    },
     "mimo-v2-6-flash": {
       "name": "MiMo-V2.6-Flash",
       "added": "2026-09-22"
@@ -288,8 +292,8 @@
     "weights_fingerprint": "d4d6afe8d22304657e338513740d87571d4f656d63573216e8a0483272a52d87",
     "aa_index_version": "5.1.1",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-24T15:57:06.888713+00:00",
-    "checked_at": "2026-12-25T13:45:29.433607+00:00",
+    "fetched_at": "2026-12-25T21:35:38.991105+00:00",
+    "checked_at": "2026-12-25T21:35:38.991105+00:00",
     "arena_fetched_at": "2026-12-24T22:12:48.278978+00:00",
     "models": {
       "amazon-ergo": {
@@ -1896,6 +1900,38 @@
         "display_fixed": false,
         "progress_index": 319.85751173633,
         "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1.1",
+        "arena_rating": null,
+        "arena_ci": null,
+        "arena_votes": null,
+        "arena_rank": null,
+        "arena_effort": null,
+        "arena_comp": null,
+        "arena_frozen": false
+      },
+      "ling-3-3-flash": {
+        "personal": 46.63649122807017,
+        "categories": {
+          "coding": 38.78,
+          "knowledge": 61.49466666666665,
+          "general": 56.63000000000001
+        },
+        "aa_index": 41,
+        "effort_used": "headline",
+        "briefcase_norm": 56.03666666666665,
+        "briefcase_out_of_range": false,
+        "price": null,
+        "task_price": null,
+        "task_input_tokens": null,
+        "task_output_tokens": null,
+        "task_cost_effort": null,
+        "pricing": null,
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": null,
+        "progress_index_version": null,
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
         "arena_rating": null,
