@@ -1196,6 +1196,32 @@ def _candidate_verdict(exc: Exception) -> str:
     return VERDICT_INCOMPLETE
 
 
+def _snapshot_check_age_hours(
+    snapshot: dict | None, now: datetime | None = None
+) -> float | None:
+    """Возраст последней успешной проверки снимка в часах или None.
+
+    Берётся `checked_at` (дата проверки даже без изменений данных),
+    при его отсутствии — `fetched_at` (fallback projection `section_meta`).
+    Непарсируемые/отсутствующие метки и метка из будущего дают None:
+    гейт свежести fail-open и должен пропустить sync дальше, а не
+    запирать его навсегда на битых данных.
+    """
+    if not snapshot:
+        return None
+    raw = snapshot.get("checked_at") or snapshot.get("fetched_at")
+    if not raw:
+        return None
+    try:
+        stamp = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    age = ((now or datetime.now(timezone.utc)) - stamp).total_seconds() / 3600.0
+    return age if age >= 0 else None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Синхронизация снапшота AA")
     parser.add_argument("--snapshot", type=Path, default=SNAPSHOT_PATH)
@@ -1219,6 +1245,14 @@ def main(argv: list[str] | None = None) -> int:
         "--skip-if-unchanged",
         action="store_true",
         help="не перезаписывать снапшот, если модели и версия индекса те же",
+    )
+    parser.add_argument(
+        "--min-check-interval-hours",
+        type=float,
+        default=0.0,
+        help="плановая попытка workflow: не ходить в сеть, если последняя "
+        "успешная проверка (checked_at снимка) была младше N часов; "
+        "код 0, файлы не трогаются (0 — гейт выключен)",
     )
     parser.add_argument(
         "--accept-mass-freeze",
@@ -1246,6 +1280,20 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         prev_snapshot = None
+    # Гейт свежести плановой попытки: workflow запускается ежечасно
+    # (GitHub может задержать или потерять конкретный тик), но настоящая
+    # проверка — не чаще раза в порог часов с последней успешной.
+    # Свежая попытка выходит кодом 0 до сети и до любых записей файлов:
+    # шаг коммита workflow тогда просто не находит изменений.
+    if args.min_check_interval_hours > 0:
+        age_hours = _snapshot_check_age_hours(prev_snapshot)
+        if age_hours is not None and age_hours < args.min_check_interval_hours:
+            print(
+                f"пропуск по свежести проверки: последняя была "
+                f"{age_hours:.1f} ч назад (< {args.min_check_interval_hours:g} ч), "
+                f"сеть не запрашивалась"
+            )
+            return 0
     prev_models = (prev_snapshot or {}).get("models") or {}
     # Уже замороженные в прошлом снимке slug: их повторная заморозка —
     # стабильный статус, а не событие (предохранитель считает новые).
@@ -1624,6 +1672,17 @@ def main(argv: list[str] | None = None) -> int:
             by_id[slug] = {"id": slug, "name": name or slug, "added": today}
     updated_entries = list(by_id.values())
     registry_changed = _registry_key(updated_entries) != _registry_key(reg_entries)
+    # Новые для владельца модели этого прогона: записи, которых не было
+    # ни в реестре на старте, ни в прошлом снимке (orphan-adoption уже
+    # известного снимку slug новой моделью не считается). Строка
+    # `new_models:` — контракт с sync-external.yml (Telegram о результате
+    # прогона); её отсутствие в логе = гейт свежести или падение синка.
+    added_slugs = sorted(
+        {e["id"] for e in updated_entries} - known_ids - set(prev_models)
+    )
+    new_models_line = f"new_models: {len(added_slugs)}:" + (
+        f" {','.join(added_slugs)}" if added_slugs else ""
+    )
     candidates_changed = candidates_state != candidates_before
     snapshot_unchanged = (
         prev_snapshot is not None
@@ -1664,6 +1723,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"без изменений оценок: снимок не перезаписан ({stats_line})")
         else:
             print(f"без изменений: снимок не перезаписан ({stats_line})")
+        print(new_models_line)
         return 0
 
     write_json_atomic(args.snapshot, payload, sort_keys=True, trailing_newline=True, mkdir=True)
@@ -1678,6 +1738,7 @@ def main(argv: list[str] | None = None) -> int:
         f"(моделей AA: {len(payload['models'])}, версия индекса "
         f"{payload['aa_index_version']}, fetched_at {fetched_at}; {stats_line})"
     )
+    print(new_models_line)
     return 0
 
 

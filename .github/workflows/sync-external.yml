@@ -1,8 +1,12 @@
 name: sync-external
 
-# Четырёхкратная в сутки синхронизация снапшота Artificial Analysis (capability
-# external-rating, change benchmark-v2-personal-index). Провайдер фазы 1 —
-# публичные страницы моделей AA, ключ не нужен; секрет/доступы не используются.
+# Плановые попытки синхронизации снапшота Artificial Analysis (capability
+# external-rating, change benchmark-v2-personal-index): ежечасно в дневном
+# окне владельца, настоящая проверка — не чаще раза в 5 часов по
+# --min-check-interval-hours (гейт свежести в sync_aa.py: свежая попытка
+# выходит кодом 0 до сети и без записей). Сам синк секретов не требует
+# (публичные страницы); опциональные секреты TELEGRAM_* использует
+# только алерт о падении внизу файла.
 # Коммит данных — только если данные источника изменились (sync_aa.py
 # --skip-if-unchanged сравнивает модели и версию индекса, fetched_at не в счёт):
 # пересобирается index.json, коммитятся снапшот, история и индекс вместе
@@ -17,16 +21,28 @@ name: sync-external
 # перепроверки растут по счётчику неудач (incomplete 7/30/90 дней,
 # deprecated 30/90 дней); исключённые slug из aa_ignored.json discovery
 # не проверяет никогда. Сводка discovery — в summary шага синхронизации.
+# Исход настоящего прогона — Telegram владельцу (шаги внизу файла):
+# успех — статус, время и новые модели (не пропущенные гейтом тики
+# молчат); падение — алерт не чаще раза в сутки (marker в Actions
+# cache). Секреты TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID, шаги
+# continue-on-error, чтобы алерт никогда не маскировал исход прогона;
+# без секретов — warning.
 
 on:
   schedule:
-    # 04:42/10:42/16:42/22:42 UTC = 07:42/13:42/19:42/01:42 (Минск, UTC+3):
-    # первый прогон — до пробуждения владельца, последний — после отхода
+    # Попытки ежечасно в окне 04:42–22:42 UTC = 07:42–01:42 (Минск, UTC+3):
+    # первый тик — до пробуждения владельца, последний — после отхода
     # ко сну; ночь между 01:42 и 07:42 пропускается (AA в это время новых
-    # цифр, как правило, не публикует). Один прогон — ~100 страниц моделей
+    # цифр, как правило, не публикует). Частые тики компенсируют задержки
+    # и потери планировщика GitHub (schedule — best-effort: может прийти
+    # на часы позже или не прийти вовсе): настоящую проверку делает
+    # только первая дошедшая попытка, когда предыдущей успешной
+    # проверке уже не меньше 5 часов
+    # (--min-check-interval-hours ниже; ручной workflow_dispatch гейт
+    # обходит). Один настоящий прогон — ~70 страниц моделей
     # последовательно + датасет Progress; concurrency ниже не даёт прогонам
     # накладываться. Коммит данных — только при изменениях (см. шаг ниже).
-    - cron: "42 4,10,16,22 * * *"
+    - cron: "42 4-22 * * *"
   workflow_dispatch:
 
 permissions:
@@ -46,10 +62,15 @@ jobs:
         with:
           enable-cache: true
       - name: Синхронизация снапшота AA
+        id: sync-aa
         run: |
           set -o pipefail
           status=0
-          uv run python tools/sync_aa.py --skip-if-unchanged 2>&1 | tee sync-aa.log || status=$?
+          # Гейт свежести — только для плановых тиков; ручной
+          # workflow_dispatch всегда проверяет AA по-настоящему.
+          gate=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then gate="--min-check-interval-hours 5"; fi
+          uv run python tools/sync_aa.py --skip-if-unchanged $gate 2>&1 | tee sync-aa.log || status=$?
           # Строка discovery: — контракт с sync_aa.py (печать сводки);
           # поля checked=/parse_failures= менять только вместе с ним.
           disc="$(grep '^discovery:' sync-aa.log || true)"
@@ -66,6 +87,26 @@ jobs:
             if [ -n "$checked" ] && [ "$checked" -gt 0 ] && [ "$pf" = "$checked" ]; then
               echo "::warning title=Discovery AA: все кандидаты упали на парсинге::Проверено кандидатов: $checked; parse_failures: $pf. Возможна поломка парсера или вёрстки AA."
             fi
+          fi
+          # Строка new_models: — контракт с sync_aa.py: есть только у
+          # настоящего прогона (гейт свежести выходит до сети, падение —
+          # до строки). Настоящий прогон метим output'ом для Telegram-
+          # шага успеха внизу; новые модели — также в summary шага.
+          new_line="$(grep '^new_models:' sync-aa.log || true)"
+          if [ -n "$new_line" ]; then
+            echo "real=true" >> "$GITHUB_OUTPUT"
+            echo "new_models_line=$new_line" >> "$GITHUB_OUTPUT"
+            if [ "$new_line" != "new_models: 0:" ]; then
+              {
+                echo '### Новые модели AA'
+                echo ''
+                echo '```'
+                echo "$new_line"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "real=false" >> "$GITHUB_OUTPUT"
           fi
           if [ "$status" -ne 0 ]; then exit "$status"; fi
       - name: Синхронизация снапшота Arena WebDev
@@ -132,3 +173,106 @@ jobs:
           if [ "${{ steps.commit.outputs.pushed }}" = "true" ]; then
             gh workflow run notify-store.yml --ref main
           fi
+      # Успешный НАСТОЯЩИЙ прогон — Telegram владельцу со статусом,
+      # временем и новыми моделями. Гейт свежести пропускает тики до
+      # сети: у них нет output real, и шаг не срабатывает (без спама
+      # ежечасно). Троттла нет: гейт ограничивает настоящие проверки
+      # примерно четырьмя в сутки самим условием срабатывания.
+      - name: Telegram о результате sync-external
+        if: success() && steps.sync-aa.outputs.real == 'true'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NEW_MODELS_LINE: ${{ steps.sync-aa.outputs.new_models_line }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::warning::Секреты TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID не заданы — Telegram-алерт пропущен."
+            exit 0
+          fi
+          count="$(printf '%s' "$NEW_MODELS_LINE" | sed -n 's/^new_models: \([0-9][0-9]*\):.*/\1/p')"
+          list="$(printf '%s' "$NEW_MODELS_LINE" | sed -n 's/^new_models: [0-9][0-9]*: //p')"
+          if [ -n "$count" ] && [ "$count" -gt 0 ]; then
+            shown_list="$(printf '%s' "$list" | cut -d, -f1-10 | tr ',' '\n' | sed 's/^/• /')"
+            new_text="Новые модели ($count):"
+            new_text="$new_text
+          $shown_list"
+            if [ "$count" -gt 10 ]; then new_text="$new_text
+          …и ещё $((count-10))"; fi
+          else
+            new_text="Новых моделей нет"
+          fi
+          # Дата по-русски без зависимости от локали раннера:
+          # Минск — неподвижно UTC+3, месяцы задаём массивом.
+          stamp="$(date -u -d '+3 hours' '+%d|%m|%H:%M')"
+          day="${stamp%%|*}"; rest="${stamp#*|}"; month="${rest%%|*}"; clock="${rest#*|}"
+          months=(января февраля марта апреля мая июня июля августа сентября октября ноября декабря)
+          when="$((10#$day)) ${months[$((10#$month-1))]}, $clock"
+          msg="✅ Benchmark: синхронизация успешна
+          $when
+
+          $new_text"
+          echo "$msg"
+          curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${msg}" \
+            --data-urlencode "disable_web_page_preview=true" >/dev/null
+          echo "Telegram-сообщение об успехе отправлено."
+      # Алерт о падении: Telegram владельцу, не чаще раза в сутки.
+      # Троттл — marker-файл в Actions cache с суточным префиксом ключа:
+      # первый упавший прогон дня шлёт и сохраняет marker, остальные
+      # упавшие прогоны дня видят restored marker и молчат; на следующий
+      # день префикс другой — алерт повторяется, пока синк мёртв.
+      # Все три шага continue-on-error: алерт не должен маскировать
+      # исходное падение (job и так красный) и не должен делать
+      # зелёный прогон красным. Без секретов — warning и пропуск.
+      - name: Восстановить marker Telegram-алерта за сегодня
+        if: failure()
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .sync-alert-state
+          key: sync-fail-alert-${{ format(time(), 'yyyy-MM-dd') }}-${{ github.run_id }}
+          restore-keys: |
+            sync-fail-alert-${{ format(time(), 'yyyy-MM-dd') }}-
+      - name: Telegram-алерт о падении sync-external
+        if: failure()
+        continue-on-error: true
+        id: telegram-alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -f .sync-alert-state/marker ]; then
+            echo "Telegram-алерт уже отправлен сегодня — пропуск дубля."
+            exit 0
+          fi
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::warning::Секреты TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID не заданы — Telegram-алерт пропущен."
+            exit 0
+          fi
+          mkdir -p .sync-alert-state
+          date -u +%FT%TZ > .sync-alert-state/marker
+          stamp="$(date -u -d '+3 hours' '+%d|%m|%H:%M')"
+          day="${stamp%%|*}"; rest="${stamp#*|}"; month="${rest%%|*}"; clock="${rest#*|}"
+          months=(января февраля марта апреля мая июня июля августа сентября октября ноября декабря)
+          when="$((10#$day)) ${months[$((10#$month-1))]}, $clock"
+          msg="🔴 Benchmark: синхронизация упала
+          $when
+
+          Что случилось, видно здесь:
+          ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          echo "$msg"
+          curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${msg}" \
+            --data-urlencode "disable_web_page_preview=true" >/dev/null
+          echo "sent=true" >> "$GITHUB_OUTPUT"
+          echo "Telegram-алерт отправлен."
+      - name: Сохранить marker Telegram-алерта
+        if: failure() && steps.telegram-alert.outputs.sent == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .sync-alert-state
+          key: sync-fail-alert-${{ format(time(), 'yyyy-MM-dd') }}-${{ github.run_id }}

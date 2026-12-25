@@ -1331,6 +1331,7 @@ def test_sync_discovery_new_model_and_rename():
             assert "- id: slug-new" in registry, registry
             assert "name: Brand New" in registry, registry
             assert "name: Renamed A" in registry, registry
+            assert "new_models: 1: slug-new" in out.getvalue(), out.getvalue()
     finally:
         sync_aa.fetch_page = original_fetch
         sync_aa.fetch_sitemap = original_sitemap
@@ -2264,6 +2265,107 @@ def test_arena_sync():
     print("arena sync: OK")
 
 
+def test_sync_freshness_gate():
+    """Гейт свежести плановой попытки (--min-check-interval-hours):
+    свежая проверка — пропуск до сети без записей файлов; старая или
+    битая метка — настоящий sync (fail-open)."""
+    import contextlib
+    import io
+    import json
+    import tempfile
+    from datetime import datetime, timedelta, timezone
+
+    import sync_aa
+
+    page65 = _page_for_score(65)
+
+    def run(tmp_path, extra=()):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = sync_aa.main([
+                "--models", str(tmp_path / "models.yaml"),
+                "--snapshot", str(tmp_path / "aa_snapshot.json"),
+                "--history", str(tmp_path / "aa_history.jsonl"),
+                "--candidates", str(tmp_path / "aa_candidates.json"),
+                *extra,
+            ])
+        return code, out.getvalue(), err.getvalue()
+
+    orig_fetch = sync_aa.fetch_page
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "models.yaml").write_text(
+                "models:\n  - id: m-x\n    name: Model X\n    added: 2026-01-01\n",
+                encoding="utf-8",
+            )
+            sync_aa.fetch_page = lambda slug, timeout=30.0: (
+                f"<title>Model X Models - AA</title>{page65}"
+            )
+            code, _, err = run(tmp_path, ["--no-discover"])
+            assert code == 0, err
+            snap_path = tmp_path / "aa_snapshot.json"
+            hist_path = tmp_path / "aa_history.jsonl"
+            snap_before = snap_path.read_bytes()
+            hist_before = hist_path.read_bytes() if hist_path.exists() else None
+
+            def boom(slug, timeout=30.0):
+                raise AssertionError(f"сеть не должна запрашиваться: {slug}")
+
+            gated = ["--no-discover", "--skip-if-unchanged",
+                     "--min-check-interval-hours", "5"]
+            sync_aa.fetch_page = boom
+            code, out, err = run(tmp_path, gated)
+            assert code == 0, err
+            assert "пропуск по свежести" in out, out
+            assert "new_models:" not in out, out
+            assert snap_path.read_bytes() == snap_before
+            assert (hist_path.read_bytes() if hist_path.exists() else None) == hist_before
+
+            # Fallback на fetched_at: checked_at убран, fetched_at свежий —
+            # пропуск тот же.
+            snap = json.loads(snap_before)
+            snap.pop("checked_at", None)
+            snap_path.write_text(json.dumps(snap), encoding="utf-8")
+            code, out, err = run(tmp_path, gated)
+            assert code == 0, err
+            assert "пропуск по свежести" in out, out
+
+            # Старая проверка (6 ч назад): гейт пропускает в настоящий sync.
+            fetched: list[str] = []
+
+            def fetch_track(slug, timeout=30.0):
+                fetched.append(slug)
+                return f"<title>Model X Models - AA</title>{page65}"
+
+            sync_aa.fetch_page = fetch_track
+            snap = json.loads(snap_path.read_text(encoding="utf-8"))
+            old = (datetime.now(timezone.utc) - timedelta(hours=6)).isoformat()
+            snap["checked_at"] = old
+            snap["fetched_at"] = old
+            snap_path.write_text(json.dumps(snap), encoding="utf-8")
+            code, out, err = run(tmp_path, gated)
+            assert code == 0, err
+            assert fetched == ["m-x"], fetched
+            assert "пропуск по свежести" not in out
+            assert "new_models: 0:" in out, out
+            new_snap = json.loads(snap_path.read_text(encoding="utf-8"))
+            assert datetime.fromisoformat(new_snap["checked_at"]) > datetime.fromisoformat(old)
+
+            # Битые метки: fail-open, sync идёт в сеть.
+            fetched.clear()
+            snap = json.loads(snap_path.read_text(encoding="utf-8"))
+            snap["checked_at"] = "не дата"
+            snap["fetched_at"] = "тоже не дата"
+            snap_path.write_text(json.dumps(snap), encoding="utf-8")
+            code, out, err = run(tmp_path, gated)
+            assert code == 0, err
+            assert fetched == ["m-x"], fetched
+    finally:
+        sync_aa.fetch_page = orig_fetch
+    print("sync freshness gate: OK")
+
+
 if __name__ == "__main__":
     test_briefcase_norm()
     test_personal_and_categories()
@@ -2276,6 +2378,7 @@ if __name__ == "__main__":
     test_clipping_warning_sync()
     test_effort_segments()
     test_sync_review_fixes()
+    test_sync_freshness_gate()
     test_index_staleness_guards()
     test_methodology_texts()
     test_briefcase_out_of_range_flag()
