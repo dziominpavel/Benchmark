@@ -1,16 +1,13 @@
 schema: spec-driven
 
 context: |
-  Benchmark — репозиторий для сравнения LLM-моделей через попарные сравнения и ELO-рейтинг.
-  Модели отвечают на аналитические задачи (анализ проекта, поиск багов, планирование),
-  судья сравнивает два ответа и выбирает победителя, ELO пересчитывается.
-  Данные бенчмарка — текстовые артефакты: задачи (tasks/), тексты ответов
-  (answers/, локально, вне git), вердикты (matchups/), реестр (models.yaml),
-  кэш ELO (index.json). Инструменты (tools/), веб-сервер leaderboard
-  (tools/server.py) и skills обслуживают этот процесс.
-  Прогоны выполняются skills benchmark-run-a / benchmark-run-b
-  (фиксированные слоты modelA / modelB), судейство — skill benchmark-judge
-  или вручную по docs/judge-prompt.md с записью через веб-UI или tools/record_verdict.py.
+  Benchmark V2 — личный автоматический рейтинг моделей на основе публичных
+  оценок Artificial Analysis (AA). Главная доска и страница модели показывают
+  Итоговый балл и его категории из data/external/aa_snapshot.json; данные
+  обновляются ежедневным workflow sync-external.
+  Ручной контур V1 (прогоны A/B, судьи, вердикты, ELO-страницы) удалён из
+  приложения; генератор индекса tools/elo.py (имя историческое) работает без
+  журнала вердиктов, который остаётся на диске архивом и кодом не читается.
   OpenSpec-артефакты (proposal, design, tasks, specs) — на русском,
   кроме normative keywords MUST/SHALL/MUST NOT и заголовков сценариев WHEN/THEN/AND.
   Код и идентификаторы — на английском.
