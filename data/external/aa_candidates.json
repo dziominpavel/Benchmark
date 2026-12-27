@@ -510,253 +510,253 @@
     "verdict": "incomplete"
   },
   "gemini-3-deep-think": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-3-flash-preview": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-3-pro-preview": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-3-12b-instruct": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-3-1b-instruct": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-3-270m": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-3-27b-instruct": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-3-4b-instruct": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-3n-e2b-instruct": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-3n-e4b-instruct": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-3n-e4b-preview-0520": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-4-12b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-4-e2b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemma-4-e4b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-4-5": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-4-5-air": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-4-5v": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-4-6": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-4-6v": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-4-7": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-4-7-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-5-1": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-5-2": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-5-turbo": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "glm-5v-turbo": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-3-5-turbo": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-3-5-turbo-0613": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4-1": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4-1-mini": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4-1-nano": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4-5-preview": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4-turbo": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4o": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4o-2024-05-13": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4o-2024-08-06": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4o-chatgpt": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4o-chatgpt-03-25": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4o-mini": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4o-mini-realtime-dec-24": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-4o-realtime-dec-24": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5-1": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5-1-codex": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5-1-codex-mini": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5-2-codex": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5-3-codex": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5-4": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5-4-mini": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5-4-nano": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gpt-5-4-pro": {
