@@ -250,28 +250,28 @@
     "verdict": "incomplete"
   },
   "deepseek-v3-1": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "deepseek-v3-1-terminus": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "deepseek-v3-2": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "deepseek-v3-2-0925": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "deepseek-v3-2-speciale": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "deepseek-v4-1-flash-0910": {
@@ -280,48 +280,48 @@
     "verdict": "incomplete"
   },
   "deepseek-v4-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "deepseek-v4-flash-0420": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "deepseek-v4-flash-vision": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "deepseek-v4-pro-0424": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "devstral-2": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "devstral-medium": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "devstral-small": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "devstral-small-2": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "devstral-small-2505": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "dfs-flash1": {
@@ -330,183 +330,183 @@
     "verdict": "incomplete"
   },
   "diffusiongemma-26b-a4b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "doubao-seed-code": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "ernie-4-5-300b-a47b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "ernie-5-0-thinking-preview": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "exaone-4-0-1-2b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "exaone-4-0-32b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "exaone-4-5-33b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "falcon-h1r-7b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "g9v3-39a5b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "g9v3-3b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-1-0-pro": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-1-0-ultra": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-1-5-flash-8b": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-1-5-flash-may-24": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-1-5-flash-sep-24": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-1-5-pro": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-1-5-pro-may-24": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-0-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-0-flash-experimental": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-0-flash-lite-001": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-0-flash-lite-preview": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-0-flash-thinking-exp-0121": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-0-flash-thinking-exp-1219": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-0-pro-experimental-02-05": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-5-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-5-flash-04-2025": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-5-flash-lite": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-5-flash-lite-preview-09-2025": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-5-flash-preview-09-2025": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-5-pro": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-5-pro-03-25": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-2-5-pro-05-06": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-3-1-pro-preview": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-3-5-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-3-6-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-3-7-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-20",
+    "attempts": 2,
+    "checked_at": "2026-12-27",
     "verdict": "incomplete"
   },
   "gemini-3-deep-think": {
