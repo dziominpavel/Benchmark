@@ -1,7 +1,7 @@
 {
   "aa_index_version": "5.1.1",
-  "checked_at": "2026-12-28T01:43:00.101536+00:00",
-  "fetched_at": "2026-12-25T21:35:38.991105+00:00",
+  "checked_at": "2026-12-28T13:42:34.768034+00:00",
+  "fetched_at": "2026-12-28T13:42:34.768034+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -195,7 +195,7 @@
       "aa_index": 65,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1757.0,
+        "aa_briefcase": 1756.0,
         "automation_bench": 91.8,
         "frontier_code": 50.9,
         "frontier_physics": 34.4,
@@ -396,7 +396,7 @@
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 1.15,
+        "cost_per_task": 0.79,
         "input": 0.28,
         "input_tokens_per_task": 18900000,
         "output": 1.13,
@@ -503,7 +503,7 @@
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 7.54,
+        "cost_per_task": 10.81,
         "input": 3.0,
         "input_tokens_per_task": 14500000,
         "output": 15.0,
@@ -584,7 +584,7 @@
       },
       "pricing": {
         "cache_discount": 80.0,
-        "cost_per_task": 0.81,
+        "cost_per_task": 1.26,
         "input": 0.15,
         "input_tokens_per_task": 23500000,
         "output": 0.5,
@@ -611,7 +611,7 @@
       },
       "pricing": {
         "cache_discount": 81.0,
-        "cost_per_task": 6.57,
+        "cost_per_task": 9.25,
         "input": 1.4,
         "input_tokens_per_task": 22400000,
         "output": 4.4,
@@ -1122,7 +1122,7 @@
       },
       "pricing": {
         "cache_discount": 80.0,
-        "cost_per_task": 4.06,
+        "cost_per_task": 6.25,
         "input": 0.3,
         "input_tokens_per_task": 54900000,
         "output": 0.9,
@@ -1354,7 +1354,7 @@
       },
       "pricing": {
         "cache_discount": 90.0,
-        "cost_per_task": 2.77,
+        "cost_per_task": 1.79,
         "input": 0.7,
         "input_tokens_per_task": 17400000,
         "output": 2.1,
@@ -1561,7 +1561,7 @@
       },
       "pricing": {
         "cache_discount": 73.0,
-        "cost_per_task": 0.88,
+        "cost_per_task": 0.7,
         "input": 0.15,
         "input_tokens_per_task": 10200000,
         "output": 0.5,
@@ -1667,7 +1667,7 @@
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 0.69,
+        "cost_per_task": 0.24,
         "input": 0.06,
         "input_tokens_per_task": 33100000,
         "output": 0.36,
@@ -1694,7 +1694,7 @@
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 3.65,
+        "cost_per_task": 2.38,
         "input": 1.5,
         "input_tokens_per_task": 17800000,
         "output": 4.5,
@@ -1720,7 +1720,7 @@
       },
       "pricing": {
         "cache_discount": 89.0,
-        "cost_per_task": 0.5,
+        "cost_per_task": 0.39,
         "input": 0.35,
         "input_tokens_per_task": 7920000,
         "output": 1.1,

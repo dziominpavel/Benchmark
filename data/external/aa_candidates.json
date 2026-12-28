@@ -1015,253 +1015,253 @@
     "verdict": "incomplete"
   },
   "jamba-1-5-mini": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "jamba-1-6-large": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "jamba-1-6-mini": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "jamba-1-7-large": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "jamba-1-7-mini": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "jamba-reasoning-3b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "jt-35b-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "jt-4-1-flash-236b-a21b-0709": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "jt-mini": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "k-exaone": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "k2-horizon-0-9b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "k2-think-v2": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "k2-v2": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "kat-coder-pro-v1": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "kat-coder-pro-v2": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "kimi-k2": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "kimi-k2-0905": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "kimi-k2-5": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "kimi-k2-6": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "kimi-k2-thinking": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "kimi-linear-48b-a3b-instruct": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm-40b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm2-1-2b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm2-2-6b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm2-24b-a2b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm2-5-1-2b-instruct": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm2-5-1-2b-thinking": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm2-5-2-6b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm2-5-8b-a1b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm2-5-vl-1-6b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm2-8b-a1b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lfm3-vl-2b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-1t": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-2-6-1t": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-2-6-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-3-0-flash": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-3-0-flash-fin": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-3-0-flash-vl": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-3-0-tiny": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-3-1-flash-1001": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-flash-2-0": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "ling-mini-2-0": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "lingsante-3-1-flash-1119": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "llama-2-chat-13b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "llama-2-chat-70b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "llama-2-chat-7b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "llama-3-1-instruct-405b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "llama-3-1-instruct-70b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "llama-3-1-instruct-8b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "llama-3-1-nemotron-instruct-70b": {
-    "attempts": 1,
-    "checked_at": "2026-12-21",
+    "attempts": 2,
+    "checked_at": "2026-12-28",
     "verdict": "incomplete"
   },
   "llama-3-1-nemotron-nano-4b": {
