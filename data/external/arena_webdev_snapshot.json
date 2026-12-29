@@ -1,123 +1,123 @@
 {
-  "fetched_at": "2026-12-24T22:12:48.278978+00:00",
-  "leaderboard_date": "2026-12-23",
+  "fetched_at": "2026-12-29T13:05:35.719573+00:00",
+  "leaderboard_date": "2026-12-28",
   "models": {
     "amazon-ergo": {
       "arena_model": "Ergo",
-      "ci_95": 12.4,
+      "ci_95": 11.7,
       "effort": null,
       "frozen": false,
-      "rank": 51,
-      "score": 1614.0824605850949,
-      "votes": 2549
+      "rank": 52,
+      "score": 1612.3358276193599,
+      "votes": 2965
     },
     "claude-4-5-haiku": {
       "arena_model": "Claude Haiku 4.5 (20251001)",
-      "ci_95": 5.0,
+      "ci_95": 5.1,
       "effort": null,
       "frozen": false,
-      "rank": 153,
-      "score": 1330.0903597025508,
-      "votes": 28560
+      "rank": 155,
+      "score": 1330.1275768933292,
+      "votes": 28513
     },
     "claude-fable-5-1": {
       "arena_model": "Claude Fable 5.1 (Max)",
-      "ci_95": 7.0,
+      "ci_95": 6.9,
       "effort": "max",
       "frozen": false,
       "rank": 14,
-      "score": 1742.2673895971302,
-      "votes": 12397
+      "score": 1740.8550039259935,
+      "votes": 12741
     },
     "claude-fable-5-2": {
       "arena_model": "Claude Fable 5.2 (xHigh)",
-      "ci_95": 11.8,
+      "ci_95": 11.4,
       "effort": "xhigh",
       "frozen": false,
       "rank": 4,
-      "score": 1815.0885113887398,
-      "votes": 3696
+      "score": 1815.8565476850426,
+      "votes": 4026
     },
     "claude-haiku-5-5": {
       "arena_model": "Claude Haiku 5.5 (High)",
-      "ci_95": 6.5,
+      "ci_95": 6.2,
       "effort": "high",
       "frozen": false,
-      "rank": 56,
-      "score": 1594.8427034348688,
-      "votes": 13828
+      "rank": 57,
+      "score": 1593.303898828185,
+      "votes": 15478
     },
     "claude-opus-5": {
       "arena_model": "Claude Opus 5 (Max)",
       "ci_95": 6.1,
       "effort": "max",
       "frozen": false,
-      "rank": 23,
-      "score": 1691.8795329630584,
-      "votes": 19297
+      "rank": 24,
+      "score": 1691.948042258798,
+      "votes": 19221
     },
     "claude-opus-5-5": {
       "arena_model": "Claude Opus 5.5 (Max)",
-      "ci_95": 9.4,
+      "ci_95": 9.2,
       "effort": "max",
       "frozen": false,
       "rank": 3,
-      "score": 1819.5076558514338,
-      "votes": 6724
+      "score": 1820.5007790962727,
+      "votes": 7073
     },
     "claude-opus-5-6": {
       "arena_model": "Claude Opus 5.6 (High)",
-      "ci_95": 20.7,
+      "ci_95": 17.4,
       "effort": "high",
       "frozen": false,
       "rank": 2,
-      "score": 1852.9085448678647,
-      "votes": 1374
+      "score": 1861.2233781260047,
+      "votes": 2070
     },
     "claude-sonnet-5-5": {
       "arena_model": "Claude Sonnet 5.5 (xHigh)",
-      "ci_95": 8.2,
+      "ci_95": 8.0,
       "effort": "xhigh",
       "frozen": false,
       "rank": 7,
-      "score": 1770.910618718725,
-      "votes": 8872
+      "score": 1769.566002229919,
+      "votes": 9210
     },
     "deepseek-v4-1-flash": {
       "arena_model": "DeepSeek-V4.1-Flash-20261214 (Max)",
-      "ci_95": 10.3,
+      "ci_95": 8.1,
       "effort": "max",
       "frozen": false,
-      "rank": 20,
-      "score": 1700.8496532547606,
-      "votes": 5538
+      "rank": 21,
+      "score": 1694.4935614902643,
+      "votes": 9552
     },
     "deepseek-v4-1-flash-1017": {
       "arena_model": "DeepSeek-V4.1-Flash-20261017 (Max)",
       "ci_95": 5.5,
       "effort": "max",
       "frozen": false,
-      "rank": 32,
-      "score": 1656.850383546157,
-      "votes": 25621
+      "rank": 33,
+      "score": 1657.2809511297546,
+      "votes": 25560
     },
     "deepseek-v4-pro": {
       "arena_model": "DeepSeek-V4-Pro (High, 20260813)",
-      "ci_95": 9.5,
+      "ci_95": 9.6,
       "effort": "high",
       "frozen": false,
-      "rank": 62,
-      "score": 1581.6840848619627,
-      "votes": 4570
+      "rank": 66,
+      "score": 1581.7962788294376,
+      "votes": 4550
     },
     "ernie-5-5-flash": {
       "arena_model": "Ernie 5.5 Flash Preview",
       "ci_95": 17.0,
       "effort": null,
       "frozen": false,
-      "rank": 48,
-      "score": 1616.9791962102618,
-      "votes": 1345
+      "rank": 49,
+      "score": 1617.5698654980652,
+      "votes": 1341
     },
     "gemini-4-argon": {
       "arena_model": "Gemini 4 Argon (High)",
@@ -125,134 +125,134 @@
       "effort": "high",
       "frozen": false,
       "rank": 25,
-      "score": 1684.1341682673205,
-      "votes": 7960
+      "score": 1684.0909655875766,
+      "votes": 7923
     },
     "gemini-4-carbon": {
       "arena_model": "Gemini 4 Carbon (High)",
-      "ci_95": 9.6,
+      "ci_95": 9.3,
       "effort": "high",
       "frozen": false,
       "rank": 10,
-      "score": 1758.405655629294,
-      "votes": 5538
+      "score": 1758.660512790514,
+      "votes": 5910
     },
     "gemini-4-hydrogen": {
       "arena_model": "Gemini 4 Hydrogen (xHigh)",
-      "ci_95": 9.7,
+      "ci_95": 9.4,
       "effort": "xhigh",
       "frozen": false,
-      "rank": 21,
-      "score": 1696.668113918533,
-      "votes": 4712
+      "rank": 20,
+      "score": 1697.154551590092,
+      "votes": 5102
     },
     "gemini-4-neon": {
       "arena_model": "Gemini 4 Neon (xHigh)",
-      "ci_95": 9.5,
+      "ci_95": 9.2,
       "effort": "xhigh",
       "frozen": false,
       "rank": 9,
-      "score": 1761.6882551848307,
-      "votes": 5166
+      "score": 1760.7527998521623,
+      "votes": 5562
     },
     "gemini-helium": {
       "arena_model": "Gemini Helium (xHigh)",
       "ci_95": 13.8,
       "effort": "xhigh",
       "frozen": false,
-      "rank": 11,
-      "score": 1755.9255360968668,
-      "votes": 3114
+      "rank": 12,
+      "score": 1754.5150265416637,
+      "votes": 3092
     },
     "glm-5-3": {
       "arena_model": "GLM-5.3 (Max)",
-      "ci_95": 6.2,
+      "ci_95": 6.1,
       "effort": "max",
       "frozen": false,
-      "rank": 46,
-      "score": 1619.9564528996812,
-      "votes": 16099
+      "rank": 47,
+      "score": 1620.2213321763143,
+      "votes": 16461
     },
     "glm-5-3-flash": {
       "arena_model": "GLM-5.3-Flash",
-      "ci_95": 5.7,
+      "ci_95": 5.6,
       "effort": null,
       "frozen": false,
-      "rank": 52,
-      "score": 1612.314847954061,
-      "votes": 27635
+      "rank": 53,
+      "score": 1612.1917324401065,
+      "votes": 28325
     },
     "glm-5-4": {
       "arena_model": "GLM-5.4 (Max)",
-      "ci_95": 10.3,
+      "ci_95": 9.9,
       "effort": "max",
       "frozen": false,
-      "rank": 24,
-      "score": 1691.7383261356867,
-      "votes": 3872
+      "rank": 22,
+      "score": 1694.1452641050032,
+      "votes": 4326
     },
     "gpt-5-6-luna": {
       "arena_model": "GPT-5.6 Luna (xHigh, Codex Harness)",
       "ci_95": 6.5,
       "effort": "xhigh",
       "frozen": false,
-      "rank": 84,
-      "score": 1519.7182784451825,
-      "votes": 12042
+      "rank": 86,
+      "score": 1519.8107598937238,
+      "votes": 12006
     },
     "gpt-5-6-terra": {
       "arena_model": "GPT-5.6 Terra (xHigh, Codex Harness)",
       "ci_95": 6.1,
       "effort": "xhigh",
       "frozen": false,
-      "rank": 82,
-      "score": 1520.9189323040646,
-      "votes": 15203
+      "rank": 85,
+      "score": 1520.9064757970632,
+      "votes": 15125
     },
     "gpt-6-1-sol": {
       "arena_model": "GPT-6.1 Sol (Max)",
-      "ci_95": 8.2,
+      "ci_95": 8.0,
       "effort": "max",
       "frozen": false,
       "rank": 13,
-      "score": 1750.067416752082,
-      "votes": 8429
+      "score": 1749.982194837045,
+      "votes": 8703
     },
     "gpt-6-1-terra": {
       "arena_model": "GPT-6.1 Terra (Max)",
       "ci_95": 8.2,
       "effort": "max",
       "frozen": false,
-      "rank": 22,
-      "score": 1693.8869793336944,
-      "votes": 7547
+      "rank": 23,
+      "score": 1693.84752103646,
+      "votes": 7520
     },
     "gpt-6-2-astra": {
       "arena_model": "GPT-6.2 Astra (Max)",
-      "ci_95": 10.5,
-      "effort": "max",
-      "frozen": false,
-      "rank": 6,
-      "score": 1779.3733024266694,
-      "votes": 4516
-    },
-    "gpt-6-2-sol": {
-      "arena_model": "GPT-6.2 Sol (Max)",
       "ci_95": 10.4,
       "effort": "max",
       "frozen": false,
-      "rank": 12,
-      "score": 1755.6335826872755,
-      "votes": 4559
+      "rank": 5,
+      "score": 1778.4130575997742,
+      "votes": 4558
+    },
+    "gpt-6-2-sol": {
+      "arena_model": "GPT-6.2 Sol (Max)",
+      "ci_95": 10.3,
+      "effort": "max",
+      "frozen": false,
+      "rank": 11,
+      "score": 1756.1644247518711,
+      "votes": 4577
     },
     "gpt-6-3-astra": {
       "arena_model": "GPT-6.3 Astra (Max)",
-      "ci_95": 18.2,
+      "ci_95": 18.0,
       "effort": "max",
       "frozen": false,
       "rank": 1,
-      "score": 1938.3975060274092,
-      "votes": 2226
+      "score": 1936.0987387267041,
+      "votes": 2265
     },
     "gpt-6-astra": {
       "arena_model": "GPT-6 Astra (Max)",
@@ -260,17 +260,17 @@
       "effort": "max",
       "frozen": false,
       "rank": 8,
-      "score": 1765.9288206818583,
-      "votes": 11357
+      "score": 1765.7730524995086,
+      "votes": 11313
     },
     "gpt-6-luna": {
       "arena_model": "GPT-6 Luna (Max)",
       "ci_95": 5.4,
       "effort": "max",
       "frozen": false,
-      "rank": 65,
-      "score": 1580.6903583814847,
-      "votes": 37163
+      "rank": 67,
+      "score": 1580.9485998068535,
+      "votes": 37005
     },
     "gpt-6-sol": {
       "arena_model": "GPT-6 Sol (Max)",
@@ -278,17 +278,17 @@
       "effort": "max",
       "frozen": false,
       "rank": 27,
-      "score": 1673.7731441845135,
-      "votes": 10368
+      "score": 1673.8558605694798,
+      "votes": 10318
     },
     "grok-4-6": {
       "arena_model": "Grok 4.6 (High)",
       "ci_95": 6.9,
       "effort": "high",
       "frozen": false,
-      "rank": 47,
-      "score": 1618.7664864212084,
-      "votes": 11965
+      "rank": 48,
+      "score": 1618.7244270506185,
+      "votes": 11928
     },
     "grok-4-7": {
       "arena_model": "Grok 4.7 (xHigh)",
@@ -296,17 +296,17 @@
       "effort": "xhigh",
       "frozen": false,
       "rank": 39,
-      "score": 1640.7429089914972,
-      "votes": 11396
+      "score": 1641.3804670739028,
+      "votes": 11704
     },
     "inkling-2-mini": {
       "arena_model": "Inkling 2 Mini",
-      "ci_95": 11.0,
+      "ci_95": 10.5,
       "effort": null,
       "frozen": false,
-      "rank": 69,
-      "score": 1559.3688563265973,
-      "votes": 3626
+      "rank": 71,
+      "score": 1560.8112976831344,
+      "votes": 4078
     },
     "inkling-2-small": {
       "arena_model": "Inkling 2 Small",
@@ -314,44 +314,44 @@
       "effort": null,
       "frozen": false,
       "rank": 40,
-      "score": 1638.6564128583982,
-      "votes": 1224
+      "score": 1639.4775434779767,
+      "votes": 1215
     },
     "kimi-k3": {
       "arena_model": "Kimi K3 (Max)",
-      "ci_95": 5.4,
+      "ci_95": 5.3,
       "effort": "max",
       "frozen": false,
       "rank": 31,
-      "score": 1659.4490599630126,
-      "votes": 25287
+      "score": 1658.4515271694604,
+      "votes": 25669
     },
     "kimi-k3-1-pro": {
       "arena_model": "Kimi K3.1 Pro (Max)",
-      "ci_95": 7.9,
+      "ci_95": 7.8,
       "effort": "max",
       "frozen": false,
       "rank": 26,
-      "score": 1681.5639331654734,
-      "votes": 8149
+      "score": 1682.674685926113,
+      "votes": 8486
     },
     "kimi-k3-2-flash": {
       "arena_model": "Kimi K3.2 Flash (Max)",
-      "ci_95": 18.7,
+      "ci_95": 13.1,
       "effort": "max",
       "frozen": false,
-      "rank": 5,
-      "score": 1779.7868481728156,
-      "votes": 1421
+      "rank": 6,
+      "score": 1773.373959762584,
+      "votes": 3204
     },
     "mimo-v2-6-flash": {
       "arena_model": "MiMo-V2.6-Flash",
-      "ci_95": 6.9,
+      "ci_95": 6.8,
       "effort": null,
       "frozen": false,
       "rank": 41,
-      "score": 1635.6849078781433,
-      "votes": 11915
+      "score": 1635.6540288822807,
+      "votes": 12000
     },
     "mimo-v2-6-pro": {
       "arena_model": "MiMo-V2.6-Pro",
@@ -359,107 +359,107 @@
       "effort": null,
       "frozen": false,
       "rank": 45,
-      "score": 1624.635823553465,
-      "votes": 13389
+      "score": 1626.6462357438159,
+      "votes": 13668
     },
     "minimax-m3": {
       "arena_model": "MiniMax-M3",
       "ci_95": 5.4,
       "effort": null,
       "frozen": false,
-      "rank": 96,
-      "score": 1484.1641429988617,
-      "votes": 20736
+      "rank": 98,
+      "score": 1484.3712248220604,
+      "votes": 20702
     },
     "minimax-m3-1-flash": {
       "arena_model": "MiniMax-M3.1-Flash",
-      "ci_95": 7.8,
+      "ci_95": 7.6,
       "effort": null,
       "frozen": false,
-      "rank": 63,
-      "score": 1581.6099189318934,
-      "votes": 8233
+      "rank": 65,
+      "score": 1581.833178706906,
+      "votes": 8612
     },
     "minimax-m4": {
       "arena_model": "MiniMax-M4",
-      "ci_95": 11.8,
+      "ci_95": 11.3,
       "effort": null,
       "frozen": false,
       "rank": 17,
-      "score": 1731.67595454217,
-      "votes": 3070
+      "score": 1734.7575018172497,
+      "votes": 3445
     },
     "mistral-5-0-flash": {
       "arena_model": "Mistral 5 Flash (max)",
-      "ci_95": 14.2,
+      "ci_95": 13.2,
       "effort": "max",
       "frozen": false,
-      "rank": 33,
-      "score": 1656.6894222302462,
-      "votes": 2290
+      "rank": 32,
+      "score": 1657.8887936873557,
+      "votes": 2735
     },
     "mistral-5-0-nano": {
       "arena_model": "Mistral 5 Nano (max)",
-      "ci_95": 14.2,
+      "ci_95": 13.2,
       "effort": "max",
       "frozen": false,
-      "rank": 54,
-      "score": 1607.0528508998214,
-      "votes": 2320
+      "rank": 55,
+      "score": 1604.9228139853767,
+      "votes": 2808
     },
     "mistral-large-4": {
       "arena_model": "Mistral Large 4",
-      "ci_95": 9.7,
+      "ci_95": 9.4,
       "effort": null,
       "frozen": false,
-      "rank": 67,
-      "score": 1571.5136640767842,
-      "votes": 5011
+      "rank": 69,
+      "score": 1574.7121290775544,
+      "votes": 5417
     },
     "muse-ember": {
       "arena_model": "Muse Ember 1.0 (Max)",
-      "ci_95": 5.8,
+      "ci_95": 5.4,
       "effort": "max",
       "frozen": false,
-      "rank": 60,
-      "score": 1583.964688447761,
-      "votes": 20570
+      "rank": 68,
+      "score": 1580.9454890616212,
+      "votes": 26397
     },
     "muse-ember-1-1": {
       "arena_model": "Muse Ember 1.1 (Max)",
-      "ci_95": 11.1,
+      "ci_95": 10.5,
       "effort": "max",
       "frozen": false,
       "rank": 35,
-      "score": 1652.4586125612145,
-      "votes": 3378
+      "score": 1655.211985232786,
+      "votes": 3850
     },
     "muse-glimmer": {
       "arena_model": "Muse Glimmer",
       "ci_95": 15.8,
       "effort": null,
       "frozen": false,
-      "rank": 146,
-      "score": 1351.9106940727488,
-      "votes": 1615
+      "rank": 148,
+      "score": 1351.9970194483303,
+      "votes": 1612
     },
     "muse-spark-1-3": {
       "arena_model": "Muse Spark 1.3 (Max)",
       "ci_95": 6.2,
       "effort": "max",
       "frozen": false,
-      "rank": 37,
-      "score": 1650.9101978080516,
-      "votes": 15806
+      "rank": 36,
+      "score": 1652.20832370689,
+      "votes": 16173
     },
     "muse-wonder": {
       "arena_model": "Muse Wonder (Max)",
-      "ci_95": 7.5,
+      "ci_95": 7.4,
       "effort": "max",
       "frozen": false,
       "rank": 38,
-      "score": 1644.1325390523207,
-      "votes": 9007
+      "score": 1642.2925921711494,
+      "votes": 9452
     },
     "muse-wonder-full": {
       "arena_model": "Muse Wonder Full (Max)",
@@ -467,26 +467,26 @@
       "effort": "max",
       "frozen": false,
       "rank": 18,
-      "score": 1722.2422175457837,
-      "votes": 2021
+      "score": 1721.9554680832616,
+      "votes": 2015
     },
     "nemotron-3-5-super-vl": {
       "arena_model": "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)",
-      "ci_95": 8.9,
+      "ci_95": 8.8,
       "effort": null,
       "frozen": false,
-      "rank": 122,
-      "score": 1407.1226417335693,
-      "votes": 8525
+      "rank": 123,
+      "score": 1408.85584707229,
+      "votes": 8900
     },
     "qwen3-8-flash-next": {
       "arena_model": "Qwen3.8-Flash-Next",
       "ci_95": 6.4,
       "effort": null,
       "frozen": false,
-      "rank": 43,
-      "score": 1627.604424143125,
-      "votes": 14337
+      "rank": 44,
+      "score": 1627.884476664091,
+      "votes": 14713
     },
     "qwen3-8-max": {
       "arena_model": "Qwen3.8-Max (0902)",
@@ -494,65 +494,65 @@
       "effort": null,
       "frozen": false,
       "rank": 30,
-      "score": 1667.2510660238245,
-      "votes": 35485
+      "score": 1668.0350615189268,
+      "votes": 36874
     },
     "qwen4-35b-a3b": {
       "arena_model": "Qwen4-35B-A3B",
-      "ci_95": 19.0,
+      "ci_95": 18.9,
       "effort": null,
       "frozen": false,
-      "rank": 68,
-      "score": 1563.5662667541105,
-      "votes": 1056
+      "rank": 70,
+      "score": 1564.332037150427,
+      "votes": 1054
     },
     "qwen4-max": {
       "arena_model": "Qwen4-Max (xHigh)",
-      "ci_95": 11.5,
+      "ci_95": 11.1,
       "effort": "xhigh",
       "frozen": false,
       "rank": 16,
-      "score": 1735.8542705067057,
-      "votes": 3251
+      "score": 1734.9418880490457,
+      "votes": 3586
     },
     "reflection-beam": {
       "arena_model": "Beam 1.0 501B A23B",
       "ci_95": 13.7,
       "effort": null,
       "frozen": false,
-      "rank": 111,
-      "score": 1437.819584410788,
-      "votes": 2445
+      "rank": 112,
+      "score": 1438.5406760836943,
+      "votes": 2437
     },
     "step-5-preview": {
       "arena_model": "Step 5 Preview (High)",
       "ci_95": 7.3,
       "effort": "high",
       "frozen": false,
-      "rank": 64,
-      "score": 1581.2513661029548,
-      "votes": 9906
+      "rank": 63,
+      "score": 1582.2532871375556,
+      "votes": 10046
     },
     "tencent-hy4": {
       "arena_model": "Hy4",
-      "ci_95": 8.6,
+      "ci_95": 8.4,
       "effort": null,
       "frozen": false,
-      "rank": 36,
-      "score": 1651.9352820824984,
-      "votes": 6232
+      "rank": 37,
+      "score": 1651.3371156402836,
+      "votes": 6600
     },
     "tencent-hy4-flash": {
       "arena_model": "Hy4 Flash",
-      "ci_95": 10.5,
+      "ci_95": 10.2,
       "effort": null,
       "frozen": false,
-      "rank": 66,
-      "score": 1577.8288325991748,
-      "votes": 3986
+      "rank": 62,
+      "score": 1583.7965489960384,
+      "votes": 4421
     }
   },
   "source": "hf:lmarena-ai/leaderboard-dataset:webdev/overall",
-  "total_models": 177,
-  "total_votes": 1658394
+  "total_models": 179,
+  "total_votes": 1689577
 }

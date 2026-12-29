@@ -1,7 +1,7 @@
 {
   "aa_index_version": "5.1.1",
-  "checked_at": "2026-12-28T23:32:53.045727+00:00",
-  "fetched_at": "2026-12-28T23:32:53.045727+00:00",
+  "checked_at": "2026-12-29T13:05:34.379335+00:00",
+  "fetched_at": "2026-12-29T13:05:34.379335+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -26,7 +26,7 @@
         "output": 3.0,
         "output_tokens_per_task": 195000
       },
-      "progress_index": 326.171938187517,
+      "progress_index": 326.696464511836,
       "progress_index_version": "1"
     },
     "claude-4-5-haiku": {
@@ -53,7 +53,7 @@
         "input": 1.0,
         "output": 5.0
       },
-      "progress_index": 245.533712930498,
+      "progress_index": 245.528381063991,
       "progress_index_version": "1"
     },
     "claude-fable-5-1": {
@@ -80,7 +80,7 @@
         "input": 10.0,
         "output": 50.0
       },
-      "progress_index": 343.000519298045,
+      "progress_index": 343.038518724593,
       "progress_index_version": "1"
     },
     "claude-fable-5-2": {
@@ -107,7 +107,7 @@
         "output_tokens_per_task": 334000,
         "task_cost_effort": "max"
       },
-      "progress_index": 366.395354464547,
+      "progress_index": 366.968996852362,
       "progress_index_version": "1"
     },
     "claude-haiku-5-5": {
@@ -134,7 +134,7 @@
         "output_tokens_per_task": 281000,
         "task_cost_effort": "max"
       },
-      "progress_index": 326.500325805895,
+      "progress_index": 326.717247364302,
       "progress_index_version": "1"
     },
     "claude-opus-5": {
@@ -161,7 +161,7 @@
         "input": 5.0,
         "output": 25.0
       },
-      "progress_index": 334.713564319486,
+      "progress_index": 334.756510198674,
       "progress_index_version": "1"
     },
     "claude-opus-5-5": {
@@ -188,7 +188,7 @@
         "output_tokens_per_task": 202000,
         "task_cost_effort": "max"
       },
-      "progress_index": 353.949345769781,
+      "progress_index": 354.021630573158,
       "progress_index_version": "1"
     },
     "claude-opus-5-6": {
@@ -215,7 +215,7 @@
         "output_tokens_per_task": 200000,
         "task_cost_effort": "max"
       },
-      "progress_index": 366.773075198959,
+      "progress_index": 369.896037741172,
       "progress_index_version": "1"
     },
     "claude-sonnet-5-5": {
@@ -242,7 +242,7 @@
         "output_tokens_per_task": 349000,
         "task_cost_effort": "max"
       },
-      "progress_index": 350.54135046582,
+      "progress_index": 350.945671259333,
       "progress_index_version": "1"
     },
     "claude-sonnet-5-6": {
@@ -269,7 +269,7 @@
         "output_tokens_per_task": 223000,
         "task_cost_effort": "max"
       },
-      "progress_index": 358.473910383322,
+      "progress_index": 359.870923154642,
       "progress_index_version": "1"
     },
     "command-a-plus": {
@@ -295,7 +295,7 @@
         "output": 0.0,
         "output_tokens_per_task": 35300
       },
-      "progress_index": 235.890765199634,
+      "progress_index": 235.865941209465,
       "progress_index_version": "1"
     },
     "deepseek-v4-1-flash": {
@@ -322,7 +322,7 @@
         "output_tokens_per_task": 292000,
         "task_cost_effort": "max"
       },
-      "progress_index": 332.871881607211,
+      "progress_index": 335.622024482048,
       "progress_index_version": "1"
     },
     "deepseek-v4-1-flash-1017": {
@@ -349,7 +349,7 @@
         "output_tokens_per_task": 159000,
         "task_cost_effort": "max"
       },
-      "progress_index": 321.120119998198,
+      "progress_index": 321.450516609564,
       "progress_index_version": "1"
     },
     "deepseek-v4-pro": {
@@ -376,7 +376,7 @@
         "input": 1.32,
         "output": 3.96
       },
-      "progress_index": 308.990033325337,
+      "progress_index": 309.091553235426,
       "progress_index_version": "1"
     },
     "ernie-5-5-flash": {
@@ -402,7 +402,7 @@
         "output": 1.13,
         "output_tokens_per_task": 132000
       },
-      "progress_index": 319.675256977835,
+      "progress_index": 319.770296138153,
       "progress_index_version": "1"
     },
     "gemini-4-argon": {
@@ -429,7 +429,7 @@
         "input": 4.0,
         "output": 20.0
       },
-      "progress_index": 344.75962888803,
+      "progress_index": 344.719994437823,
       "progress_index_version": "1"
     },
     "gemini-4-carbon": {
@@ -456,7 +456,7 @@
         "output_tokens_per_task": 134000,
         "task_cost_effort": "high"
       },
-      "progress_index": 353.37884909974,
+      "progress_index": 353.78774174229,
       "progress_index_version": "1"
     },
     "gemini-4-hydrogen": {
@@ -483,7 +483,7 @@
         "output_tokens_per_task": 172000,
         "task_cost_effort": "xhigh"
       },
-      "progress_index": 346.737008527995,
+      "progress_index": 348.499112425219,
       "progress_index_version": "1"
     },
     "gemini-4-neon": {
@@ -510,7 +510,7 @@
         "output_tokens_per_task": 158000,
         "task_cost_effort": "xhigh"
       },
-      "progress_index": 358.917446704457,
+      "progress_index": 359.531834767063,
       "progress_index_version": "1"
     },
     "gemini-helium": {
@@ -537,7 +537,7 @@
         "output_tokens_per_task": 166000,
         "task_cost_effort": "xhigh"
       },
-      "progress_index": 352.345146121944,
+      "progress_index": 353.444506992353,
       "progress_index_version": "1"
     },
     "glm-5-3": {
@@ -564,7 +564,7 @@
         "input": 1.4,
         "output": 4.4
       },
-      "progress_index": 319.853815943924,
+      "progress_index": 319.975110863583,
       "progress_index_version": "1"
     },
     "glm-5-3-flash": {
@@ -591,7 +591,7 @@
         "output_tokens_per_task": 134000,
         "task_cost_effort": "max"
       },
-      "progress_index": 314.514040344072,
+      "progress_index": 314.630421286888,
       "progress_index_version": "1"
     },
     "glm-5-4": {
@@ -618,7 +618,7 @@
         "output_tokens_per_task": 86900,
         "task_cost_effort": "max"
       },
-      "progress_index": 328.819301345227,
+      "progress_index": 328.874496586715,
       "progress_index_version": "1"
     },
     "gpt-5-6-luna": {
@@ -645,7 +645,7 @@
         "input": 0.2,
         "output": 1.2
       },
-      "progress_index": 311.047832730137,
+      "progress_index": 311.105103876824,
       "progress_index_version": "1"
     },
     "gpt-5-6-terra": {
@@ -672,7 +672,7 @@
         "input": 2.0,
         "output": 12.0
       },
-      "progress_index": 323.735455366889,
+      "progress_index": 323.804297916577,
       "progress_index_version": "1"
     },
     "gpt-6-1-sol": {
@@ -699,7 +699,7 @@
         "input": 2.0,
         "output": 10.0
       },
-      "progress_index": 349.851772383279,
+      "progress_index": 349.944080528299,
       "progress_index_version": "1"
     },
     "gpt-6-1-terra": {
@@ -726,7 +726,7 @@
         "output_tokens_per_task": 66300,
         "task_cost_effort": "max"
       },
-      "progress_index": 346.0973285567,
+      "progress_index": 346.247145793183,
       "progress_index_version": "1"
     },
     "gpt-6-2-astra": {
@@ -753,7 +753,7 @@
         "input": 8.0,
         "output": 40.0
       },
-      "progress_index": 362.517927142057,
+      "progress_index": 362.578444548324,
       "progress_index_version": "1"
     },
     "gpt-6-2-sol": {
@@ -780,7 +780,7 @@
         "output_tokens_per_task": 45400,
         "task_cost_effort": "max"
       },
-      "progress_index": 354.60702959008,
+      "progress_index": 354.676754864379,
       "progress_index_version": "1"
     },
     "gpt-6-3-astra": {
@@ -807,7 +807,7 @@
         "output_tokens_per_task": 52600,
         "task_cost_effort": "max"
       },
-      "progress_index": 368.905003854492,
+      "progress_index": 368.915265470751,
       "progress_index_version": "1"
     },
     "gpt-6-astra": {
@@ -834,7 +834,7 @@
         "input": 10.0,
         "output": 50.0
       },
-      "progress_index": 351.361384582602,
+      "progress_index": 351.44639254789,
       "progress_index_version": "1"
     },
     "gpt-6-luna": {
@@ -861,7 +861,7 @@
         "output_tokens_per_task": 89600,
         "task_cost_effort": "max"
       },
-      "progress_index": 316.42831458239,
+      "progress_index": 316.489402524567,
       "progress_index_version": "1"
     },
     "gpt-6-sol": {
@@ -888,7 +888,7 @@
         "input": 2.0,
         "output": 10.0
       },
-      "progress_index": 336.69054562633,
+      "progress_index": 336.675404607359,
       "progress_index_version": "1"
     },
     "grok-4-6": {
@@ -915,7 +915,7 @@
         "input": 2.0,
         "output": 6.0
       },
-      "progress_index": 320.564488941057,
+      "progress_index": 320.552758145467,
       "progress_index_version": "1"
     },
     "grok-4-7": {
@@ -942,7 +942,7 @@
         "output_tokens_per_task": 126000,
         "task_cost_effort": "xhigh"
       },
-      "progress_index": 320.664956306943,
+      "progress_index": 321.508619184778,
       "progress_index_version": "1"
     },
     "inkling-2-mini": {
@@ -968,7 +968,7 @@
         "output": 0.5,
         "output_tokens_per_task": 221000
       },
-      "progress_index": 299.462946889716,
+      "progress_index": 299.584708786293,
       "progress_index_version": "1"
     },
     "inkling-2-small": {
@@ -994,7 +994,7 @@
         "output": 1.0,
         "output_tokens_per_task": 203000
       },
-      "progress_index": 316.846480886847,
+      "progress_index": 317.15134442843,
       "progress_index_version": "1"
     },
     "kimi-k3": {
@@ -1021,7 +1021,7 @@
         "input": 3.0,
         "output": 15.0
       },
-      "progress_index": 319.727675837784,
+      "progress_index": 319.753133528028,
       "progress_index_version": "1"
     },
     "kimi-k3-1-pro": {
@@ -1048,7 +1048,7 @@
         "output_tokens_per_task": 79800,
         "task_cost_effort": "max"
       },
-      "progress_index": 336.823269161297,
+      "progress_index": 336.14088184801,
       "progress_index_version": "1"
     },
     "kimi-k3-2-flash": {
@@ -1075,7 +1075,7 @@
         "output_tokens_per_task": 297000,
         "task_cost_effort": "max"
       },
-      "progress_index": 335.871061405384,
+      "progress_index": 336.011432761542,
       "progress_index_version": "1"
     },
     "ling-3-1-flash": {
@@ -1102,7 +1102,7 @@
         "input": 0.3,
         "output": 0.9
       },
-      "progress_index": 315.629229617698,
+      "progress_index": 315.710929853423,
       "progress_index_version": "1"
     },
     "ling-3-2-flash": {
@@ -1128,7 +1128,7 @@
         "output": 0.9,
         "output_tokens_per_task": 267000
       },
-      "progress_index": 319.85751173633,
+      "progress_index": 320.150468056273,
       "progress_index_version": "1"
     },
     "ling-3-3-flash": {
@@ -1146,8 +1146,16 @@
         "terminal_bench": 61.1,
         "terminal_bench_science": 39.0
       },
-      "progress_index": null,
-      "progress_index_version": null
+      "pricing": {
+        "cache_discount": 90.0,
+        "cost_per_task": 4.58,
+        "input": 0.35,
+        "input_tokens_per_task": 47000000,
+        "output": 1.4,
+        "output_tokens_per_task": 195000
+      },
+      "progress_index": 335.913685605828,
+      "progress_index_version": "1"
     },
     "mimo-v2-6-flash": {
       "aa_index": 27,
@@ -1173,7 +1181,7 @@
         "input": 0.14,
         "output": 0.28
       },
-      "progress_index": 308.349019341465,
+      "progress_index": 308.469691433297,
       "progress_index_version": "1"
     },
     "mimo-v2-6-pro": {
@@ -1199,7 +1207,7 @@
         "output": 0.87,
         "output_tokens_per_task": 146000
       },
-      "progress_index": 318.411282070523,
+      "progress_index": 318.639918972714,
       "progress_index_version": "1"
     },
     "minimax-m3": {
@@ -1226,7 +1234,7 @@
         "input": 0.3,
         "output": 1.2
       },
-      "progress_index": 292.094267689785,
+      "progress_index": 292.080968874009,
       "progress_index_version": "1"
     },
     "minimax-m3-1-flash": {
@@ -1253,7 +1261,7 @@
         "input": 0.15,
         "output": 0.6
       },
-      "progress_index": 316.622656691725,
+      "progress_index": 316.704041358841,
       "progress_index_version": "1"
     },
     "minimax-m4": {
@@ -1280,7 +1288,7 @@
         "output_tokens_per_task": 182000,
         "task_cost_effort": "max"
       },
-      "progress_index": 337.946199178118,
+      "progress_index": 339.048556995752,
       "progress_index_version": "1"
     },
     "mistral-5-0-flash": {
@@ -1307,7 +1315,7 @@
         "output_tokens_per_task": 135000,
         "task_cost_effort": "max"
       },
-      "progress_index": 329.753003079309,
+      "progress_index": 329.977786383934,
       "progress_index_version": "1"
     },
     "mistral-5-0-nano": {
@@ -1334,7 +1342,7 @@
         "output_tokens_per_task": 136000,
         "task_cost_effort": "max"
       },
-      "progress_index": 323.671797609561,
+      "progress_index": 324.210643003777,
       "progress_index_version": "1"
     },
     "mistral-large-4": {
@@ -1361,7 +1369,7 @@
         "output_tokens_per_task": 101000,
         "task_cost_effort": "high"
       },
-      "progress_index": 311.082295093667,
+      "progress_index": 311.227789878246,
       "progress_index_version": "1"
     },
     "muse-ember": {
@@ -1388,7 +1396,7 @@
         "input": 0.1,
         "output": 0.5
       },
-      "progress_index": 325.293101548578,
+      "progress_index": 325.406362454519,
       "progress_index_version": "1"
     },
     "muse-ember-1-1": {
@@ -1415,7 +1423,7 @@
         "output_tokens_per_task": 115000,
         "task_cost_effort": "max"
       },
-      "progress_index": 332.233041566436,
+      "progress_index": 332.768324385645,
       "progress_index_version": "1"
     },
     "muse-glimmer": {
@@ -1442,7 +1450,7 @@
         "output_tokens_per_task": 29000,
         "task_cost_effort": "high"
       },
-      "progress_index": 268.049003371109,
+      "progress_index": 268.048847327852,
       "progress_index_version": "1"
     },
     "muse-glimmer-1-5": {
@@ -1469,7 +1477,7 @@
         "output_tokens_per_task": 74500,
         "task_cost_effort": "xhigh"
       },
-      "progress_index": 323.424406156301,
+      "progress_index": 323.536289922453,
       "progress_index_version": "1"
     },
     "muse-spark-1-3": {
@@ -1496,7 +1504,7 @@
         "input": 1.25,
         "output": 4.25
       },
-      "progress_index": 324.196510615863,
+      "progress_index": 324.189573538303,
       "progress_index_version": "1"
     },
     "muse-wonder": {
@@ -1523,7 +1531,7 @@
         "output_tokens_per_task": 117000,
         "task_cost_effort": "max"
       },
-      "progress_index": 335.219874301283,
+      "progress_index": 335.864336927628,
       "progress_index_version": "1"
     },
     "muse-wonder-full": {
@@ -1541,7 +1549,7 @@
         "terminal_bench": 55.6,
         "terminal_bench_science": 37.1
       },
-      "progress_index": 341.680335324317,
+      "progress_index": 341.727823827509,
       "progress_index_version": "1"
     },
     "nemotron-3-5-super-vl": {
@@ -1567,7 +1575,7 @@
         "output": 0.5,
         "output_tokens_per_task": 115000
       },
-      "progress_index": 282.578535853763,
+      "progress_index": 282.59566129928,
       "progress_index_version": "1"
     },
     "north-mini-code": {
@@ -1593,7 +1601,7 @@
         "output": 0.0,
         "output_tokens_per_task": 31900
       },
-      "progress_index": 226.389022485293,
+      "progress_index": 226.370088899821,
       "progress_index_version": "1"
     },
     "qwen3-8-flash-next": {
@@ -1620,7 +1628,7 @@
         "input": 0.15,
         "output": 0.47
       },
-      "progress_index": 313.25430608465,
+      "progress_index": 313.392562983414,
       "progress_index_version": "1"
     },
     "qwen3-8-max": {
@@ -1647,7 +1655,7 @@
         "input": 2.0,
         "output": 6.0
       },
-      "progress_index": 321.846732985405,
+      "progress_index": 321.938435328277,
       "progress_index_version": "1"
     },
     "qwen4-35b-a3b": {
@@ -1674,7 +1682,7 @@
         "output_tokens_per_task": 278000,
         "task_cost_effort": "xhigh"
       },
-      "progress_index": 304.682506421211,
+      "progress_index": 305.031279859422,
       "progress_index_version": "1"
     },
     "qwen4-max": {
@@ -1700,7 +1708,7 @@
         "output": 4.5,
         "output_tokens_per_task": 119000
       },
-      "progress_index": 333.940173458403,
+      "progress_index": 332.897066705256,
       "progress_index_version": "1"
     },
     "reflection-beam": {
@@ -1726,7 +1734,7 @@
         "output": 1.1,
         "output_tokens_per_task": 38200
       },
-      "progress_index": 295.576485891646,
+      "progress_index": 295.635861177064,
       "progress_index_version": "1"
     },
     "solar-mini-4-5": {
@@ -1752,7 +1760,7 @@
         "output": 0.4,
         "output_tokens_per_task": 227000
       },
-      "progress_index": 304.927682995794,
+      "progress_index": 305.310652985842,
       "progress_index_version": "1"
     },
     "step-5": {
@@ -1778,7 +1786,7 @@
         "output": 2.7,
         "output_tokens_per_task": 62800
       },
-      "progress_index": 329.183139388578,
+      "progress_index": 329.429048063988,
       "progress_index_version": "1"
     },
     "step-5-preview": {
@@ -1805,7 +1813,7 @@
         "input": 1.0,
         "output": 2.7
       },
-      "progress_index": 316.179047868616,
+      "progress_index": 316.279933398079,
       "progress_index_version": "1"
     },
     "subq-savant-1-5": {
@@ -1831,7 +1839,7 @@
         "output": 0.5,
         "output_tokens_per_task": 277000
       },
-      "progress_index": 332.22569443066,
+      "progress_index": 331.955003671864,
       "progress_index_version": "1"
     },
     "tencent-hy4": {
@@ -1857,7 +1865,7 @@
         "output": 2.5,
         "output_tokens_per_task": 85700
       },
-      "progress_index": 325.89654656033,
+      "progress_index": 325.951495644233,
       "progress_index_version": "1"
     },
     "tencent-hy4-flash": {
@@ -1883,7 +1891,7 @@
         "output": 0.28,
         "output_tokens_per_task": 47200
       },
-      "progress_index": 310.438553874472,
+      "progress_index": 310.526081756407,
       "progress_index_version": "1"
     }
   },
