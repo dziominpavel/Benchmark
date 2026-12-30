@@ -1,7 +1,7 @@
 {
   "version": 3,
   "updated": "2026-12-30",
-  "external_digest": "c37228965923e660386b38f69a99ddf4ca49c3071c9e44d91a096fbde244ae0f",
+  "external_digest": "3c85ed472f9daee8b4c72ff82e17d99be4a9663c1ab5e5d1f0423c17619b9e8e",
   "models": {
     "amazon-ergo": {
       "name": "Amazon Ergo",
@@ -293,13 +293,13 @@
     "aa_index_version": "5.1.1",
     "price_blend_version": "7:2:1",
     "fetched_at": "2026-12-30T02:14:55.593304+00:00",
-    "checked_at": "2026-12-30T02:14:55.593304+00:00",
-    "arena_fetched_at": "2026-12-29T13:05:35.719573+00:00",
+    "checked_at": "2026-12-30T12:17:34.571309+00:00",
+    "arena_fetched_at": "2026-12-30T12:17:36.008458+00:00",
     "models": {
       "amazon-ergo": {
-        "personal": 43.16809779191278,
+        "personal": 43.171886516215146,
         "categories": {
-          "coding": 36.54143250037864,
+          "coding": 36.547261306997655,
           "knowledge": 55.39066666666667,
           "general": 55.685
         },
@@ -327,12 +327,12 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1612.3358276193599,
-        "arena_ci": 11.7,
-        "arena_votes": 2965,
-        "arena_rank": 52,
+        "arena_rating": 1612.9819816745082,
+        "arena_ci": 11.5,
+        "arena_votes": 3057,
+        "arena_rank": 53,
         "arena_effort": null,
-        "arena_comp": 27.678622504922316,
+        "arena_comp": 27.754396990969582,
         "arena_frozen": false
       },
       "claude-4-5-haiku": {
@@ -363,18 +363,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1330.1275768933292,
+        "arena_rating": 1330.1381451568514,
         "arena_ci": 5.1,
-        "arena_votes": 28513,
-        "arena_rank": 155,
+        "arena_votes": 28530,
+        "arena_rank": 156,
         "arena_effort": null,
         "arena_comp": 0.0,
         "arena_frozen": false
       },
       "claude-fable-5-1": {
-        "personal": 44.16083664885339,
+        "personal": 44.15685576214865,
         "categories": {
-          "coding": 40.43308202387702,
+          "coding": 40.4269575827928,
           "knowledge": 51.84533333333333,
           "general": 49.18
         },
@@ -399,18 +399,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1740.8550039259935,
+        "arena_rating": 1740.1760772261148,
         "arena_ci": 6.9,
-        "arena_votes": 12741,
-        "arena_rank": 14,
+        "arena_votes": 12821,
+        "arena_rank": 16,
         "arena_effort": "max",
-        "arena_comp": 42.75006631040125,
+        "arena_comp": 42.670448576306484,
         "arena_frozen": false
       },
       "claude-fable-5-2": {
-        "personal": 57.84927486735125,
+        "personal": 57.84843810974053,
         "categories": {
-          "coding": 53.92196133438653,
+          "coding": 53.92067401498543,
           "knowledge": 67.22800000000001,
           "general": 59.92999999999999
         },
@@ -439,18 +439,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1815.8565476850426,
-        "arena_ci": 11.4,
-        "arena_votes": 4026,
-        "arena_rank": 4,
+        "arena_rating": 1815.713841517955,
+        "arena_ci": 11.3,
+        "arena_votes": 4090,
+        "arena_rank": 5,
         "arena_effort": "xhigh",
-        "arena_comp": 51.545497347024934,
+        "arena_comp": 51.52876219481058,
         "arena_frozen": false
       },
       "claude-haiku-5-5": {
-        "personal": 38.766670744112396,
+        "personal": 38.76651282411367,
         "categories": {
-          "coding": 33.95128832427548,
+          "coding": 33.95104537043128,
           "knowledge": 46.705333333333336,
           "general": 50.22
         },
@@ -479,18 +479,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1593.303898828185,
+        "arena_rating": 1593.2769661090363,
         "arena_ci": 6.2,
-        "arena_votes": 15478,
-        "arena_rank": 57,
+        "arena_votes": 15818,
+        "arena_rank": 58,
         "arena_effort": "high",
-        "arena_comp": 25.446748215581266,
+        "arena_comp": 25.443589815606686,
         "arena_frozen": false
       },
       "claude-opus-5": {
-        "personal": 42.40540401245113,
+        "personal": 42.40425013161715,
         "categories": {
-          "coding": 38.21959591659148,
+          "coding": 38.21782071530843,
           "knowledge": 49.950666666666656,
           "general": 50.75
         },
@@ -515,18 +515,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1691.948042258798,
+        "arena_rating": 1691.7512518036115,
         "arena_ci": 6.1,
-        "arena_votes": 19221,
-        "arena_rank": 24,
+        "arena_votes": 19255,
+        "arena_rank": 25,
         "arena_effort": "max",
-        "arena_comp": 37.014746915689244,
+        "arena_comp": 36.991669299009516,
         "arena_frozen": false
       },
       "claude-opus-5-5": {
-        "personal": 54.39517298489766,
+        "personal": 54.396957870449135,
         "categories": {
-          "coding": 51.80385587420153,
+          "coding": 51.80660185197303,
           "knowledge": 59.858666666666664,
           "general": 57.58
         },
@@ -555,18 +555,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1820.5007790962727,
+        "arena_rating": 1820.805185261784,
         "arena_ci": 9.2,
-        "arena_votes": 7073,
-        "arena_rank": 3,
+        "arena_votes": 7148,
+        "arena_rank": 4,
         "arena_effort": "max",
-        "arena_comp": 52.09012636461989,
+        "arena_comp": 52.125824075649376,
         "arena_frozen": false
       },
       "claude-opus-5-6": {
-        "personal": 63.532783277641826,
+        "personal": 63.840930967670694,
         "categories": {
-          "coding": 59.777358888679736,
+          "coding": 60.2514322579549,
           "knowledge": 69.66,
           "general": 72.625
         },
@@ -595,18 +595,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1861.2233781260047,
-        "arena_ci": 17.4,
-        "arena_votes": 2070,
+        "arena_rating": 1913.7769195311141,
+        "arena_ci": 20.3,
+        "arena_votes": 1844,
         "arena_rank": 2,
-        "arena_effort": "high",
-        "arena_comp": 56.86566555283656,
+        "arena_effort": "max",
+        "arena_comp": 63.028619353413745,
         "arena_frozen": false
       },
       "claude-sonnet-5-5": {
-        "personal": 54.23885025407513,
+        "personal": 54.237605559599686,
         "categories": {
-          "coding": 51.196692698577124,
+          "coding": 51.19477778399952,
           "knowledge": 62.204000000000015,
           "general": 54.1
         },
@@ -635,12 +635,12 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1769.566002229919,
+        "arena_rating": 1769.3537238167798,
         "arena_ci": 8.0,
-        "arena_votes": 9210,
-        "arena_rank": 7,
+        "arena_votes": 9305,
+        "arena_rank": 8,
         "arena_effort": "xhigh",
-        "arena_comp": 46.11700508150258,
+        "arena_comp": 46.09211119199375,
         "arena_frozen": false
       },
       "claude-sonnet-5-6": {
@@ -723,9 +723,9 @@
         "arena_frozen": false
       },
       "deepseek-v4-1-flash": {
-        "personal": 44.65116299779817,
+        "personal": 44.65703174270572,
         "categories": {
-          "coding": 39.12871230430487,
+          "coding": 39.13774114262419,
           "knowledge": 61.952,
           "general": 37.295
         },
@@ -754,18 +754,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1694.4935614902643,
-        "arena_ci": 8.1,
-        "arena_votes": 9552,
-        "arena_rank": 21,
+        "arena_rating": 1695.4944559914256,
+        "arena_ci": 7.8,
+        "arena_votes": 10372,
+        "arena_rank": 22,
         "arena_effort": "max",
-        "arena_comp": 37.313259955963275,
+        "arena_comp": 37.43063485411449,
         "arena_frozen": false
       },
       "deepseek-v4-1-flash-1017": {
-        "personal": 37.52030019028265,
+        "personal": 37.51876022551958,
         "categories": {
-          "coding": 30.079179779922022,
+          "coding": 30.076810603363462,
           "knowledge": 56.76933333333332,
           "general": 37.765
         },
@@ -794,18 +794,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1657.2809511297546,
+        "arena_rating": 1657.0183153724313,
         "arena_ci": 5.5,
-        "arena_votes": 25560,
+        "arena_votes": 25545,
         "arena_rank": 33,
         "arena_effort": "max",
-        "arena_comp": 32.94933713898632,
+        "arena_comp": 32.918537843725005,
         "arena_frozen": false
       },
       "deepseek-v4-pro": {
-        "personal": 23.306529147583074,
+        "personal": 23.307029046075478,
         "categories": {
-          "coding": 16.53055766294832,
+          "coding": 16.531326737552014,
           "knowledge": 40.026666666666664,
           "general": 25.55
         },
@@ -830,18 +830,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1581.7962788294376,
+        "arena_rating": 1581.8815348185913,
         "arena_ci": 9.6,
-        "arena_votes": 4550,
-        "arena_rank": 66,
+        "arena_votes": 4551,
+        "arena_rank": 65,
         "arena_effort": "high",
-        "arena_comp": 24.097249618328135,
+        "arena_comp": 24.107247588176193,
         "arena_frozen": false
       },
       "ernie-5-5-flash": {
-        "personal": 34.33878757301457,
+        "personal": 34.341404496572366,
         "categories": {
-          "coding": 25.88095524053524,
+          "coding": 25.884981276778,
           "knowledge": 51.81866666666666,
           "general": 45.614999999999995
         },
@@ -869,18 +869,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1617.5698654980652,
-        "arena_ci": 17.0,
-        "arena_votes": 1341,
-        "arena_rank": 49,
+        "arena_rating": 1618.0161729181716,
+        "arena_ci": 17.1,
+        "arena_votes": 1336,
+        "arena_rank": 50,
         "arena_effort": null,
-        "arena_comp": 28.292418126958097,
+        "arena_comp": 28.344756598113975,
         "arena_frozen": false
       },
       "gemini-4-argon": {
-        "personal": 46.308000710056085,
+        "personal": 46.30789551486845,
         "categories": {
-          "coding": 38.46256519495809,
+          "coding": 38.462403356207886,
           "knowledge": 56.42133333333332,
           "general": 72.02000000000001
         },
@@ -905,18 +905,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1684.0909655875766,
+        "arena_rating": 1684.073024905794,
         "arena_ci": 8.0,
-        "arena_votes": 7923,
-        "arena_rank": 25,
+        "arena_votes": 7938,
+        "arena_rank": 26,
         "arena_effort": "high",
-        "arena_comp": 36.09334753445512,
+        "arena_comp": 36.09124363070245,
         "arena_frozen": false
       },
       "gemini-4-carbon": {
-        "personal": 55.36107258341384,
+        "personal": 55.35649480984113,
         "categories": {
-          "coding": 50.56293217961105,
+          "coding": 50.55588945103765,
           "knowledge": 60.61066666666666,
           "general": 73.425
         },
@@ -945,18 +945,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1758.660512790514,
-        "arena_ci": 9.3,
-        "arena_votes": 5910,
-        "arena_rank": 10,
+        "arena_rating": 1757.8797890636085,
+        "arena_ci": 9.2,
+        "arena_votes": 6001,
+        "arena_rank": 11,
         "arena_effort": "high",
-        "arena_comp": 44.83811833494357,
+        "arena_comp": 44.74656286348937,
         "arena_frozen": false
       },
       "gemini-4-hydrogen": {
-        "personal": 52.32943237991517,
+        "personal": 52.33442735278452,
         "categories": {
-          "coding": 45.208101097305395,
+          "coding": 45.215785670950545,
           "knowledge": 63.37866666666667,
           "general": 70.99499999999999
         },
@@ -985,18 +985,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1697.154551590092,
+        "arena_rating": 1698.0064272393374,
         "arena_ci": 9.4,
-        "arena_votes": 5102,
-        "arena_rank": 20,
+        "arena_votes": 5189,
+        "arena_rank": 21,
         "arena_effort": "xhigh",
-        "arena_comp": 37.625314264970086,
+        "arena_comp": 37.7252137223571,
         "arena_frozen": false
       },
       "gemini-4-neon": {
-        "personal": 57.904674041933156,
+        "personal": 57.89938423279828,
         "categories": {
-          "coding": 52.13257544912793,
+          "coding": 52.12443728122813,
           "knowledge": 66.86399999999999,
           "general": 73.025
         },
@@ -1025,18 +1025,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1760.7527998521623,
+        "arena_rating": 1759.8506408797277,
         "arena_ci": 9.2,
-        "arena_votes": 5562,
-        "arena_rank": 9,
+        "arena_votes": 5624,
+        "arena_rank": 10,
         "arena_effort": "xhigh",
-        "arena_comp": 45.083480838663064,
+        "arena_comp": 44.977684655965675,
         "arena_frozen": false
       },
       "gemini-helium": {
-        "personal": 54.94343219146038,
+        "personal": 54.94250530803805,
         "categories": {
-          "coding": 48.605536704810845,
+          "coding": 48.60411073031495,
           "knowledge": 65.82933333333334,
           "general": 68.925
         },
@@ -1065,18 +1065,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1754.5150265416637,
+        "arena_rating": 1754.3569497236663,
         "arena_ci": 13.8,
-        "arena_votes": 3092,
-        "arena_rank": 12,
+        "arena_votes": 3089,
+        "arena_rank": 13,
         "arena_effort": "xhigh",
-        "arena_comp": 44.35197716254089,
+        "arena_comp": 44.333439494094335,
         "arena_frozen": false
       },
       "glm-5-3": {
-        "personal": 35.90550111454915,
+        "personal": 35.903740118376305,
         "categories": {
-          "coding": 29.264873509562797,
+          "coding": 29.2621642846815,
           "knowledge": 48.84133333333333,
           "general": 46.730000000000004
         },
@@ -1101,18 +1101,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1620.2213321763143,
+        "arena_rating": 1619.9210002631494,
         "arena_ci": 6.1,
-        "arena_votes": 16461,
-        "arena_rank": 47,
+        "arena_votes": 16608,
+        "arena_rank": 48,
         "arena_effort": "max",
-        "arena_comp": 28.60335562431638,
+        "arena_comp": 28.56813570085953,
         "arena_frozen": false
       },
       "glm-5-3-flash": {
-        "personal": 31.751252889829228,
+        "personal": 31.750432789754964,
         "categories": {
-          "coding": 23.764748035634714,
+          "coding": 23.763486343212765,
           "knowledge": 47.24666666666667,
           "general": 44.925
         },
@@ -1141,18 +1141,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1612.1917324401065,
+        "arena_rating": 1612.051867159256,
         "arena_ci": 5.6,
-        "arena_votes": 28325,
-        "arena_rank": 53,
+        "arena_votes": 28517,
+        "arena_rank": 54,
         "arena_effort": null,
-        "arena_comp": 27.66172446325129,
+        "arena_comp": 27.645322461765943,
         "arena_frozen": false
       },
       "glm-5-4": {
-        "personal": 42.42278742274635,
+        "personal": 42.41776834232461,
         "categories": {
-          "coding": 35.654801163199515,
+          "coding": 35.647079501012215,
           "knowledge": 54.17066666666667,
           "general": 57.045
         },
@@ -1181,18 +1181,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1694.1452641050032,
-        "arena_ci": 9.9,
-        "arena_votes": 4326,
-        "arena_rank": 22,
+        "arena_rating": 1693.2892769946175,
+        "arena_ci": 9.8,
+        "arena_votes": 4406,
+        "arena_rank": 24,
         "arena_effort": "max",
-        "arena_comp": 37.272415121593724,
+        "arena_comp": 37.172033513158794,
         "arena_frozen": false
       },
       "gpt-5-6-luna": {
-        "personal": 22.893743723970182,
+        "personal": 22.89364225873114,
         "categories": {
-          "coding": 15.325246754825923,
+          "coding": 15.325090654458167,
           "knowledge": 42.36933333333334,
           "general": 23.4
         },
@@ -1217,18 +1217,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1519.8107598937238,
+        "arena_rating": 1519.7934553419987,
         "arena_ci": 6.5,
-        "arena_votes": 12006,
-        "arena_rank": 86,
+        "arena_votes": 12018,
+        "arena_rank": 87,
         "arena_effort": "xhigh",
-        "arena_comp": 16.82820781273699,
+        "arena_comp": 16.826178507956172,
         "arena_frozen": false
       },
       "gpt-5-6-terra": {
-        "personal": 31.519335120836075,
+        "personal": 31.51931601033916,
         "categories": {
-          "coding": 27.205900185901662,
+          "coding": 27.205870785137172,
           "knowledge": 44.75599999999999,
           "general": 26.464999999999996
         },
@@ -1253,18 +1253,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1520.9064757970632,
+        "arena_rating": 1520.9032165667543,
         "arena_ci": 6.1,
-        "arena_votes": 15125,
+        "arena_votes": 15152,
         "arena_rank": 85,
         "arena_effort": "xhigh",
-        "arena_comp": 16.956702416721583,
+        "arena_comp": 16.95632020678326,
         "arena_frozen": false
       },
       "gpt-6-1-sol": {
-        "personal": 49.475853932760344,
+        "personal": 49.47732072537323,
         "categories": {
-          "coding": 46.755416306810794,
+          "coding": 46.757672910830614,
           "knowledge": 54.34933333333333,
           "general": 54.975
         },
@@ -1289,18 +1289,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1749.982194837045,
+        "arena_rating": 1750.232351332804,
         "arena_ci": 8.0,
-        "arena_votes": 8703,
-        "arena_rank": 13,
+        "arena_votes": 8788,
+        "arena_rank": 14,
         "arena_effort": "max",
-        "arena_comp": 43.82041198854026,
+        "arena_comp": 43.84974784079793,
         "arena_frozen": false
       },
       "gpt-6-1-terra": {
-        "personal": 49.25637493959728,
+        "personal": 49.257503570227364,
         "categories": {
-          "coding": 47.07980759938044,
+          "coding": 47.08154395419595,
           "knowledge": 51.992,
           "general": 56.565
         },
@@ -1329,18 +1329,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1693.84752103646,
+        "arena_rating": 1694.0400051551746,
         "arena_ci": 8.2,
-        "arena_votes": 7520,
+        "arena_votes": 7530,
         "arena_rank": 23,
         "arena_effort": "max",
-        "arena_comp": 37.237498791945654,
+        "arena_comp": 37.26007140454732,
         "arena_frozen": false
       },
       "gpt-6-2-astra": {
-        "personal": 54.485058296569605,
+        "personal": 54.48492583111341,
         "categories": {
-          "coding": 52.62419225113273,
+          "coding": 52.623988458123186,
           "knowledge": 59.217333333333336,
           "general": 54.75
         },
@@ -1365,18 +1365,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1778.4130575997742,
+        "arena_rating": 1778.390466066355,
         "arena_ci": 10.4,
-        "arena_votes": 4558,
-        "arena_rank": 5,
+        "arena_votes": 4575,
+        "arena_rank": 6,
         "arena_effort": "max",
-        "arena_comp": 47.15449926472553,
+        "arena_comp": 47.15184995560145,
         "arena_frozen": false
       },
       "gpt-6-2-sol": {
-        "personal": 52.7642701045326,
+        "personal": 52.76351296112386,
         "categories": {
-          "coding": 50.208107853127075,
+          "coding": 50.20694301711363,
           "knowledge": 59.27600000000001,
           "general": 53.1
         },
@@ -1405,18 +1405,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1756.1644247518711,
+        "arena_rating": 1756.035296516391,
         "arena_ci": 10.3,
-        "arena_votes": 4577,
-        "arena_rank": 11,
+        "arena_votes": 4585,
+        "arena_rank": 12,
         "arena_effort": "max",
-        "arena_comp": 44.54540209065192,
+        "arena_comp": 44.530259222477184,
         "arena_frozen": false
       },
       "gpt-6-3-astra": {
-        "personal": 58.241481621190694,
+        "personal": 58.22286787145178,
         "categories": {
-          "coding": 56.29894608388312,
+          "coding": 56.27030954582326,
           "knowledge": 66.31466666666665,
           "general": 50.685
         },
@@ -1445,18 +1445,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1936.0987387267041,
-        "arena_ci": 18.0,
-        "arena_votes": 2265,
+        "arena_rating": 1932.9242269608799,
+        "arena_ci": 17.9,
+        "arena_votes": 2279,
         "arena_rank": 1,
         "arena_effort": "max",
-        "arena_comp": 65.6462990904806,
+        "arena_comp": 65.27402409570237,
         "arena_frozen": false
       },
       "gpt-6-astra": {
-        "personal": 51.1624436266642,
+        "personal": 51.162709371433145,
         "categories": {
-          "coding": 48.8178619897398,
+          "coding": 48.818270827845865,
           "knowledge": 55.365333333333325,
           "general": 55.895
         },
@@ -1481,18 +1481,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1765.7730524995086,
+        "arena_rating": 1765.8183743668142,
         "arena_ci": 7.4,
-        "arena_votes": 11313,
-        "arena_rank": 8,
+        "arena_votes": 11328,
+        "arena_rank": 9,
         "arena_effort": "max",
-        "arena_comp": 45.67220586661736,
+        "arena_comp": 45.67752076199628,
         "arena_frozen": false
       },
       "gpt-6-luna": {
-        "personal": 26.78955878163415,
+        "personal": 26.78816274213604,
         "categories": {
-          "coding": 20.455218638411516,
+          "coding": 20.4530708853375,
           "knowledge": 41.91866666666667,
           "general": 30.139999999999997
         },
@@ -1521,18 +1521,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1580.9485998068535,
+        "arena_rating": 1580.71051001439,
         "arena_ci": 5.4,
-        "arena_votes": 37005,
-        "arena_rank": 67,
+        "arena_votes": 37079,
+        "arena_rank": 69,
         "arena_effort": "max",
-        "arena_comp": 23.997842299349713,
+        "arena_comp": 23.96992150938749,
         "arena_frozen": false
       },
       "gpt-6-sol": {
-        "personal": 41.736987171782474,
+        "personal": 41.73751880271677,
         "categories": {
-          "coding": 38.425621289921764,
+          "coding": 38.426439183666815,
           "knowledge": 48.98533333333333,
           "general": 45.14
         },
@@ -1557,18 +1557,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1673.8558605694798,
+        "arena_rating": 1673.9465284187656,
         "arena_ci": 7.2,
-        "arena_votes": 10318,
-        "arena_rank": 27,
+        "arena_votes": 10323,
+        "arena_rank": 28,
         "arena_effort": "max",
-        "arena_comp": 34.893076768982894,
+        "arena_comp": 34.90370938766864,
         "arena_frozen": false
       },
       "grok-4-6": {
-        "personal": 30.81455734467797,
+        "personal": 30.813306271969576,
         "categories": {
-          "coding": 19.503677966171235,
+          "coding": 19.50175323892756,
           "knowledge": 51.250666666666675,
           "general": 53.245000000000005
         },
@@ -1593,18 +1593,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1618.7244270506185,
+        "arena_rating": 1618.5110608515242,
         "arena_ci": 6.9,
-        "arena_votes": 11928,
-        "arena_rank": 48,
+        "arena_votes": 11942,
+        "arena_rank": 49,
         "arena_effort": "high",
-        "arena_comp": 28.427813560226014,
+        "arena_comp": 28.40279210605823,
         "arena_frozen": false
       },
       "grok-4-7": {
-        "personal": 38.8184010353545,
+        "personal": 38.81709266610232,
         "categories": {
-          "coding": 27.73882210567358,
+          "coding": 27.736809229901006,
           "knowledge": 58.61466666666667,
           "general": 61.345000000000006
         },
@@ -1633,18 +1633,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1641.3804670739028,
-        "arena_ci": 6.9,
-        "arena_votes": 11704,
-        "arena_rank": 39,
+        "arena_rating": 1641.1573291439677,
+        "arena_ci": 6.8,
+        "arena_votes": 11776,
+        "arena_rank": 40,
         "arena_effort": "xhigh",
-        "arena_comp": 31.084687373756566,
+        "arena_comp": 31.058519988713073,
         "arena_frozen": false
       },
       "inkling-2-mini": {
-        "personal": 21.28931704396506,
+        "personal": 21.29212475509621,
         "categories": {
-          "coding": 12.095103144561628,
+          "coding": 12.099422700148018,
           "knowledge": 36.928000000000004,
           "general": 41.955000000000005
         },
@@ -1672,18 +1672,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1560.8112976831344,
-        "arena_ci": 10.5,
-        "arena_votes": 4078,
-        "arena_rank": 71,
+        "arena_rating": 1561.2901432755543,
+        "arena_ci": 10.4,
+        "arena_votes": 4164,
+        "arena_rank": 72,
         "arena_effort": null,
-        "arena_comp": 21.636340879301173,
+        "arena_comp": 21.692495101924237,
         "arena_frozen": false
       },
       "inkling-2-small": {
-        "personal": 30.633743242849782,
+        "personal": 30.633885963779353,
         "categories": {
-          "coding": 21.647810117204795,
+          "coding": 21.648029687865677,
           "knowledge": 44.830666666666666,
           "general": 53.55
         },
@@ -1711,18 +1711,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1639.4775434779767,
+        "arena_rating": 1639.5018840475293,
         "arena_ci": 17.6,
-        "arena_votes": 1215,
-        "arena_rank": 40,
+        "arena_votes": 1220,
+        "arena_rank": 41,
         "arena_effort": null,
-        "arena_comp": 30.861531523662336,
+        "arena_comp": 30.86438594225376,
         "arena_frozen": false
       },
       "kimi-k3": {
-        "personal": 18.824330529558132,
+        "personal": 18.82586445214064,
         "categories": {
-          "coding": 13.234354660858662,
+          "coding": 13.236714541754832,
           "knowledge": 27.72,
           "general": 32.92
         },
@@ -1747,18 +1747,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1658.4515271694604,
+        "arena_rating": 1658.7131324534223,
         "arena_ci": 5.3,
-        "arena_votes": 25669,
-        "arena_rank": 31,
+        "arena_votes": 25762,
+        "arena_rank": 32,
         "arena_effort": "max",
-        "arena_comp": 33.08661059116261,
+        "arena_comp": 33.117289042812814,
         "arena_frozen": false
       },
       "kimi-k3-1-pro": {
-        "personal": 48.78986302092777,
+        "personal": 48.784639433523736,
         "categories": {
-          "coding": 42.43748157065809,
+          "coding": 42.429445282344204,
           "knowledge": 62.504000000000005,
           "general": 55.794999999999995
         },
@@ -1787,18 +1787,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1682.674685926113,
-        "arena_ci": 7.8,
-        "arena_votes": 8486,
-        "arena_rank": 26,
+        "arena_rating": 1681.7838208448422,
+        "arena_ci": 7.7,
+        "arena_votes": 8588,
+        "arena_rank": 27,
         "arena_effort": "max",
-        "arena_comp": 35.92726041855525,
+        "arena_comp": 35.82278867047464,
         "arena_frozen": false
       },
       "kimi-k3-2-flash": {
-        "personal": 49.043678213067906,
+        "personal": 49.03277936491083,
         "categories": {
-          "coding": 42.00027417395063,
+          "coding": 41.98350671524742,
           "knowledge": 65.972,
           "general": 52.504999999999995
         },
@@ -1827,12 +1827,12 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1773.373959762584,
-        "arena_ci": 13.1,
-        "arena_votes": 3204,
-        "arena_rank": 6,
+        "arena_rating": 1771.5151982452167,
+        "arena_ci": 12.6,
+        "arena_votes": 3545,
+        "arena_rank": 7,
         "arena_effort": "max",
-        "arena_comp": 46.56356426135821,
+        "arena_comp": 46.34558729821654,
         "arena_frozen": false
       },
       "ling-3-1-flash": {
@@ -1950,9 +1950,9 @@
         "arena_frozen": false
       },
       "mimo-v2-6-flash": {
-        "personal": 30.70065739835125,
+        "personal": 30.699530041139127,
         "categories": {
-          "coding": 23.053319074386543,
+          "coding": 23.051584678675578,
           "knowledge": 47.872,
           "general": 37.48
         },
@@ -1977,18 +1977,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1635.6540288822807,
+        "arena_rating": 1635.4617619406715,
         "arena_ci": 6.8,
-        "arena_votes": 12000,
-        "arena_rank": 41,
+        "arena_votes": 12010,
+        "arena_rank": 42,
         "arena_effort": null,
-        "arena_comp": 30.413147967025054,
+        "arena_comp": 30.390600822782545,
         "arena_frozen": false
       },
       "mimo-v2-6-pro": {
-        "personal": 34.64350686995053,
+        "personal": 34.64477058534355,
         "categories": {
-          "coding": 28.805908005052096,
+          "coding": 28.807852182579822,
           "knowledge": 48.76266666666666,
           "general": 37.29
         },
@@ -2016,18 +2016,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1626.6462357438159,
+        "arena_rating": 1626.8617581098124,
         "arena_ci": 6.6,
-        "arena_votes": 13668,
-        "arena_rank": 45,
+        "arena_votes": 13669,
+        "arena_rank": 46,
         "arena_effort": null,
-        "arena_comp": 29.356804065677267,
+        "arena_comp": 29.382078373537695,
         "arena_frozen": false
       },
       "minimax-m3": {
-        "personal": 17.623277343410816,
+        "personal": 17.62316972051606,
         "categories": {
-          "coding": 14.45170873345254,
+          "coding": 14.451543159768297,
           "knowledge": 22.214666666666663,
           "general": 26.76
         },
@@ -2052,18 +2052,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1484.3712248220604,
+        "arena_rating": 1484.3528701030773,
         "arena_ci": 5.4,
-        "arena_votes": 20702,
-        "arena_rank": 98,
+        "arena_votes": 20707,
+        "arena_rank": 99,
         "arena_effort": null,
-        "arena_comp": 12.672213534883014,
+        "arena_comp": 12.670061076987878,
         "arena_frozen": false
       },
       "minimax-m3-1-flash": {
-        "personal": 30.582412176681277,
+        "personal": 30.582311693140888,
         "categories": {
-          "coding": 22.900121297458377,
+          "coding": 22.89996670739624,
           "knowledge": 52.51333333333334,
           "general": 25.689999999999998
         },
@@ -2088,18 +2088,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1581.833178706906,
+        "arena_rating": 1581.8160415805498,
         "arena_ci": 7.6,
-        "arena_votes": 8612,
-        "arena_rank": 65,
+        "arena_votes": 8688,
+        "arena_rank": 67,
         "arena_effort": null,
-        "arena_comp": 24.10157686695885,
+        "arena_comp": 24.09956719615107,
         "arena_frozen": false
       },
       "minimax-m4": {
-        "personal": 47.2834172785721,
+        "personal": 47.28260831339072,
         "categories": {
-          "coding": 43.091924018316064,
+          "coding": 43.09067945649854,
           "knowledge": 57.22266666666666,
           "general": 49.67999999999999
         },
@@ -2128,18 +2128,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1734.7575018172497,
-        "arena_ci": 11.3,
-        "arena_votes": 3445,
+        "arena_rating": 1734.6195355545415,
+        "arena_ci": 11.2,
+        "arena_votes": 3522,
         "arena_rank": 17,
         "arena_effort": null,
-        "arena_comp": 42.03501223810886,
+        "arena_comp": 42.01883293448108,
         "arena_frozen": false
       },
       "mistral-5-0-flash": {
-        "personal": 42.22386427511914,
+        "personal": 42.21241452482418,
         "categories": {
-          "coding": 32.72466298736278,
+          "coding": 32.707047986909,
           "knowledge": 65.48533333333333,
           "general": 45.815
         },
@@ -2168,18 +2168,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1657.8887936873557,
-        "arena_ci": 13.2,
-        "arena_votes": 2735,
-        "arena_rank": 32,
+        "arena_rating": 1655.936077682416,
+        "arena_ci": 13.0,
+        "arena_votes": 2829,
+        "arena_rank": 35,
         "arena_effort": "max",
-        "arena_comp": 33.02061883571619,
+        "arena_comp": 32.79162382981693,
         "arena_frozen": false
       },
       "mistral-5-0-nano": {
-        "personal": 40.28279825313659,
+        "personal": 40.29291417609556,
         "categories": {
-          "coding": 30.160715261235776,
+          "coding": 30.176278219634185,
           "knowledge": 62.30533333333333,
           "general": 51.02
         },
@@ -2208,18 +2208,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1604.9228139853767,
-        "arena_ci": 13.2,
-        "arena_votes": 2808,
-        "arena_rank": 55,
+        "arena_rating": 1606.6480502706954,
+        "arena_ci": 13.0,
+        "arena_votes": 2911,
+        "arena_rank": 56,
         "arena_effort": "max",
-        "arena_comp": 26.809298396065117,
+        "arena_comp": 27.011616855244455,
         "arena_frozen": false
       },
       "mistral-large-4": {
-        "personal": 28.847991235512904,
+        "personal": 28.846468851984795,
         "categories": {
-          "coding": 19.217422413609597,
+          "coding": 19.21508028510482,
           "knowledge": 45.86666666666666,
           "general": 48.9
         },
@@ -2248,18 +2248,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1574.7121290775544,
-        "arena_ci": 9.4,
-        "arena_votes": 5417,
-        "arena_rank": 69,
+        "arena_rating": 1574.4524917401095,
+        "arena_ci": 9.3,
+        "arena_votes": 5512,
+        "arena_rank": 70,
         "arena_effort": null,
-        "arena_comp": 23.26649137692479,
+        "arena_comp": 23.236043706362636,
         "arena_frozen": false
       },
       "muse-ember": {
-        "personal": 39.155373875112815,
+        "personal": 39.15833303742481,
         "categories": {
-          "coding": 32.27057519248125,
+          "coding": 32.275127749884334,
           "knowledge": 51.976000000000006,
           "general": 51.855
         },
@@ -2284,18 +2284,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1580.9454890616212,
-        "arena_ci": 5.4,
-        "arena_votes": 26397,
+        "arena_rating": 1581.4501641382817,
+        "arena_ci": 5.3,
+        "arena_votes": 27614,
         "arena_rank": 68,
         "arena_effort": "max",
-        "arena_comp": 23.997477502256316,
+        "arena_comp": 24.056660748496284,
         "arena_frozen": false
       },
       "muse-ember-1-1": {
-        "personal": 43.74166880874577,
+        "personal": 43.74449178989721,
         "categories": {
-          "coding": 38.903593039096066,
+          "coding": 38.907936087021355,
           "knowledge": 53.657333333333334,
           "general": 50.4
         },
@@ -2324,12 +2324,12 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1655.211985232786,
-        "arena_ci": 10.5,
-        "arena_votes": 3850,
-        "arena_rank": 35,
+        "arena_rating": 1655.6934350752758,
+        "arena_ci": 10.4,
+        "arena_votes": 3944,
+        "arena_rank": 36,
         "arena_effort": "max",
-        "arena_comp": 32.70670950824879,
+        "arena_comp": 32.76316913127758,
         "arena_frozen": false
       },
       "muse-glimmer": {
@@ -2364,10 +2364,10 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1351.9970194483303,
+        "arena_rating": 1351.8411727563023,
         "arena_ci": 15.8,
-        "arena_votes": 1612,
-        "arena_rank": 148,
+        "arena_votes": 1613,
+        "arena_rank": 149,
         "arena_effort": null,
         "arena_comp": 0.0,
         "arena_frozen": false
@@ -2413,9 +2413,9 @@
         "arena_frozen": false
       },
       "muse-spark-1-3": {
-        "personal": 36.433056839388684,
+        "personal": 36.42983391841633,
         "categories": {
-          "coding": 27.578036163162075,
+          "coding": 27.57307782320461,
           "knowledge": 51.46133333333333,
           "general": 56.42
         },
@@ -2440,18 +2440,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1652.20832370689,
-        "arena_ci": 6.2,
-        "arena_votes": 16173,
-        "arena_rank": 36,
+        "arena_rating": 1651.6586654869952,
+        "arena_ci": 6.1,
+        "arena_votes": 16284,
+        "arena_rank": 37,
         "arena_effort": "max",
-        "arena_comp": 32.354470121107,
+        "arena_comp": 32.29001170165992,
         "arena_frozen": false
       },
       "muse-wonder": {
-        "personal": 43.7952492808622,
+        "personal": 43.79593053866925,
         "categories": {
-          "coding": 37.60551171414698,
+          "coding": 37.60655980308091,
           "knowledge": 53.974666666666664,
           "general": 58.58
         },
@@ -2480,18 +2480,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1642.2925921711494,
+        "arena_rating": 1642.4087783751331,
         "arena_ci": 7.4,
-        "arena_votes": 9452,
-        "arena_rank": 38,
+        "arena_votes": 9564,
+        "arena_rank": 39,
         "arena_effort": "max",
-        "arena_comp": 31.191652283910685,
+        "arena_comp": 31.205277440051844,
         "arena_frozen": false
       },
       "muse-wonder-full": {
-        "personal": 50.146519220439544,
+        "personal": 50.1444568943107,
         "categories": {
-          "coding": 44.582593672471084,
+          "coding": 44.579420863042095,
           "knowledge": 59.989333333333335,
           "general": 61.705
         },
@@ -2512,18 +2512,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1721.9554680832616,
+        "arena_rating": 1721.6037453700628,
         "arena_ci": 14.5,
-        "arena_votes": 2015,
-        "arena_rank": 18,
+        "arena_votes": 2021,
+        "arena_rank": 19,
         "arena_effort": "max",
-        "arena_comp": 40.53371774212408,
+        "arena_comp": 40.49247121954727,
         "arena_frozen": false
       },
       "nemotron-3-5-super-vl": {
-        "personal": 11.72249292597504,
+        "personal": 11.721224273075425,
         "categories": {
-          "coding": 3.6720403989359567,
+          "coding": 3.670088625244243,
           "knowledge": 19.206666666666667,
           "general": 45.34
         },
@@ -2551,12 +2551,12 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1408.85584707229,
+        "arena_rating": 1408.6394826313222,
         "arena_ci": 8.8,
-        "arena_votes": 8900,
-        "arena_rank": 123,
+        "arena_votes": 8991,
+        "arena_rank": 124,
         "arena_effort": null,
-        "arena_comp": 3.816525186167439,
+        "arena_comp": 3.791152128175156,
         "arena_frozen": false
       },
       "north-mini-code": {
@@ -2599,9 +2599,9 @@
         "arena_frozen": false
       },
       "qwen3-8-flash-next": {
-        "personal": 32.43410062891989,
+        "personal": 32.434584817653956,
         "categories": {
-          "coding": 26.21400096756907,
+          "coding": 26.214745873313777,
           "knowledge": 46.228,
           "general": 38.379999999999995
         },
@@ -2626,18 +2626,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1627.884476664091,
+        "arena_rating": 1627.9670534073432,
         "arena_ci": 6.4,
-        "arena_votes": 14713,
-        "arena_rank": 44,
+        "arena_votes": 14822,
+        "arena_rank": 45,
         "arena_effort": null,
-        "arena_comp": 29.502012578397938,
+        "arena_comp": 29.511696353079117,
         "arena_frozen": false
       },
       "qwen3-8-max": {
-        "personal": 37.34935691654956,
+        "personal": 37.349608190038126,
         "categories": {
-          "coding": 30.06542089725573,
+          "coding": 30.065807471853525,
           "knowledge": 50.73333333333333,
           "general": 51.235
         },
@@ -2662,18 +2662,18 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1668.0350615189268,
-        "arena_ci": 5.0,
-        "arena_votes": 36874,
-        "arena_rank": 30,
+        "arena_rating": 1668.0779153585388,
+        "arena_ci": 4.9,
+        "arena_votes": 37247,
+        "arena_rank": 31,
         "arena_effort": null,
-        "arena_comp": 34.21047166432453,
+        "arena_comp": 34.21549713409584,
         "arena_frozen": false
       },
       "qwen4-35b-a3b": {
-        "personal": 28.463627566498193,
+        "personal": 28.45915894959726,
         "categories": {
-          "coding": 18.625324461279273,
+          "coding": 18.618449666047066,
           "knowledge": 45.73066666666666,
           "general": 49.245000000000005
         },
@@ -2702,18 +2702,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1564.332037150427,
-        "arena_ci": 18.9,
-        "arena_votes": 1054,
-        "arena_rank": 70,
+        "arena_rating": 1563.5699297229633,
+        "arena_ci": 19.0,
+        "arena_votes": 1051,
+        "arena_rank": 71,
         "arena_effort": null,
-        "arena_comp": 22.049217996630546,
+        "arena_comp": 21.959845658611897,
         "arena_frozen": false
       },
       "qwen4-max": {
-        "personal": 44.03749842724224,
+        "personal": 44.02997189770376,
         "categories": {
-          "coding": 36.18897193934704,
+          "coding": 36.177392663133986,
           "knowledge": 59.00266666666666,
           "general": 57.64
         },
@@ -2741,18 +2741,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1734.9418880490457,
-        "arena_ci": 11.1,
-        "arena_votes": 3586,
-        "arena_rank": 16,
+        "arena_rating": 1733.658264012466,
+        "arena_ci": 11.0,
+        "arena_votes": 3648,
+        "arena_rank": 18,
         "arena_effort": "xhigh",
-        "arena_comp": 42.056635211511576,
+        "arena_comp": 41.90610462074187,
         "arena_frozen": false
       },
       "reflection-beam": {
-        "personal": 15.042049920883407,
+        "personal": 15.041607189338775,
         "categories": {
-          "coding": 4.493666544948832,
+          "coding": 4.492985419495552,
           "knowledge": 30.538666666666664,
           "general": 44.864999999999995
         },
@@ -2780,12 +2780,12 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1438.5406760836943,
+        "arena_rating": 1438.4651697232216,
         "arena_ci": 13.7,
         "arena_votes": 2437,
-        "arena_rank": 112,
+        "arena_rank": 113,
         "arena_effort": null,
-        "arena_comp": 7.297665084334824,
+        "arena_comp": 7.288810453442181,
         "arena_frozen": false
       },
       "solar-mini-4-5": {
@@ -2867,9 +2867,9 @@
         "arena_frozen": false
       },
       "step-5-preview": {
-        "personal": 29.573875482464388,
+        "personal": 29.57630174190272,
         "categories": {
-          "coding": 20.7623725371247,
+          "coding": 20.766105243952904,
           "knowledge": 43.30533333333333,
           "general": 52.52
         },
@@ -2894,12 +2894,12 @@
         "progress_index_version": "1",
         "last_seen_at": "2026-12-18T11:35:50.237716+00:00",
         "aa_index_version": "5.0.2",
-        "arena_rating": 1582.2532871375556,
+        "arena_rating": 1582.6670774399913,
         "arena_ci": 7.3,
-        "arena_votes": 10046,
-        "arena_rank": 63,
+        "arena_votes": 10064,
+        "arena_rank": 64,
         "arena_effort": "high",
-        "arena_comp": 24.15084298262113,
+        "arena_comp": 24.19936817138779,
         "arena_frozen": false
       },
       "subq-savant-1-5": {
@@ -2942,9 +2942,9 @@
         "arena_frozen": false
       },
       "tencent-hy4": {
-        "personal": 38.466615177556804,
+        "personal": 38.466430841472636,
         "categories": {
-          "coding": 33.754792580856616,
+          "coding": 33.75450898688098,
           "knowledge": 53.92400000000001,
           "general": 30.45
         },
@@ -2972,18 +2972,18 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1651.3371156402836,
-        "arena_ci": 8.4,
-        "arena_votes": 6600,
-        "arena_rank": 37,
+        "arena_rating": 1651.3056777475288,
+        "arena_ci": 8.3,
+        "arena_votes": 6670,
+        "arena_rank": 38,
         "arena_effort": null,
-        "arena_comp": 32.252303551136066,
+        "arena_comp": 32.248616829452686,
         "arena_frozen": false
       },
       "tencent-hy4-flash": {
-        "personal": 26.51809106503827,
+        "personal": 26.52387130478734,
         "categories": {
-          "coding": 19.299370869289646,
+          "coding": 19.30826354582668,
           "knowledge": 47.332,
           "general": 21.405
         },
@@ -3011,12 +3011,12 @@
         "progress_index_version": "1",
         "last_seen_at": null,
         "aa_index_version": "5.1.1",
-        "arena_rating": 1583.7965489960384,
-        "arena_ci": 10.2,
-        "arena_votes": 4421,
-        "arena_rank": 62,
+        "arena_rating": 1584.7823492431728,
+        "arena_ci": 10.1,
+        "arena_votes": 4467,
+        "arena_rank": 63,
         "arena_effort": null,
-        "arena_comp": 24.331821300765426,
+        "arena_comp": 24.447426095746863,
         "arena_frozen": false
       }
     }

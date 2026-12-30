@@ -2260,13 +2260,13 @@
     "verdict": "incomplete"
   },
   "trinity-large-thinking": {
-    "attempts": 1,
-    "checked_at": "2026-12-23",
+    "attempts": 2,
+    "checked_at": "2026-12-30",
     "verdict": "incomplete"
   },
   "tulu3-405b": {
-    "attempts": 1,
-    "checked_at": "2026-12-23",
+    "attempts": 2,
+    "checked_at": "2026-12-30",
     "verdict": "incomplete"
   }
 }
