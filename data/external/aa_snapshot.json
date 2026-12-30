@@ -1,7 +1,7 @@
 {
   "aa_index_version": "5.1.1",
-  "checked_at": "2026-12-30T12:17:34.571309+00:00",
-  "fetched_at": "2026-12-30T02:14:55.593304+00:00",
+  "checked_at": "2026-12-30T23:21:14.978427+00:00",
+  "fetched_at": "2026-12-30T23:21:14.978427+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -436,7 +436,7 @@
       "aa_index": 55,
       "effort_used": "high",
       "evaluations": {
-        "aa_briefcase": 1602.0,
+        "aa_briefcase": 1603.0,
         "automation_bench": 77.5,
         "frontier_code": 40.6,
         "frontier_physics": 12.7,
@@ -449,7 +449,7 @@
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 8.75,
+        "cost_per_task": 8.74,
         "input": 4.0,
         "input_tokens_per_task": 12700000,
         "output": 20.0,
@@ -476,7 +476,7 @@
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 3.74,
+        "cost_per_task": 3.72,
         "input": 1.5,
         "input_tokens_per_task": 20400000,
         "output": 7.5,
@@ -503,7 +503,7 @@
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 10.81,
+        "cost_per_task": 10.79,
         "input": 3.0,
         "input_tokens_per_task": 14500000,
         "output": 15.0,
@@ -530,7 +530,7 @@
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 3.8,
+        "cost_per_task": 3.78,
         "input": 1.5,
         "input_tokens_per_task": 16400000,
         "output": 7.5,
@@ -787,7 +787,7 @@
       "aa_index": 61,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1748.0,
+        "aa_briefcase": 1747.0,
         "automation_bench": 82.4,
         "frontier_code": 48.4,
         "frontier_physics": 35.2,
@@ -800,7 +800,7 @@
       },
       "pricing": {
         "cache_discount": 95.0,
-        "cost_per_task": 8.71,
+        "cost_per_task": 9.33,
         "input": 8.0,
         "input_tokens_per_task": 8740000,
         "output": 40.0,
@@ -1068,7 +1068,7 @@
       },
       "pricing": {
         "cache_discount": 98.0,
-        "cost_per_task": 1.64,
+        "cost_per_task": 1.13,
         "input": 0.3,
         "input_tokens_per_task": 46800000,
         "output": 1.2,
@@ -1135,7 +1135,7 @@
       "aa_index": 41,
       "effort_used": "headline",
       "evaluations": {
-        "aa_briefcase": 1633.0,
+        "aa_briefcase": 1632.0,
         "automation_bench": 78.7,
         "frontier_code": 23.9,
         "frontier_physics": 1.4,
@@ -1892,6 +1892,24 @@
         "output_tokens_per_task": 47200
       },
       "progress_index": 310.526081756407,
+      "progress_index_version": "1"
+    },
+    "xing4-1-flash": {
+      "aa_index": 33,
+      "effort_used": "headline",
+      "evaluations": {
+        "aa_briefcase": 1422.0,
+        "automation_bench": 70.4,
+        "frontier_code": 18.0,
+        "frontier_physics": 1.5,
+        "gdp_pdf": 23.6,
+        "hle_diamond": 14.8,
+        "omniscience_accuracy": 40.97,
+        "omniscience_non_hallucination": 54.66,
+        "terminal_bench": 50.0,
+        "terminal_bench_science": 32.4
+      },
+      "progress_index": 326.212923341412,
       "progress_index_version": "1"
     }
   },

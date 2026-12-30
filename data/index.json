@@ -1,7 +1,7 @@
 {
   "version": 3,
   "updated": "2026-12-30",
-  "external_digest": "3c85ed472f9daee8b4c72ff82e17d99be4a9663c1ab5e5d1f0423c17619b9e8e",
+  "external_digest": "efc11a15eb39a0d8c9fabf2dab50e959f29bd3ca629638e43e0beda7d4e799c6",
   "models": {
     "amazon-ergo": {
       "name": "Amazon Ergo",
@@ -286,14 +286,18 @@
     "tencent-hy4-flash": {
       "name": "Tencent Hy4 Flash",
       "added": "2026-12-13"
+    },
+    "xing4-1-flash": {
+      "name": "Xing4.1-flash",
+      "added": "2026-12-30"
     }
   },
   "external": {
     "weights_fingerprint": "d4d6afe8d22304657e338513740d87571d4f656d63573216e8a0483272a52d87",
     "aa_index_version": "5.1.1",
     "price_blend_version": "7:2:1",
-    "fetched_at": "2026-12-30T02:14:55.593304+00:00",
-    "checked_at": "2026-12-30T12:17:34.571309+00:00",
+    "fetched_at": "2026-12-30T23:21:14.978427+00:00",
+    "checked_at": "2026-12-30T23:21:14.978427+00:00",
     "arena_fetched_at": "2026-12-30T12:17:36.008458+00:00",
     "models": {
       "amazon-ergo": {
@@ -925,7 +929,7 @@
         "briefcase_norm": 53.42666666666664,
         "briefcase_out_of_range": false,
         "price": 2.9400000000000004,
-        "task_price": 8.75,
+        "task_price": 8.74,
         "task_input_tokens": 12700000,
         "task_output_tokens": 134000,
         "task_cost_effort": "high",
@@ -933,7 +937,7 @@
           "input": 4.0,
           "output": 20.0,
           "cache_discount": 95.0,
-          "cost_per_task": 8.75,
+          "cost_per_task": 8.74,
           "input_tokens_per_task": 12700000,
           "output_tokens_per_task": 134000,
           "task_cost_effort": "high"
@@ -965,7 +969,7 @@
         "briefcase_norm": 54.04666666666667,
         "briefcase_out_of_range": false,
         "price": 1.1025,
-        "task_price": 3.74,
+        "task_price": 3.72,
         "task_input_tokens": 20400000,
         "task_output_tokens": 172000,
         "task_cost_effort": "xhigh",
@@ -973,7 +977,7 @@
           "input": 1.5,
           "output": 7.5,
           "cache_discount": 95.0,
-          "cost_per_task": 3.74,
+          "cost_per_task": 3.72,
           "input_tokens_per_task": 20400000,
           "output_tokens_per_task": 172000,
           "task_cost_effort": "xhigh"
@@ -1005,7 +1009,7 @@
         "briefcase_norm": 57.36,
         "briefcase_out_of_range": false,
         "price": 2.205,
-        "task_price": 10.81,
+        "task_price": 10.79,
         "task_input_tokens": 14500000,
         "task_output_tokens": 158000,
         "task_cost_effort": "xhigh",
@@ -1013,7 +1017,7 @@
           "input": 3.0,
           "output": 15.0,
           "cache_discount": 95.0,
-          "cost_per_task": 10.81,
+          "cost_per_task": 10.79,
           "input_tokens_per_task": 14500000,
           "output_tokens_per_task": 158000,
           "task_cost_effort": "xhigh"
@@ -1045,7 +1049,7 @@
         "briefcase_norm": 60.67333333333333,
         "briefcase_out_of_range": false,
         "price": 1.1025,
-        "task_price": 3.8,
+        "task_price": 3.78,
         "task_input_tokens": 16400000,
         "task_output_tokens": 166000,
         "task_cost_effort": "xhigh",
@@ -1053,7 +1057,7 @@
           "input": 1.5,
           "output": 7.5,
           "cache_discount": 95.0,
-          "cost_per_task": 3.8,
+          "cost_per_task": 3.78,
           "input_tokens_per_task": 16400000,
           "output_tokens_per_task": 166000,
           "task_cost_effort": "xhigh"
@@ -1425,7 +1429,7 @@
         "briefcase_norm": 59.58666666666664,
         "briefcase_out_of_range": false,
         "price": 5.880000000000001,
-        "task_price": 8.71,
+        "task_price": 9.33,
         "task_input_tokens": 8740000,
         "task_output_tokens": 52600,
         "task_cost_effort": "max",
@@ -1433,7 +1437,7 @@
           "input": 8.0,
           "output": 40.0,
           "cache_discount": 95.0,
-          "cost_per_task": 8.71,
+          "cost_per_task": 9.33,
           "input_tokens_per_task": 8740000,
           "output_tokens_per_task": 52600,
           "task_cost_effort": "max"
@@ -1807,7 +1811,7 @@
         "briefcase_norm": 64.72999999999999,
         "briefcase_out_of_range": false,
         "price": 0.1842,
-        "task_price": 1.64,
+        "task_price": 1.13,
         "task_input_tokens": 46800000,
         "task_output_tokens": 297000,
         "task_cost_effort": "max",
@@ -1815,7 +1819,7 @@
           "input": 0.3,
           "output": 1.2,
           "cache_discount": 98.0,
-          "cost_per_task": 1.64,
+          "cost_per_task": 1.13,
           "input_tokens_per_task": 46800000,
           "output_tokens_per_task": 297000,
           "task_cost_effort": "max"
@@ -3017,6 +3021,38 @@
         "arena_rank": 63,
         "arena_effort": null,
         "arena_comp": 24.447426095746863,
+        "arena_frozen": false
+      },
+      "xing4-1-flash": {
+        "personal": 38.24719298245614,
+        "categories": {
+          "coding": 30.8,
+          "knowledge": 52.29333333333334,
+          "general": 47.815
+        },
+        "aa_index": 33,
+        "effort_used": "headline",
+        "briefcase_norm": 48.533333333333346,
+        "briefcase_out_of_range": false,
+        "price": null,
+        "task_price": null,
+        "task_input_tokens": null,
+        "task_output_tokens": null,
+        "task_cost_effort": null,
+        "pricing": null,
+        "frozen": false,
+        "personal_fixed": false,
+        "display_fixed": false,
+        "progress_index": 326.212923341412,
+        "progress_index_version": "1",
+        "last_seen_at": null,
+        "aa_index_version": "5.1.1",
+        "arena_rating": null,
+        "arena_ci": null,
+        "arena_votes": null,
+        "arena_rank": null,
+        "arena_effort": null,
+        "arena_comp": null,
         "arena_frozen": false
       }
     }
