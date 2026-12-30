@@ -1,7 +1,7 @@
 {
   "aa_index_version": "5.1.1",
-  "checked_at": "2026-12-29T20:58:04.713054+00:00",
-  "fetched_at": "2026-12-29T13:05:34.379335+00:00",
+  "checked_at": "2026-12-30T02:14:55.593304+00:00",
+  "fetched_at": "2026-12-30T02:14:55.593304+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -87,7 +87,7 @@
       "aa_index": 62,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1778.0,
+        "aa_briefcase": 1777.0,
         "automation_bench": 81.3,
         "frontier_code": 48.8,
         "frontier_physics": 32.9,
@@ -168,7 +168,7 @@
       "aa_index": 55,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1787.0,
+        "aa_briefcase": 1786.0,
         "automation_bench": 64.7,
         "frontier_code": 46.9,
         "frontier_physics": 23.9,
@@ -249,7 +249,7 @@
       "aa_index": 59,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1731.0,
+        "aa_briefcase": 1732.0,
         "automation_bench": 83.4,
         "frontier_code": 48.9,
         "frontier_physics": 27.0,
@@ -302,7 +302,7 @@
       "aa_index": 40,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1632.0,
+        "aa_briefcase": 1631.0,
         "automation_bench": 75.8,
         "frontier_code": 28.4,
         "frontier_physics": 3.1,
@@ -329,7 +329,7 @@
       "aa_index": 31,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1570.0,
+        "aa_briefcase": 1567.0,
         "automation_bench": 73.5,
         "frontier_code": 28.2,
         "frontier_physics": 1.1,
@@ -436,7 +436,7 @@
       "aa_index": 55,
       "effort_used": "high",
       "evaluations": {
-        "aa_briefcase": 1611.0,
+        "aa_briefcase": 1602.0,
         "automation_bench": 77.5,
         "frontier_code": 40.6,
         "frontier_physics": 12.7,
@@ -463,7 +463,7 @@
       "aa_index": 51,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1560.0,
+        "aa_briefcase": 1561.0,
         "automation_bench": 85.4,
         "frontier_code": 39.0,
         "frontier_physics": 14.8,
@@ -517,7 +517,7 @@
       "aa_index": 55,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1751.0,
+        "aa_briefcase": 1752.0,
         "automation_bench": 85.2,
         "frontier_code": 40.2,
         "frontier_physics": 20.1,
@@ -706,7 +706,7 @@
       "aa_index": 47,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1396.0,
+        "aa_briefcase": 1397.0,
         "automation_bench": 64.0,
         "frontier_code": 42.1,
         "frontier_physics": 15.1,
@@ -841,7 +841,7 @@
       "aa_index": 24,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1334.0,
+        "aa_briefcase": 1335.0,
         "automation_bench": 45.9,
         "frontier_code": 25.2,
         "frontier_physics": 3.1,
@@ -922,7 +922,7 @@
       "aa_index": 34,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1629.0,
+        "aa_briefcase": 1628.0,
         "automation_bench": 68.7,
         "frontier_code": 28.9,
         "frontier_physics": 5.7,
@@ -1028,7 +1028,7 @@
       "aa_index": 43,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1662.0,
+        "aa_briefcase": 1661.0,
         "automation_bench": 73.2,
         "frontier_code": 25.5,
         "frontier_physics": 5.0,
@@ -1295,7 +1295,7 @@
       "aa_index": 37,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1673.0,
+        "aa_briefcase": 1672.0,
         "automation_bench": 79.3,
         "frontier_code": 24.9,
         "frontier_physics": 2.1,
@@ -1322,7 +1322,7 @@
       "aa_index": 34,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1590.0,
+        "aa_briefcase": 1591.0,
         "automation_bench": 75.2,
         "frontier_code": 28.2,
         "frontier_physics": 2.9,
@@ -1349,7 +1349,7 @@
       "aa_index": 24,
       "effort_used": "high",
       "evaluations": {
-        "aa_briefcase": 1343.0,
+        "aa_briefcase": 1344.0,
         "automation_bench": 58.8,
         "frontier_code": 15.0,
         "frontier_physics": 2.0,
@@ -1403,7 +1403,7 @@
       "aa_index": 37,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1568.0,
+        "aa_briefcase": 1567.0,
         "automation_bench": 61.4,
         "frontier_code": 29.7,
         "frontier_physics": 7.0,
@@ -1457,7 +1457,7 @@
       "aa_index": 31,
       "effort_used": "xhigh",
       "evaluations": {
-        "aa_briefcase": 1543.0,
+        "aa_briefcase": 1545.0,
         "automation_bench": 54.7,
         "frontier_code": 26.2,
         "frontier_physics": 1.5,
@@ -1511,7 +1511,7 @@
       "aa_index": 40,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1659.0,
+        "aa_briefcase": 1645.0,
         "automation_bench": 56.0,
         "frontier_code": 27.9,
         "frontier_physics": 10.3,
@@ -1538,7 +1538,7 @@
       "aa_index": 46,
       "effort_used": "max",
       "evaluations": {
-        "aa_briefcase": 1729.0,
+        "aa_briefcase": 1714.0,
         "automation_bench": 66.8,
         "frontier_code": 37.8,
         "frontier_physics": 15.7,
@@ -1715,7 +1715,7 @@
       "aa_index": 15,
       "effort_used": "headline",
       "evaluations": {
-        "aa_briefcase": 976.0,
+        "aa_briefcase": 978.0,
         "automation_bench": 43.5,
         "frontier_code": 5.1,
         "frontier_physics": 0.4,
@@ -1820,7 +1820,7 @@
       "aa_index": 38,
       "effort_used": "headline",
       "evaluations": {
-        "aa_briefcase": 1605.0,
+        "aa_briefcase": 1604.0,
         "automation_bench": 76.1,
         "frontier_code": 31.9,
         "frontier_physics": 3.0,
