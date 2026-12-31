@@ -325,8 +325,8 @@
     "verdict": "incomplete"
   },
   "dfs-flash1": {
-    "attempts": 1,
-    "checked_at": "2026-12-24",
+    "attempts": 2,
+    "checked_at": "2026-12-31",
     "verdict": "incomplete"
   },
   "diffusiongemma-26b-a4b": {
