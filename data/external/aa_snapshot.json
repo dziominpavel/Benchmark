@@ -1,7 +1,7 @@
 {
   "aa_index_version": "5.1.1",
-  "checked_at": "2026-12-31T20:42:32.545010+00:00",
-  "fetched_at": "2026-12-31T12:43:37.005889+00:00",
+  "checked_at": "2027-01-01T01:42:58.051628+00:00",
+  "fetched_at": "2027-01-01T01:42:58.051628+00:00",
   "models": {
     "amazon-ergo": {
       "aa_index": 35,
@@ -943,6 +943,33 @@
         "task_cost_effort": "xhigh"
       },
       "progress_index": 321.508619184778,
+      "progress_index_version": "1"
+    },
+    "grok-5": {
+      "aa_index": 60,
+      "effort_used": "max",
+      "evaluations": {
+        "aa_briefcase": 1822.0,
+        "automation_bench": 88.1,
+        "frontier_code": 44.7,
+        "frontier_physics": 21.9,
+        "gdp_pdf": 46.0,
+        "hle_diamond": 60.2,
+        "omniscience_accuracy": 48.5,
+        "omniscience_non_hallucination": 93.85,
+        "terminal_bench": 67.7,
+        "terminal_bench_science": 78.6
+      },
+      "pricing": {
+        "cache_discount": 90.0,
+        "cost_per_task": 6.97,
+        "input": 2.0,
+        "input_tokens_per_task": 19600000,
+        "output": 6.0,
+        "output_tokens_per_task": 73600,
+        "task_cost_effort": "max"
+      },
+      "progress_index": 361.061492122759,
       "progress_index_version": "1"
     },
     "inkling-2-mini": {

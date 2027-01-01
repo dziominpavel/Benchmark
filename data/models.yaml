@@ -109,6 +109,9 @@ models:
   - id: grok-4-7
     name: Grok 4.7
     added: 2026-09-22
+  - id: grok-5
+    name: Grok 5
+    added: 2027-01-01
   - id: inkling-2-mini
     name: Inkling 2 Mini
     added: 2026-12-13
@@ -218,5 +221,5 @@ models:
     name: Tencent Hy4 Flash
     added: 2026-12-13
   - id: xing4-1-flash
-    name: Xing4.1-flash
+    name: Xing4.1-Flash
     added: 2026-12-30
